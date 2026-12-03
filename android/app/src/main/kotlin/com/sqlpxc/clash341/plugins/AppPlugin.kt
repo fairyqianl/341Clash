@@ -35,6 +35,7 @@ import androidx.core.net.toUri
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.sqlpxc.clash341.MainActivity
 import com.sqlpxc.clash341.R
 import com.sqlpxc.clash341.SystemCaStore
 import com.sqlpxc.clash341.common.Components
@@ -207,6 +208,14 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
             "moveTaskToBack" -> {
                 activity?.moveTaskToBack(true)
+                result.success(true)
+            }
+
+            "setBackgroundUiReleaseAllowed" -> {
+                val allowed = call.argument<Boolean>("value") ?: false
+                onMainThread {
+                    (activity as? MainActivity)?.setBackgroundUiReleaseAllowed(allowed)
+                }
                 result.success(true)
             }
 

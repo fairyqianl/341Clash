@@ -4,6 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
+import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -81,6 +82,7 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
     if (visible) {
       _hibernateTimer?.cancel();
       _hibernateTimer = null;
+      unawaited(app?.setBackgroundUiReleaseAllowed(false));
       if (_hibernated && mounted) {
         setState(() => _hibernated = false);
       }
@@ -106,12 +108,29 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
           clearIconMemoryCaches();
         }
       });
+      unawaited(_armBackgroundUiRelease());
     });
+  }
+
+  Future<void> _armBackgroundUiRelease() async {
+    if (!system.isAndroid || !ref.read(initProvider)) {
+      return;
+    }
+    try {
+      await preferences.saveConfig(ref.read(configProvider));
+    } catch (_) {}
+    if (!mounted ||
+        ref.read(appVisibleProvider) ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
+    await app?.setBackgroundUiReleaseAllowed(true);
   }
 
   @override
   void dispose() {
     _hibernateTimer?.cancel();
+    unawaited(app?.setBackgroundUiReleaseAllowed(false));
     super.dispose();
   }
 

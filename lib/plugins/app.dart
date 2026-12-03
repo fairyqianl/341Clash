@@ -83,6 +83,14 @@ class App extends AppIconSource {
     return methodChannel.invokeMethod<bool>('moveTaskToBack');
   }
 
+  Future<void> setBackgroundUiReleaseAllowed(bool allowed) async {
+    try {
+      await methodChannel.invokeMethod<bool>('setBackgroundUiReleaseAllowed', {
+        'value': allowed,
+      });
+    } catch (_) {}
+  }
+
   Future<List<Package>> getPackages() async {
     final packagesString = await methodChannel.invokeMethod<String>(
       'getPackages',

@@ -137,12 +137,12 @@ class _AboutHero extends StatelessWidget {
     required this.onEnterDeveloperMode,
   });
 
-  static const _logoSize = 96.0;
-  static const _logoInset = 14.0;
+  static const _logoSize = 104.0;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final palette = NikkiPalette.of(context);
     final appLocalizations = context.appLocalizations;
     return Padding(
       padding: context.listInsets.page(top: infoSectionSpacing),
@@ -150,17 +150,48 @@ class _AboutHero extends StatelessWidget {
         children: [
           _DeveloperModeDetector(
             onEnterDeveloperMode: onEnterDeveloperMode,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: context.raisedSurfaceLevel.colorOf(colorScheme),
-                shape: AppShape.all(AppCorner.fit(_logoSize)),
+            child: Container(
+              width: _logoSize,
+              height: _logoSize,
+              padding: const EdgeInsets.all(2.5),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: palette.rimGradient,
+                boxShadow: [
+                  BoxShadow(
+                    color: palette.rose.withValues(
+                      alpha: palette.isDark ? 0.34 : 0.24,
+                    ),
+                    blurRadius: 18,
+                    spreadRadius: -2,
+                    offset: const Offset(0, 6),
+                  ),
+                  BoxShadow(
+                    color: palette.champagne.withValues(
+                      alpha: palette.isDark ? 0.24 : 0.22,
+                    ),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(_logoInset),
-                child: Image.asset(
-                  'assets/images/icon.png',
-                  width: _logoSize - _logoInset * 2,
-                  height: _logoSize - _logoInset * 2,
+              child: Container(
+                padding: const EdgeInsets.all(1.5),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: palette.isDark
+                      ? const Color(0xFF281C3E)
+                      : const Color(0xFFFFFBFE),
+                ),
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/images/icon.png',
+                    width: _logoSize - 8,
+                    height: _logoSize - 8,
+                    fit: BoxFit.cover,
+                    cacheWidth: 320,
+                    filterQuality: FilterQuality.high,
+                  ),
                 ),
               ),
             ),
