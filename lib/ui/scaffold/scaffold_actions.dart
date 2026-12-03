@@ -52,7 +52,7 @@ Widget _nikkiBarButton(IconButtonData data, {Widget? icon}) {
     return PopupAnchor(
       targetBuilder: (open) => NikkiJewelButton(
         tooltip: data.tooltip,
-        selected: data.isSelected,
+        selected: data.isSelected ?? false,
         onPressed: data.isLoading ? null : open,
         icon: childIcon,
       ),
@@ -61,7 +61,7 @@ Widget _nikkiBarButton(IconButtonData data, {Widget? icon}) {
   }
   return NikkiJewelButton(
     tooltip: data.tooltip,
-    selected: data.isSelected,
+    selected: data.isSelected ?? false,
     onPressed: data.isLoading ? null : data.onPressed,
     icon: childIcon,
   );
