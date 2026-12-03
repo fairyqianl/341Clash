@@ -5,7 +5,7 @@
         android:label="NikkiClash Debug"
         tools:replace="android:label">
         <service
-            android:name=".TileService"
+            android:name="com.sqlpxc.clash341.TileService"
             android:label="NikkiClash Debug"
             tools:replace="android:label" />
     </application>
