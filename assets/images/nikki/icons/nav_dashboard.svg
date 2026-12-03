@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
-  <rect x="3.8" y="3.8" width="7.2" height="8.2" rx="2.6" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.6"/>
-  <rect x="13" y="3.8" width="7.2" height="6.2" rx="2.6" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.6"/>
-  <rect x="3.8" y="14" width="7.2" height="6.2" rx="2.6" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.6"/>
-  <rect x="13" y="12" width="7.2" height="8.2" rx="2.6" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.6"/>
-  <path d="M16.6 14.3L17.1 15.6L18.4 16.1L17.1 16.6L16.6 17.9L16.1 16.6L14.8 16.1L16.1 15.6L16.6 14.3Z" fill="currentColor"/>
+  <circle cx="12" cy="12" r="8.4" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75"/>
+  <path d="M7.2 15.2A5.6 5.6 0 0 1 16.8 15.2" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+  <path d="M12 13.6L15.4 9.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+  <circle cx="12" cy="13.8" r="1.55" fill="currentColor"/>
+  <path d="M12 5.4V6.6M6.8 9.2L7.7 9.8M17.2 9.2L16.3 9.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
 </svg>

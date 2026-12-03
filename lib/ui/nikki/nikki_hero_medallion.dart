@@ -10,10 +10,10 @@ import 'nikki_palette.dart';
 
 /// Signature Miraland Hero centerpiece for the Dashboard status card.
 ///
-/// Wraps the left-side flower-fairy Nikki (running / idle / suspended-error)
-/// inside an ornate champagne-gold floral wreath ring with subtle starlight
-/// animation when active, while preserving 100% of FlClash's accessibility,
-/// tooltip, LiquidGlass, and ElasticPress interaction contracts.
+/// Renders our high-resolution left-side flower-fairy Nikki (running / idle /
+/// suspended) nested proudly inside a hand-drawn baroque golden botanical vine
+/// wreath with paired leaves, crown blossoms, and gentle orbiting Whimstars,
+/// while preserving 100% of FlClash's tooltip, Semantics, and ElasticPress UX.
 class NikkiHeroMedallion extends StatefulWidget {
   const NikkiHeroMedallion({
     super.key,
@@ -40,10 +40,9 @@ class _NikkiHeroMedallionState extends State<NikkiHeroMedallion>
     with SingleTickerProviderStateMixin {
   late final AnimationController _orbit = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 24),
+    duration: const Duration(seconds: 20),
   );
   var _hovered = false;
-  var _pressed = false;
   var _focused = false;
 
   @override
@@ -83,7 +82,6 @@ class _NikkiHeroMedallionState extends State<NikkiHeroMedallion>
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final palette = NikkiPalette.of(context);
-    final glass = LiquidGlassScope.of(context);
     final size = widget.size;
     final enabled = widget.enabled;
     final active = widget.running && !widget.suspended;
@@ -102,23 +100,11 @@ class _NikkiHeroMedallionState extends State<NikkiHeroMedallion>
         ? palette.mint
         : palette.rose;
 
-    final medallionFill = !enabled
-        ? palette.tone
-        : widget.suspended
-        ? palette.coralContainer.withValues(alpha: palette.isDark ? 0.85 : 0.92)
-        : active
-        ? (palette.isDark
-              ? const Color(0xD9392754)
-              : const Color(0xF0FFF8FC))
-        : (palette.isDark
-              ? const Color(0xCC312349)
-              : const Color(0xEBFFF5FA));
-
-    final ringColor = widget.suspended
+    final goldMain = widget.suspended
         ? palette.coral
         : active
         ? palette.champagne
-        : palette.champagne.withValues(alpha: palette.isDark ? 0.65 : 0.78);
+        : palette.champagne.withValues(alpha: palette.isDark ? 0.85 : 0.90);
 
     final coreContent = SizedBox.square(
       dimension: size,
@@ -126,37 +112,41 @@ class _NikkiHeroMedallionState extends State<NikkiHeroMedallion>
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          // Soft luminous outer halo
+          // 1. Soft luminous fairy halo radiating behind the botanical wreath
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                boxShadow: enabled
-                    ? [
-                        BoxShadow(
-                          color: auraColor.withValues(
-                            alpha: active
-                                ? (palette.isDark ? 0.40 : 0.30)
-                                : (palette.isDark ? 0.24 : 0.18),
-                          ),
-                          blurRadius: active ? 22 : 14,
-                          spreadRadius: active ? 1 : -2,
-                        ),
-                      ]
-                    : const [],
+                gradient: RadialGradient(
+                  colors: [
+                    auraColor.withValues(
+                      alpha: active
+                          ? (palette.isDark ? 0.34 : 0.24)
+                          : (palette.isDark ? 0.22 : 0.16),
+                    ),
+                    palette.champagneLight.withValues(
+                      alpha: active
+                          ? (palette.isDark ? 0.16 : 0.22)
+                          : (palette.isDark ? 0.08 : 0.12),
+                    ),
+                    const Color(0x00FFFFFF),
+                  ],
+                  stops: const [0.0, 0.62, 1.0],
+                ),
               ),
             ),
           ),
-          // Rotating champagne-gold botanical wreath & 4-point Whimstar sparkles
+          // 2. Ornate baroque golden botanical vine wreath + leaves + blossoms
           Positioned.fill(
             child: AnimatedBuilder(
               animation: _orbit,
               builder: (_, _) => CustomPaint(
-                painter: _NikkiWreathRingPainter(
+                painter: _NikkiBotanicalWreathPainter(
                   phase: _orbit.value,
-                  fill: glass ? null : medallionFill,
-                  ringColor: ringColor,
+                  goldColor: goldMain,
+                  goldLight: palette.champagneLight,
                   accentColor: auraColor,
+                  isDark: palette.isDark,
                   active: active,
                   hovered: enabled && _hovered,
                   focusRing: _focused
@@ -166,13 +156,14 @@ class _NikkiHeroMedallionState extends State<NikkiHeroMedallion>
               ),
             ),
           ),
-          // Flower-fairy Nikki centerpiece illustration (3 states)
-          Padding(
-            padding: EdgeInsets.all(size * 0.08),
-            child: ClipOval(
+          // 3. Large crisp 3-state flower-fairy Nikki proudly filling the wreath
+          // (no hard circular crop so her lily crown & ribbon skirt breathe naturally!)
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.all(size * 0.045),
               child: AnimatedSwitcher(
                 duration: context.motionDuration(
-                  const Duration(milliseconds: 280),
+                  const Duration(milliseconds: 300),
                 ),
                 switchInCurve: Curves.easeOutBack,
                 switchOutCurve: Curves.easeIn,
@@ -181,17 +172,17 @@ class _NikkiHeroMedallionState extends State<NikkiHeroMedallion>
                   key: ValueKey(heroAsset),
                   fit: BoxFit.contain,
                   gaplessPlayback: true,
-                  filterQuality: FilterQuality.medium,
+                  filterQuality: FilterQuality.high,
                 ),
               ),
             ),
           ),
-          // Clear compact state cue badge at bottom-right so tap affordance is obvious
+          // 4. Dainty jewelry clasp tucked neatly at bottom center of wreath
+          // (never covers Nikki's dress, while keeping tap affordance unmistakable)
           Positioned(
-            right: size * 0.01,
-            bottom: size * 0.01,
-            child: _MedallionActionBadge(
-              size: math.max(22, size * 0.27),
+            bottom: -3,
+            child: _WreathJewelClasp(
+              size: math.max(20, size * 0.18),
               enabled: enabled,
               running: widget.running,
               suspended: widget.suspended,
@@ -201,17 +192,7 @@ class _NikkiHeroMedallionState extends State<NikkiHeroMedallion>
       ),
     );
 
-    final body = Opacity(
-      opacity: enabled ? 1.0 : 0.56,
-      child: glass
-          ? LiquidGlass(
-              style: LiquidGlassStyle.tinted(colorScheme, medallionFill),
-              clipper: const _CircleClipper(),
-              pressed: _pressed,
-              child: coreContent,
-            )
-          : coreContent,
-    );
+    final body = Opacity(opacity: enabled ? 1.0 : 0.56, child: coreContent);
 
     return Tooltip(
       message: widget.tooltip,
@@ -222,7 +203,6 @@ class _NikkiHeroMedallionState extends State<NikkiHeroMedallion>
         child: PressRegion(
           onTap: enabled ? widget.onTap : null,
           onHover: (value) => setState(() => _hovered = value),
-          onPressedChanged: (value) => setState(() => _pressed = value),
           onFocusChange: (value) => setState(() => _focused = value),
           child: ElasticPress(enabled: enabled, child: body),
         ),
@@ -231,8 +211,8 @@ class _NikkiHeroMedallionState extends State<NikkiHeroMedallion>
   }
 }
 
-class _MedallionActionBadge extends StatelessWidget {
-  const _MedallionActionBadge({
+class _WreathJewelClasp extends StatelessWidget {
+  const _WreathJewelClasp({
     required this.size,
     required this.enabled,
     required this.running,
@@ -247,32 +227,35 @@ class _MedallionActionBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = NikkiPalette.of(context);
-    final bg = !enabled
-        ? palette.tone2
+    final colors = !enabled
+        ? [palette.tone2, palette.tone]
         : suspended
-        ? palette.coral
+        ? [palette.coral, const Color(0xFFE78D7F)]
         : running
-        ? palette.mint
-        : palette.rose;
+        ? [palette.mint, const Color(0xFF6DD4AE)]
+        : [palette.activePillStart, palette.activePillEnd];
     final fg = palette.isDark && !suspended && running
         ? const Color(0xFF0E2921)
         : Colors.white;
     return Container(
       width: size,
       height: size,
-      decoration: ShapeDecoration(
-        color: bg,
-        shape: AppShape.circle.copyWith(
-          side: BorderSide(
-            color: palette.isDark
-                ? const Color(0xE62A1F42)
-                : const Color(0xF5FFFCFE),
-            width: 2.0,
-          ),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
         ),
-        shadows: [
+        border: Border.all(
+          color: palette.isDark
+              ? palette.champagneLight.withValues(alpha: 0.78)
+              : const Color(0xFFFFFBF4),
+          width: 1.6,
+        ),
+        boxShadow: [
           BoxShadow(
-            color: bg.withValues(alpha: 0.35),
+            color: colors.first.withValues(alpha: 0.36),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -288,7 +271,7 @@ class _MedallionActionBadge extends StatelessWidget {
               )
             : TweenAnimationBuilder<double>(
                 tween: Tween(end: running ? 1 : 0),
-                duration: const Duration(milliseconds: 360),
+                duration: const Duration(milliseconds: 340),
                 curve: Curves.easeOutBack,
                 builder: (_, progress, _) => GlyphIcon(
                   AppGlyphs.playPause(progress),
@@ -302,104 +285,221 @@ class _MedallionActionBadge extends StatelessWidget {
   }
 }
 
-class _NikkiWreathRingPainter extends CustomPainter {
-  const _NikkiWreathRingPainter({
+/// Hand-crafted golden storybook botanical wreath with braided double rings,
+/// curved symmetrical leaves, top 5-petal blossom crest, and orbiting Whimstars.
+class _NikkiBotanicalWreathPainter extends CustomPainter {
+  const _NikkiBotanicalWreathPainter({
     required this.phase,
-    required this.fill,
-    required this.ringColor,
+    required this.goldColor,
+    required this.goldLight,
     required this.accentColor,
+    required this.isDark,
     required this.active,
     required this.hovered,
     this.focusRing,
   });
 
   final double phase;
-  final Color? fill;
-  final Color ringColor;
+  final Color goldColor;
+  final Color goldLight;
   final Color accentColor;
+  final bool isDark;
   final bool active;
   final bool hovered;
   final BorderSide? focusRing;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2;
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2 - 4.0;
+    final rect = Offset.zero & size;
 
-    if (fill != null) {
-      canvas.drawCircle(center, radius - 2.5, Paint()..color = fill!);
-      if (hovered) {
-        canvas.drawCircle(
-          center,
-          radius - 2.5,
-          Paint()..color = accentColor.withValues(alpha: 0.08),
-        );
-      }
+    // 1. Subtle luminous golden shimmer aura ring when running
+    if (active || hovered) {
+      canvas.drawCircle(
+        c,
+        r - 1,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6.5
+          ..color = (active ? goldLight : accentColor).withValues(
+            alpha: isDark ? 0.24 : 0.28,
+          )
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+      );
     }
 
-    // Inner delicate pearl ring
+    // 2. Soft frosted glass backing circle so Nikki reads crisply over any card
     canvas.drawCircle(
-      center,
-      radius - 5.2,
+      c,
+      r - 4.5,
       Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0
-        ..color = ringColor.withValues(alpha: active ? 0.52 : 0.32),
+        ..shader = RadialGradient(
+          colors: isDark
+              ? [
+                  const Color(0x6649356E),
+                  const Color(0x3D322352),
+                  const Color(0x1825193D),
+                ]
+              : [
+                  const Color(0xB8FFFDFE),
+                  const Color(0x8CFDF1F7),
+                  const Color(0x45F4EBF9),
+                ],
+        ).createShader(rect),
     );
 
-    // Outer champagne-gold botanical ring
+    // 3. Outer scalloped baroque filigree gold vine ring
     final ringPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = active ? 2.0 : 1.5
+      ..strokeWidth = active ? 2.1 : 1.75
       ..shader = SweepGradient(
         startAngle: 0,
         endAngle: math.pi * 2,
         transform: GradientRotation(phase * math.pi * 2),
         colors: [
-          ringColor.withValues(alpha: 0.92),
-          accentColor.withValues(alpha: active ? 0.78 : 0.45),
-          ringColor.withValues(alpha: 0.95),
-          const Color(0xFFFFF5DC).withValues(alpha: active ? 0.92 : 0.6),
-          ringColor.withValues(alpha: 0.92),
+          goldColor,
+          goldLight,
+          accentColor.withValues(alpha: active ? 0.85 : 0.55),
+          goldLight,
+          goldColor,
         ],
-      ).createShader(Offset.zero & size);
-    canvas.drawCircle(center, radius - 2.0, ringPaint);
+      ).createShader(rect);
+    canvas.drawCircle(c, r, ringPaint);
 
-    // 4 orbiting four-point Whimstar & pearl flower buds along the gold wreath
-    final angle0 = phase * math.pi * 2 - math.pi / 4;
-    final starPaint = Paint()..color = const Color(0xFFFFF7DF);
-    final starRim = Paint()
+    // 4. Inner fine braided pearl-gold ring
+    canvas.drawCircle(
+      c,
+      r - 4.4,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.05
+        ..color = goldColor.withValues(alpha: isDark ? 0.58 : 0.62),
+    );
+
+    // 5. Delicate lace arcs flanking the outer wreath
+    final lacePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9
+      ..color = goldLight.withValues(alpha: isDark ? 0.60 : 0.82);
+    const arcCount = 16;
+    for (var i = 0; i < arcCount; i++) {
+      final a = (i / arcCount) * math.pi * 2;
+      final pt = Offset(c.dx + (r + 1.5) * math.cos(a), c.dy + (r + 1.5) * math.sin(a));
+      canvas.drawCircle(pt, 1.35, Paint()..color = lacePaint.color);
+    }
+
+    // 6. Symmetrical golden botanical leaves curving up left & right wreath arcs
+    final leafFill = Paint()
+      ..color = goldLight.withValues(alpha: isDark ? 0.82 : 0.92);
+    final leafStroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.85
-      ..color = ringColor;
-    final pearlPaint = Paint()..color = ringColor.withValues(alpha: 0.82);
-
-    for (var i = 0; i < 4; i++) {
-      final a = angle0 + i * (math.pi / 2);
-      final pt = Offset(
-        center.dx + (radius - 2.0) * math.cos(a),
-        center.dy + (radius - 2.0) * math.sin(a),
-      );
-      if (i.isEven) {
-        _drawFourPointStar(canvas, pt, active ? 4.4 : 3.4, starPaint, starRim);
-      } else {
-        canvas.drawCircle(pt, active ? 2.3 : 1.9, pearlPaint);
+      ..color = goldColor;
+    final leafAngles = [-0.55, -0.22, 0.14, 0.48, 0.82];
+    for (final side in [-1.0, 1.0]) {
+      for (final degFrac in leafAngles) {
+        final theta = (side > 0 ? 0.0 : math.pi) + side * degFrac;
+        final pos = Offset(c.dx + r * math.cos(theta), c.dy + r * math.sin(theta));
+        _drawLeaf(
+          canvas,
+          pos,
+          theta + side * 0.42,
+          active ? 6.8 : 5.8,
+          leafFill,
+          leafStroke,
+        );
       }
     }
 
-    if (focusRing case final side?) {
-      canvas.drawCircle(center, radius + 2.0, side.toPaint());
+    // 7. Tiny 5-petal golden crown blossom at the top of the wreath
+    _drawMiniBlossom(
+      canvas,
+      Offset(c.dx, c.dy - r),
+      active ? 5.2 : 4.5,
+      goldLight,
+      goldColor,
+    );
+
+    // 8. Orbiting four-point Whimstar sparkles (gently drift when active)
+    final starPhase = phase * math.pi * 2;
+    final starAngles = [
+      -math.pi * 0.78 + starPhase,
+      -math.pi * 0.22 + starPhase,
+      math.pi * 0.22 + starPhase,
+      math.pi * 0.78 + starPhase,
+    ];
+    final starFill = Paint()..color = const Color(0xFFFFFBF0);
+    final starEdge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.85
+      ..color = goldColor;
+    for (var i = 0; i < starAngles.length; i++) {
+      final a = starAngles[i];
+      final dist = r + (i.isEven ? 3.2 : 1.5);
+      final pt = Offset(c.dx + dist * math.cos(a), c.dy + dist * math.sin(a));
+      _drawFourPointStar(canvas, pt, i.isEven ? 4.8 : 3.6, starFill, starEdge);
     }
+
+    if (focusRing case final side?) {
+      canvas.drawCircle(c, r + 5.0, side.toPaint());
+    }
+  }
+
+  void _drawLeaf(
+    Canvas canvas,
+    Offset base,
+    double angle,
+    double length,
+    Paint fill,
+    Paint stroke,
+  ) {
+    canvas.save();
+    canvas.translate(base.dx, base.dy);
+    canvas.rotate(angle);
+    final w = length * 0.36;
+    final path = Path()
+      ..moveTo(0, 0)
+      ..quadraticBezierTo(length * 0.45, -w, length, 0)
+      ..quadraticBezierTo(length * 0.45, w, 0, 0)
+      ..close();
+    canvas.drawPath(path, fill);
+    canvas.drawPath(path, stroke);
+    canvas.restore();
+  }
+
+  void _drawMiniBlossom(
+    Canvas canvas,
+    Offset center,
+    double r,
+    Color petalColor,
+    Color rimColor,
+  ) {
+    final fill = Paint()..color = const Color(0xFFFFF9F4);
+    final rim = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9
+      ..color = rimColor;
+    for (var i = 0; i < 5; i++) {
+      final a = (i / 5) * math.pi * 2 - math.pi / 2;
+      final pc = Offset(
+        center.dx + r * 0.62 * math.cos(a),
+        center.dy + r * 0.62 * math.sin(a),
+      );
+      canvas.drawCircle(pc, r * 0.48, fill);
+      canvas.drawCircle(pc, r * 0.48, rim);
+    }
+    canvas.drawCircle(center, r * 0.34, Paint()..color = petalColor);
   }
 
   void _drawFourPointStar(
     Canvas canvas,
     Offset c,
     double r,
-    Paint fillPaint,
-    Paint rimPaint,
+    Paint fill,
+    Paint stroke,
   ) {
-    final inner = r * 0.38;
+    final inner = r * 0.34;
     final path = Path()
       ..moveTo(c.dx, c.dy - r)
       ..quadraticBezierTo(c.dx + inner * 0.5, c.dy - inner * 0.5, c.dx + r, c.dy)
@@ -407,27 +507,18 @@ class _NikkiWreathRingPainter extends CustomPainter {
       ..quadraticBezierTo(c.dx - inner * 0.5, c.dy + inner * 0.5, c.dx - r, c.dy)
       ..quadraticBezierTo(c.dx - inner * 0.5, c.dy - inner * 0.5, c.dx, c.dy - r)
       ..close();
-    canvas.drawPath(path, fillPaint);
-    canvas.drawPath(path, rimPaint);
+    canvas.drawPath(path, fill);
+    canvas.drawPath(path, stroke);
   }
 
   @override
-  bool shouldRepaint(_NikkiWreathRingPainter oldDelegate) =>
+  bool shouldRepaint(_NikkiBotanicalWreathPainter oldDelegate) =>
       oldDelegate.phase != phase ||
-      oldDelegate.fill != fill ||
-      oldDelegate.ringColor != ringColor ||
+      oldDelegate.goldColor != goldColor ||
+      oldDelegate.goldLight != goldLight ||
       oldDelegate.accentColor != accentColor ||
+      oldDelegate.isDark != isDark ||
       oldDelegate.active != active ||
       oldDelegate.hovered != hovered ||
       oldDelegate.focusRing != focusRing;
-}
-
-class _CircleClipper extends CustomClipper<Path> {
-  const _CircleClipper();
-
-  @override
-  Path getClip(Size size) => Path()..addOval(Offset.zero & size);
-
-  @override
-  bool shouldReclip(_CircleClipper oldClipper) => false;
 }

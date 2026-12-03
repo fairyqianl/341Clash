@@ -211,17 +211,8 @@ class NetworkSpeedCard extends ConsumerWidget {
             glyph: AppGlyphs.speed,
             nikkiIcon: NikkiAssets.iconSpeed,
             title: context.appLocalizations.networkSpeed,
-            trailing: [
-              Image.asset(
-                NikkiAssets.badgeSpeed,
-                width: 26,
-                height: 26,
-                excludeFromSemantics: true,
-                filterQuality: FilterQuality.medium,
-              ),
-            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Row(
             spacing: 10,
             children: [
@@ -257,87 +248,212 @@ class _SpeedTile extends StatelessWidget {
   final num total;
   final FixedList<Traffic> traffics;
 
-  static const _aspectRatio = 1.45;
-  static const _padding = EdgeInsets.fromLTRB(16, 14, 16, 12);
-  static const _titleGap = 4.0;
+  static const _aspectRatio = 1.95;
+  static const _padding = EdgeInsets.fromLTRB(12, 10, 12, 10);
+  static const _titleGap = 3.0;
   static const _bleed = 2.0;
 
   @override
   Widget build(BuildContext context) {
+    final palette = NikkiPalette.of(context);
     final color = direction.glyphColorOf(context);
     final show = speed.traffic;
     final scale = DashboardDensityScope.scaleOf(context);
     final chartTop =
         _padding.top + _titleGap + AppTextStyle.footnote.leading * scale;
+    final hasTraffic = traffics.list.any((t) => direction.of(t) > 0);
+    const tileRadius = DashboardCorner.mobileBlock;
     return LayoutBuilder(
       builder: (context, constraints) {
-        return Container(
-          constraints: BoxConstraints(
-            minHeight: constraints.maxWidth / _aspectRatio,
-          ),
-          clipBehavior: Clip.antiAlias,
-          decoration: ShapeDecoration(
-            color: DashboardColors.of(context).tone,
-            shape: AppShape.all(
-              DashboardCorner.mobileBlock,
-            ).copyWith(side: NikkiPalette.of(context).subtleBorderSide),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                left: -_bleed,
-                right: -_bleed,
-                top: chartTop,
-                bottom: -_bleed,
-                child: RepaintBoundary(
-                  child: _SpeedChart(direction: direction, traffics: traffics),
-                ),
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(tileRadius),
+          child: Container(
+            constraints: BoxConstraints(
+              minHeight: math.max(76.0, constraints.maxWidth / _aspectRatio),
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(tileRadius),
+              gradient: direction == TrafficDirection.upload
+                  ? palette.uploadTileGradient
+                  : palette.downloadTileGradient,
+            ),
+            child: CustomPaint(
+              foregroundPainter: NikkiOrnateFramePainter(
+                radius: tileRadius,
+                palette: palette,
+                ornateCorners: false,
+                strokeWidth: 1.0,
               ),
-              Padding(
-                padding: _padding,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      spacing: 4,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: -_bleed,
+                    right: -_bleed,
+                    top: chartTop,
+                    bottom: -_bleed,
+                    child: RepaintBoundary(
+                      child: hasTraffic
+                          ? _SpeedChart(direction: direction, traffics: traffics)
+                          : _IdleSpeedWave(
+                              color: direction.colorOf(context),
+                              secondary: direction == TrafficDirection.upload
+                                  ? palette.lilac
+                                  : palette.mint,
+                              isDark: palette.isDark,
+                              phaseShift:
+                                  direction == TrafficDirection.upload ? 0.0 : 1.4,
+                            ),
+                    ),
+                  ),
+                  Padding(
+                    padding: _padding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        GlyphIcon(direction.glyph, size: 16, color: color),
-                        Flexible(
-                          child: Text(
-                            direction.labelOf(context),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyle.footnote
-                                .of(context, emphasized: true)
-                                .copyWith(
-                                  color: context.colorScheme.onSurfaceVariant,
-                                ),
+                        Row(
+                          spacing: 4,
+                          children: [
+                            GlyphIcon(direction.glyph, size: 14, color: color),
+                            Flexible(
+                              child: Text(
+                                direction.labelOf(context),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyle.caption1
+                                    .of(context, emphasized: true)
+                                    .copyWith(color: palette.inkSecondary),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: _titleGap),
+                        _Figure(
+                          show: show,
+                          unit: _speedUnit(show),
+                          style: AppTextStyle.title3,
+                          unitStyle: AppTextStyle.caption1,
+                        ),
+                        Text(
+                          context.appLocalizations.trafficTotal(
+                            dashboardTraffic(total),
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: DashboardText.label(context),
                         ),
                       ],
                     ),
-                    const SizedBox(height: _titleGap),
-                    _Figure(
-                      show: show,
-                      unit: _speedUnit(show),
-                      style: AppTextStyle.title1,
-                      unitStyle: AppTextStyle.footnote,
-                    ),
-                    Text(
-                      context.appLocalizations.trafficTotal(
-                        dashboardTraffic(total),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.label(context),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
     );
   }
+}
+
+/// Serene pastel silk wave painted inside idle speed windows so `0 B/s` still
+/// echoes the dreamy wave curves from the Miraland Glass Conservatory theme.
+class _IdleSpeedWave extends StatelessWidget {
+  const _IdleSpeedWave({
+    required this.color,
+    required this.secondary,
+    required this.isDark,
+    required this.phaseShift,
+  });
+
+  final Color color;
+  final Color secondary;
+  final bool isDark;
+  final double phaseShift;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _IdleSpeedWavePainter(
+        color: color,
+        secondary: secondary,
+        isDark: isDark,
+        phaseShift: phaseShift,
+      ),
+    );
+  }
+}
+
+class _IdleSpeedWavePainter extends CustomPainter {
+  const _IdleSpeedWavePainter({
+    required this.color,
+    required this.secondary,
+    required this.isDark,
+    required this.phaseShift,
+  });
+
+  final Color color;
+  final Color secondary;
+  final bool isDark;
+  final double phaseShift;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 4 || size.height <= 4) return;
+    final baseY = size.height * 0.72;
+    final amp = math.min(size.height * 0.16, 7.0);
+    final line = Path();
+    final area = Path();
+    const steps = 40;
+    for (var i = 0; i <= steps; i++) {
+      final t = i / steps;
+      final x = size.width * t;
+      final y =
+          baseY -
+          amp * math.sin(t * math.pi * 2.6 + phaseShift) -
+          amp * 0.45 * math.cos(t * math.pi * 5.0 + phaseShift);
+      if (i == 0) {
+        line.moveTo(x, y);
+        area.moveTo(x, size.height);
+        area.lineTo(x, y);
+      } else {
+        line.lineTo(x, y);
+        area.lineTo(x, y);
+      }
+    }
+    area
+      ..lineTo(size.width, size.height)
+      ..close();
+
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            color.withValues(alpha: isDark ? 0.22 : 0.16),
+            secondary.withValues(alpha: isDark ? 0.14 : 0.14),
+            const Color(0x00FFFFFF),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      line,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.65
+        ..shader = LinearGradient(
+          colors: [
+            color.withValues(alpha: isDark ? 0.72 : 0.56),
+            secondary.withValues(alpha: isDark ? 0.65 : 0.52),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_IdleSpeedWavePainter oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate.secondary != secondary ||
+      oldDelegate.isDark != isDark ||
+      oldDelegate.phaseShift != phaseShift;
 }

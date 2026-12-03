@@ -386,26 +386,37 @@ class _GroupTabState extends State<_GroupTab> {
     final selected = _isSelected;
     final colorScheme = context.colorScheme;
     final palette = NikkiPalette.of(context);
-    return Card(
-      isSelected: selected,
-      fillsSelection: true,
-      fill: selected ? null : palette.cardFill,
-      shape: AppShape.full,
-      padding: const EdgeInsets.symmetric(horizontal: _tabPadding),
-      onPressed: widget.onPressed,
-      child: AnimatedDefaultTextStyle(
-        duration: midDuration,
-        style: AppTextStyle.subheadline
-            .of(context, emphasized: true)
-            .copyWith(
-              color: selected
-                  ? colorScheme.onPrimary
-                  : palette.inkSecondary,
-            ),
-        child: EmojiText(
-          widget.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: ShapeDecoration(
+        shape: AppShape.full.copyWith(
+          side: selected
+              ? BorderSide(
+                  color: palette.champagneLight.withValues(alpha: 0.75),
+                  width: 1.0,
+                )
+              : palette.subtleBorderSide,
+        ),
+      ),
+      child: Card(
+        isSelected: selected,
+        fillsSelection: true,
+        fill: selected ? null : palette.cardFill,
+        shape: AppShape.full,
+        padding: const EdgeInsets.symmetric(horizontal: _tabPadding),
+        onPressed: widget.onPressed,
+        child: AnimatedDefaultTextStyle(
+          duration: midDuration,
+          style: AppTextStyle.subheadline
+              .of(context, emphasized: true)
+              .copyWith(
+                color: selected ? colorScheme.onPrimary : palette.inkSecondary,
+              ),
+          child: EmojiText(
+            widget.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ),
     );

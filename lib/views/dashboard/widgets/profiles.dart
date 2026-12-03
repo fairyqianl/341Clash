@@ -136,80 +136,164 @@ class ProfilesCard extends ConsumerWidget {
       onTap: mobile || profile == null
           ? () => _openProfile(context, profile)
           : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: mobile ? MainAxisSize.min : MainAxisSize.max,
-        children: [
-          DashboardCardHeader(
-            glyph: AppGlyphs.profiles,
-            nikkiIcon: NikkiAssets.iconProfiles,
-            title: appLocalizations.profile,
-            chevron: mobile,
-            trailing: [
-              if (mobile)
-                ?sync
-              else
-                Transform.translate(
-                  offset: const Offset(8, 0),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ?sync,
-                      DashboardIconButton(
-                        glyph: AppGlyphs.chevronForward,
-                        tooltip: appLocalizations.details(
-                          appLocalizations.profile,
-                        ),
-                        onPressed: () => _openProfile(context, profile),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          SizedBox(height: mobile ? 12 : 10),
-          if (compact && end != null)
-            DashboardCappedRow(spacing: _rowGap, start: nameRow, end: end)
-          else
-            nameRow,
-          if (profile != null && !compact)
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final time = updatedAt?.getLastUpdateTimeDesc(context);
-                final updated = time == null
-                    ? null
-                    : appLocalizations.profileUpdatedAt(time);
-                final fits =
-                    updated == null ||
-                    _widthOf(updated, label) +
-                            _rowGap +
-                            _widthOf(endText ?? '', label) <=
-                        constraints.maxWidth;
-                return Row(
-                  spacing: _rowGap,
+      child: mobile
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  spacing: 8,
                   children: [
+                    const NikkiMicroIcon(NikkiAssets.iconProfiles, size: 19),
+                    Text(
+                      appLocalizations.profile,
+                      maxLines: 1,
+                      style: DashboardText.mobileCardTitle(context),
+                    ),
                     Expanded(
-                      child: Text(
-                        (fits ? updated : time) ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: label,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: EmojiText(
+                          profile?.realLabel ?? appLocalizations.addProfile,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle.footnote
+                              .of(context, emphasized: true)
+                              .copyWith(
+                                color: NikkiPalette.of(context).inkPrimary,
+                              ),
+                        ),
                       ),
                     ),
-                    ?end,
+                    if (profile != null && switchable)
+                      DashboardIconButton(
+                        glyph: AppGlyphs.swap,
+                        tooltip: appLocalizations.switchProfile,
+                        onPressed: () => showProfilesSheet(context),
+                      ),
+                    ?sync,
+                    GlyphIcon(
+                      AppGlyphs.chevronForward,
+                      size: 16,
+                      color: NikkiPalette.of(context).inkSecondary,
+                    ),
                   ],
-                );
-              },
+                ),
+                const SizedBox(height: 6),
+                NikkiWavyRibbon(
+                  value: usage?.share,
+                  height: 24,
+                  warn: usage != null && usage.share >= _nearlyUsedShare,
+                ),
+                const SizedBox(height: 4),
+                if (profile != null)
+                  if (usage != null)
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Text(
+                          '${_percentOf(usage.share)} ${appLocalizations.usedShort}',
+                          maxLines: 1,
+                          style: AppTextStyle.caption1
+                              .of(context, emphasized: true)
+                              .toTabular
+                              .copyWith(
+                                color: NikkiPalette.of(context).inkPrimary,
+                              ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            '${dashboardTraffic(usage.used)} / ${dashboardTraffic(usage.total)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: label,
+                          ),
+                        ),
+                        ?end,
+                      ],
+                    )
+                  else
+                    Row(
+                      spacing: 8,
+                      children: [
+                        const Expanded(child: _CompactConfigStats()),
+                        ?end,
+                      ],
+                    ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.max,
+              children: [
+                DashboardCardHeader(
+                  glyph: AppGlyphs.profiles,
+                  nikkiIcon: NikkiAssets.iconProfiles,
+                  title: appLocalizations.profile,
+                  chevron: false,
+                  trailing: [
+                    Transform.translate(
+                      offset: const Offset(8, 0),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ?sync,
+                          DashboardIconButton(
+                            glyph: AppGlyphs.chevronForward,
+                            tooltip: appLocalizations.details(
+                              appLocalizations.profile,
+                            ),
+                            onPressed: () => _openProfile(context, profile),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (compact && end != null)
+                  DashboardCappedRow(spacing: _rowGap, start: nameRow, end: end)
+                else
+                  nameRow,
+                if (profile != null && !compact)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final time = updatedAt?.getLastUpdateTimeDesc(context);
+                      final updated = time == null
+                          ? null
+                          : appLocalizations.profileUpdatedAt(time);
+                      final fits =
+                          updated == null ||
+                          _widthOf(updated, label) +
+                                  _rowGap +
+                                  _widthOf(endText ?? '', label) <=
+                              constraints.maxWidth;
+                      return Row(
+                        spacing: _rowGap,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              (fits ? updated : time) ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: label,
+                            ),
+                          ),
+                          ?end,
+                        ],
+                      );
+                    },
+                  ),
+                if (profile != null) ...[
+                  const Spacer(),
+                  if (usage != null)
+                    _UsageMeter(usage: usage, figure: figure, gap: 6)
+                  else
+                    _ConfigStats(figure: figure),
+                ],
+              ],
             ),
-          if (profile != null) ...[
-            if (mobile) const SizedBox(height: 14) else const Spacer(),
-            if (usage != null)
-              _UsageMeter(usage: usage, figure: figure, gap: mobile ? 8 : 6)
-            else
-              _ConfigStats(figure: figure),
-          ],
-        ],
-      ),
     );
   }
 }
@@ -237,6 +321,44 @@ class _SyncButton extends ConsumerWidget {
       glyph: AppGlyphs.sync,
       tooltip: context.appLocalizations.update,
       onPressed: () => syncProfile(ref, profile),
+    );
+  }
+}
+
+class _CompactConfigStats extends ConsumerStatefulWidget {
+  const _CompactConfigStats();
+
+  @override
+  ConsumerState<_CompactConfigStats> createState() =>
+      _CompactConfigStatsState();
+}
+
+class _CompactConfigStatsState extends ConsumerState<_CompactConfigStats>
+    with ConfigCountsWatch<_CompactConfigStats> {
+  @override
+  Widget build(BuildContext context) {
+    watchConfigCounts();
+    final providers = ref.watch(providersProvider);
+    final appLocalizations = context.appLocalizations;
+    final stats = switch (configCounts) {
+      final counts? => profileStatsOf(counts, providers),
+      null => null,
+    };
+    final style = DashboardText.label(context);
+    if (stats == null) {
+      return configCountsFailed
+          ? Text('—', maxLines: 1, style: style)
+          : SkeletonText(width: 148, style: style);
+    }
+    final summary =
+        '${dashboardCount(stats.groups)} ${appLocalizations.proxyGroup} · '
+        '${dashboardCount(stats.proxies)} ${appLocalizations.proxies} · '
+        '${dashboardCount(stats.rules)} ${appLocalizations.rules}';
+    return Text(
+      summary,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
     );
   }
 }

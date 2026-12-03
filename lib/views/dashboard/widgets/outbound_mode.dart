@@ -1,84 +1,50 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
-
-Glyph _glyphOf(Mode mode) => switch (mode) {
-  Mode.rule => AppGlyphs.rules,
-  Mode.global => AppGlyphs.proxies,
-  Mode.direct => AppGlyphs.target,
-};
 
 void _changeMode(WidgetRef ref, Mode mode) {
   if (ref.read(patchClashConfigProvider).mode == mode) return;
   ref.read(setupActionProvider.notifier).changeMode(mode);
 }
 
+/// Sleek single-row storybook rose-champagne segmented pill bar matching the
+/// Miraland Glass Conservatory mockup (compact height so 5 cards breathe on
+/// one phone screen).
 class OutboundModeCard extends ConsumerWidget {
   const OutboundModeCard({super.key});
-
-  static const _outer = 26.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(
       patchClashConfigProvider.select((state) => state.mode),
     );
-    final tone = DashboardColors.of(context).tone;
-    final style = AppTextStyle.footnote.of(context, emphasized: true);
+    final appLocalizations = context.appLocalizations;
     return DashboardCard(
-      semanticLabel: context.appLocalizations.outboundMode,
-      child: Column(
+      semanticLabel: appLocalizations.outboundMode,
+      ornateCorners: false,
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 10, 9),
+      child: Row(
+        spacing: 10,
         children: [
-          DashboardCardHeader(
-            glyph: AppGlyphs.split,
-            nikkiIcon: NikkiAssets.iconOutbound,
-            title: context.appLocalizations.outbound,
+          const NikkiMicroIcon(NikkiAssets.iconOutbound, size: 19),
+          Text(
+            appLocalizations.outbound,
+            maxLines: 1,
+            style: DashboardText.mobileCardTitle(context),
           ),
-          const SizedBox(height: 12),
-          ConnectedButtonGroup(
-            children: [
-              for (final (index, item) in Mode.values.indexed)
-                Expanded(
-                  child: ConnectedButton(
-                    selected: item == mode,
-                    first: index == 0,
-                    last: index == Mode.values.length - 1,
-                    outer: _outer,
-                    inner: 12,
-                    background: tone,
-                    semanticLabel: item.label,
-                    onTap: () => _changeMode(ref, item),
-                    builder: (foreground) => SizedBox(
-                      height: 52,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        spacing: 2,
-                        children: [
-                          GlyphIcon(
-                            _glyphOf(item),
-                            size: 18,
-                            color: foreground,
-                          ),
-                          Text(
-                            item.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: style.copyWith(color: foreground),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          Expanded(
+            child: _NikkiModeTrack(
+              current: mode,
+              compact: true,
+              onSelect: (item) => _changeMode(ref, item),
+            ),
           ),
         ],
       ),
@@ -86,8 +52,7 @@ class OutboundModeCard extends ConsumerWidget {
   }
 }
 
-/// The desktop control row's mode switch; its buttons sit as far in from the
-/// card's ends as from its edges so their corners stay concentric.
+/// The desktop control row's mode switch styled with the same rose-gold track.
 class OutboundModeBar extends ConsumerWidget {
   const OutboundModeBar({super.key});
 
@@ -100,10 +65,9 @@ class OutboundModeBar extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.mode),
     );
     final appLocalizations = context.appLocalizations;
-    final outer = dashboardCardRadius(density) - _inset;
-    final style = AppTextStyle.subheadline.of(context, emphasized: true);
     return DashboardCard(
       semanticLabel: appLocalizations.outboundMode,
+      ornateCorners: false,
       padding: EdgeInsetsDirectional.fromSTEB(
         dashboardCardPadding(density).left,
         _inset,
@@ -112,7 +76,7 @@ class OutboundModeBar extends ConsumerWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) => Row(
-          spacing: 16,
+          spacing: 14,
           children: [
             const NikkiMicroIcon(NikkiAssets.iconOutbound, size: 20),
             ConstrainedBox(
@@ -125,45 +89,198 @@ class OutboundModeBar extends ConsumerWidget {
               ),
             ),
             Expanded(
-              child: ConnectedButtonGroup(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (index, item) in Mode.values.indexed)
-                    Expanded(
-                      child: ConnectedButton(
-                        selected: item == mode,
-                        first: index == 0,
-                        last: index == Mode.values.length - 1,
-                        outer: outer,
-                        inner: 10,
-                        background: DashboardColors.of(context).tone,
-                        semanticLabel: item.label,
-                        onTap: () => _changeMode(ref, item),
-                        builder: (foreground) => Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          spacing: 6,
-                          children: [
-                            GlyphIcon(
-                              _glyphOf(item),
-                              size: 18,
-                              color: foreground,
+              child: _NikkiModeTrack(
+                current: mode,
+                compact: false,
+                onSelect: (item) => _changeMode(ref, item),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NikkiModeTrack extends StatelessWidget {
+  const _NikkiModeTrack({
+    required this.current,
+    required this.compact,
+    required this.onSelect,
+  });
+
+  final Mode current;
+  final bool compact;
+  final ValueChanged<Mode> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NikkiPalette.of(context);
+    final pillHeight = compact ? 34.0 : 40.0;
+    return Container(
+      height: pillHeight + 6,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular((pillHeight + 6) / 2),
+        color: palette.isDark
+            ? palette.tone.withValues(alpha: 0.72)
+            : const Color(0xA8F6EAF2),
+        border: Border.all(
+          color: palette.cardRimEnd.withValues(alpha: palette.isDark ? 0.36 : 0.62),
+          width: 0.9,
+        ),
+      ),
+      child: Row(
+        spacing: 4,
+        children: [
+          for (final item in Mode.values)
+            Expanded(
+              child: _NikkiModeSegment(
+                label: item.label,
+                selected: item == current,
+                height: pillHeight,
+                onTap: () => onSelect(item),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NikkiModeSegment extends StatelessWidget {
+  const _NikkiModeSegment({
+    required this.label,
+    required this.selected,
+    required this.height,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final double height;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NikkiPalette.of(context);
+    final fg = selected
+        ? const Color(0xFFFFFFFF)
+        : palette.inkSecondary;
+    final radius = height / 2;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: PressRegion(
+        onTap: onTap,
+        shape: AppShape.full,
+        child: ElasticPress(
+          child: AnimatedContainer(
+            duration: context.motionDuration(const Duration(milliseconds: 220)),
+            curve: Curves.easeOutCubic,
+            height: height,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(radius),
+              gradient: selected ? palette.activePillGradient : null,
+              color: selected
+                  ? null
+                  : (palette.isDark
+                        ? const Color(0x38433166)
+                        : const Color(0x70FFFFFF)),
+              border: Border.all(
+                color: selected
+                    ? (palette.isDark
+                          ? palette.champagneLight.withValues(alpha: 0.68)
+                          : const Color(0xCCFFFFFF))
+                    : palette.cardRimEnd.withValues(
+                        alpha: palette.isDark ? 0.22 : 0.36,
+                      ),
+                width: selected ? 1.0 : 0.75,
+              ),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: palette.rose.withValues(
+                          alpha: palette.isDark ? 0.36 : 0.30,
+                        ),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                        spreadRadius: -2,
+                      ),
+                    ]
+                  : const [],
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (selected)
+                  Positioned(
+                    top: 1.5,
+                    left: 8,
+                    right: 8,
+                    height: height * 0.38,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(radius),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            const Color(0xFFFFFFFF).withValues(
+                              alpha: palette.isDark ? 0.28 : 0.44,
                             ),
-                            Flexible(
-                              child: Text(
-                                item.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: style.copyWith(color: foreground),
-                              ),
-                            ),
+                            const Color(0x00FFFFFF),
                           ],
                         ),
                       ),
                     ),
-                ],
-              ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 3,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle.footnote
+                              .of(context, emphasized: selected)
+                              .copyWith(
+                                color: fg,
+                                shadows: selected
+                                    ? const [
+                                        Shadow(
+                                          color: Color(0x28501A36),
+                                          blurRadius: 3,
+                                          offset: Offset(0, 1),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                        ),
+                      ),
+                      if (selected)
+                        Text(
+                          '✦',
+                          style: TextStyle(
+                            fontSize: 9,
+                            height: 1.0,
+                            color: palette.isDark
+                                ? palette.champagneLight
+                                : const Color(0xFFFFF8E6),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

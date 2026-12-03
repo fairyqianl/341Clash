@@ -16,7 +16,6 @@ import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prism_ui/shapes/shapes.dart';
 
 import 'card.dart';
 
@@ -97,6 +96,7 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
       duration: context.motionDuration(commonDuration),
       builder: (context, root, child) => DashboardCard(
         padding: EdgeInsets.zero,
+        gradient: palette.statusCardGradient,
         semanticLabel: rootAccess
             ? '${appLocalizations.status} ${appLocalizations.root}'
             : appLocalizations.status,
@@ -198,7 +198,7 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
                       if (density.isDesktop)
                         const Spacer()
                       else
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 10),
                       _Cells(
                         quality: quality,
                         loading: loading,
@@ -271,17 +271,17 @@ class _OutboundMetrics {
       decorationTop: -75,
     ),
     DashboardDensity.mobile => const _OutboundMetrics(
-      padding: EdgeInsetsDirectional.fromSTEB(20, 18, 14, 18),
-      gap: 10,
-      ipTop: 12,
-      cellGap: 24,
-      badgeSize: 48,
-      ip: AppTextStyle.title2,
-      buttonSize: 96,
-      buttonSlot: 98,
-      decorationSize: 250,
-      decorationEnd: -54,
-      decorationTop: -62,
+      padding: EdgeInsetsDirectional.fromSTEB(15, 13, 10, 13),
+      gap: 8,
+      ipTop: 8,
+      cellGap: 18,
+      badgeSize: 40,
+      ip: AppTextStyle.title3,
+      buttonSize: 122,
+      buttonSlot: 124,
+      decorationSize: 240,
+      decorationEnd: -44,
+      decorationTop: -54,
     ),
   };
 
@@ -538,17 +538,17 @@ class _CountryBadgeState extends State<_CountryBadge>
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
+    final palette = NikkiPalette.of(context);
     final foreground = widget.active
-        ? colorScheme.onSurface
-        : colorScheme.onSurfaceVariant;
+        ? palette.inkPrimary
+        : palette.inkSecondary;
     final enabled = !widget.checking;
     final size = widget.size;
     final code = widget.countryCode;
     final tooltip = context.appLocalizations.retry;
-    final color = Color.alphaBlend(
-      foreground.withValues(alpha: enabled && _hovered ? 0.08 : 0),
-      DashboardColors.of(context).tone2,
+    final sealTint = Color.alphaBlend(
+      palette.rose.withValues(alpha: enabled && _hovered ? 0.12 : 0),
+      palette.lilacSoft,
     );
     return Tooltip(
       message: tooltip,
@@ -564,15 +564,12 @@ class _CountryBadgeState extends State<_CountryBadge>
             enabled: enabled,
             child: AnimatedBuilder(
               animation: _turns,
-              builder: (_, child) => ShapeBadge(
-                shape: MaterialShapes.clover4Leaf,
-                color: color,
+              builder: (_, child) => NikkiFloralSeal(
                 size: size,
+                tint: sealTint,
                 rotation: _turns.value * 2 * math.pi,
-                ring: _focused
-                    ? focusRingSide(colorScheme)
-                    : NikkiPalette.of(context).subtleBorderSide,
-                child: child,
+                focused: _focused,
+                child: child!,
               ),
               child: code == null || code.isEmpty
                   ? GlyphIcon(

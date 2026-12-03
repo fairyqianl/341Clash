@@ -13,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'card.dart';
 import 'connections_table.dart';
 
-const _stackedIcons = 4;
+const _stackedIcons = 6;
 
 /// The inset of a block's corner, so the icon tile inside it is concentric.
 const _blockInset = 10.0;
@@ -516,17 +516,75 @@ class ProxyGroupsSummaryCard extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _GroupsHeader(groups: groups),
-          const SizedBox(height: 12),
+          _GroupsHeader(groups: groups, count: true),
+          const SizedBox(height: 10),
           if (groups.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
+              padding: EdgeInsets.symmetric(vertical: 10),
               child: _GroupsEmpty(),
             )
           else
-            figure,
+            _MobileBroochStrip(groups: groups),
         ],
       ),
+    );
+  }
+}
+
+/// Gleaming single row of 3D enamel floral medallions on the phone dashboard,
+/// matching the Miraland Glass Conservatory mockup.
+class _MobileBroochStrip extends StatelessWidget {
+  const _MobileBroochStrip({required this.groups});
+
+  final List<Group> groups;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NikkiPalette.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const badgeSize = 36.0;
+        const gap = 8.0;
+        final slots = ((constraints.maxWidth + gap) ~/ (badgeSize + gap)).clamp(1, 8);
+        final hasMore = groups.length > slots;
+        final shownCount = hasMore ? (slots - 1).clamp(1, groups.length) : groups.length;
+        final shown = groups.take(shownCount).toList();
+        final rest = groups.length - shown.length;
+        return Row(
+          spacing: gap,
+          children: [
+            for (final (index, group) in shown.indexed)
+              NikkiGroupBadge(
+                name: group.name,
+                groupType: group.type,
+                indexHint: index,
+                size: badgeSize,
+              ),
+            if (rest > 0)
+              Container(
+                width: badgeSize,
+                height: badgeSize,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: palette.jewelButtonGradient,
+                  border: Border.all(
+                    color: palette.cardRimMid.withValues(alpha: 0.7),
+                    width: 1.0,
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    '+$rest',
+                    style: AppTextStyle.caption2
+                        .of(context, emphasized: true)
+                        .toTabular
+                        .copyWith(color: palette.inkSecondary),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

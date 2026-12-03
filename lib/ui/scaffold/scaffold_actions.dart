@@ -44,6 +44,50 @@ Widget _barButton(IconButtonData data, {Widget? icon}) => ElasticPress(
   child: AppBarActionButton(data: data, icon: icon),
 );
 
+Widget _nikkiBarButton(IconButtonData data, {Widget? icon}) {
+  final childIcon = data.isLoading
+      ? const ActivityIndicator(size: 18)
+      : (icon ?? NikkiAppBarGlyph(data.glyph));
+  if (data.menuItems case final buildMenu?) {
+    return PopupAnchor(
+      targetBuilder: (open) => NikkiJewelButton(
+        tooltip: data.tooltip,
+        selected: data.isSelected,
+        onPressed: data.isLoading ? null : open,
+        icon: childIcon,
+      ),
+      popupBuilder: (_) => PopupMenu(items: buildMenu()),
+    );
+  }
+  return NikkiJewelButton(
+    tooltip: data.tooltip,
+    selected: data.isSelected,
+    onPressed: data.isLoading ? null : data.onPressed,
+    icon: childIcon,
+  );
+}
+
+Widget _nikkiGroupItem(IconButtonData data, {Widget? icon}) {
+  final childIcon = data.isLoading
+      ? const ActivityIndicator(size: 18)
+      : (icon ?? NikkiAppBarGlyph(data.glyph));
+  if (data.menuItems case final buildMenu?) {
+    return PopupAnchor(
+      targetBuilder: (open) => NikkiJewelGroupItem(
+        tooltip: data.tooltip,
+        onPressed: data.isLoading ? null : open,
+        icon: childIcon,
+      ),
+      popupBuilder: (_) => PopupMenu(items: buildMenu()),
+    );
+  }
+  return NikkiJewelGroupItem(
+    tooltip: data.tooltip,
+    onPressed: data.isLoading ? null : data.onPressed,
+    icon: childIcon,
+  );
+}
+
 /// [Scaffold.selectionActions] as the bar shows them, searching or not.
 class _SelectionButtons {
   const _SelectionButtons(this.actions);
@@ -109,18 +153,25 @@ class _SelectionButtons {
 }
 
 class _OverflowMenuButton extends StatelessWidget {
-  const _OverflowMenuButton({required this.items});
+  const _OverflowMenuButton({required this.items, this.nikkiStyled = false});
 
   final List<PopupMenuItem> items;
+  final bool nikkiStyled;
 
   @override
   Widget build(BuildContext context) {
     return PopupAnchor(
-      targetBuilder: (open) => IconButton(
-        tooltip: UiLocalizations.of(context).more,
-        onPressed: open,
-        icon: const BarItemGlyph(child: GlyphIcon(Glyphs.more)),
-      ),
+      targetBuilder: (open) => nikkiStyled
+          ? NikkiJewelButton(
+              tooltip: UiLocalizations.of(context).more,
+              onPressed: open,
+              icon: const BarItemGlyph(child: NikkiAppBarGlyph(Glyphs.more)),
+            )
+          : IconButton(
+              tooltip: UiLocalizations.of(context).more,
+              onPressed: open,
+              icon: const BarItemGlyph(child: GlyphIcon(Glyphs.more)),
+            ),
       popupBuilder: (_) => PopupMenu(items: items),
     );
   }

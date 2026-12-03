@@ -1,12 +1,10 @@
 import 'dart:math' as math;
-import 'dart:ui' show ClipOp;
 
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/shapes/shapes.dart';
@@ -14,16 +12,16 @@ import 'package:prism_ui/prism_ui.dart';
 
 EdgeInsets dashboardCardPadding(DashboardDensity density) => switch (density) {
   DashboardDensity.standard => const EdgeInsets.symmetric(
-    horizontal: 22,
-    vertical: 20,
-  ),
-  DashboardDensity.compact => const EdgeInsets.symmetric(
-    horizontal: 20,
+    horizontal: 18,
     vertical: 16,
   ),
+  DashboardDensity.compact => const EdgeInsets.symmetric(
+    horizontal: 16,
+    vertical: 13,
+  ),
   DashboardDensity.mobile => const EdgeInsets.symmetric(
-    horizontal: 20,
-    vertical: 18,
+    horizontal: 15,
+    vertical: 13,
   ),
 };
 
@@ -39,6 +37,8 @@ class DashboardCard extends StatelessWidget {
     this.semanticLabel,
     this.clipBehavior = Clip.none,
     this.side = BorderSide.none,
+    this.gradient,
+    this.ornateCorners = true,
     required this.child,
   });
 
@@ -49,6 +49,12 @@ class DashboardCard extends StatelessWidget {
   /// Drawn over the content, which may bleed to the card's edge.
   final BorderSide side;
 
+  /// Optional custom frosted glass gradient (e.g. hero status glaze).
+  final Gradient? gradient;
+
+  /// Whether to paint delicate Whimstar corner glints on the gold frame.
+  final bool ornateCorners;
+
   /// Off by default so a control swelling under an [ElasticPress] can paint
   /// past the card's edge; only a card whose own content bleeds clips.
   final Clip clipBehavior;
@@ -57,157 +63,36 @@ class DashboardCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final density = DashboardDensityScope.of(context);
-    final shape = AppShape.all(dashboardCardRadius(density));
+    final radius = dashboardCardRadius(density);
+    final shape = AppShape.all(radius);
     final content = Padding(
       padding: padding ?? dashboardCardPadding(density),
       child: child,
     );
     final onTap = this.onTap;
-    final palette = NikkiPalette.of(context);
-    final color = DashboardColors.of(context).card;
-    final card = Container(
-      clipBehavior: clipBehavior,
-      decoration: ShapeDecoration(
-        color: color,
-        shape: shape.copyWith(side: palette.cardBorderSide),
-      ),
-      foregroundDecoration: side == BorderSide.none
-          ? null
-          : ShapeDecoration(shape: shape.copyWith(side: side)),
-      child: onTap == null
-          ? content
-          : PressSurface(
-              fill: Colors.transparent,
-              shape: shape,
-              onPressed: onTap,
-              childFills: true,
-              child: Semantics(label: semanticLabel, child: content),
-            ),
-    );
-    final shadowed = CustomPaint(
-      painter: _CardShadowPainter(
-        shape: shape,
-        shadows: DashboardShadows.e1(context),
-        opaque: color.a == 1,
-        textDirection: Directionality.of(context),
-      ),
-      child: card,
+    final body = onTap == null
+        ? content
+        : PressSurface(
+            fill: Colors.transparent,
+            shape: shape,
+            onPressed: onTap,
+            childFills: true,
+            child: Semantics(label: semanticLabel, child: content),
+          );
+    final card = NikkiGlassSurface(
+      radius: radius,
+      gradient: gradient,
+      ornateCorners: ornateCorners,
+      blurSigma: 10.0,
+      shadows: DashboardShadows.e1(context),
+      accentSide: side == BorderSide.none ? null : side,
+      child: body,
     );
     if (onTap != null) {
-      return shadowed;
+      return card;
     }
-    return Semantics(container: true, label: semanticLabel, child: shadowed);
+    return Semantics(container: true, label: semanticLabel, child: card);
   }
-}
-
-/// Casts [shadows] as [ShapeDecoration] does but skips what an [opaque] card
-/// hides: Impeller shades all of a blurred superellipse's bounds.
-class _CardShadowPainter extends CustomPainter {
-  const _CardShadowPainter({
-    required this.shape,
-    required this.shadows,
-    required this.opaque,
-    required this.textDirection,
-  });
-
-  static const _fillRim = 1.0;
-
-  final RoundedSuperellipseBorder shape;
-  final List<BoxShadow> shadows;
-  final bool opaque;
-  final TextDirection textDirection;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.save();
-    if (opaque) {
-      final inset = _straightFrom(rect);
-      if (inset != null) {
-        canvas
-          ..clipRect(
-            Rect.fromLTRB(
-              inset,
-              _fillRim,
-              size.width - inset,
-              size.height - _fillRim,
-            ),
-            clipOp: ClipOp.difference,
-          )
-          ..clipRect(
-            Rect.fromLTRB(
-              _fillRim,
-              inset,
-              size.width - _fillRim,
-              size.height - inset,
-            ),
-            clipOp: ClipOp.difference,
-          );
-      }
-    } else {
-      // Clip out the translucent glass card's interior via evenOdd path fill so
-      // soft ambient shadows stay strictly outside and never muddy pearl glass.
-      var maxPad = 0.0;
-      for (final shadow in shadows) {
-        final pad =
-            shadow.offset.distance +
-            shadow.spreadRadius.abs() +
-            shadow.blurRadius * 3 +
-            4;
-        if (pad > maxPad) {
-          maxPad = pad;
-        }
-      }
-      final outside = Path()
-        ..fillType = PathFillType.evenOdd
-        ..addRect(rect.inflate(maxPad))
-        ..addPath(
-          shape.getOuterPath(rect, textDirection: textDirection),
-          Offset.zero,
-        );
-      canvas.clipPath(outside);
-    }
-    for (final shadow in shadows) {
-      shape.paintInterior(
-        canvas,
-        rect.shift(shadow.offset).inflate(shadow.spreadRadius),
-        shadow.toPaint(),
-        textDirection: textDirection,
-      );
-    }
-    canvas.restore();
-  }
-
-  /// Where the clip may start from a corner, clear of the fill's rim; null
-  /// when the card is too small to hide any shadow.
-  double? _straightFrom(Rect rect) {
-    final outline = shape.borderRadius
-        .resolve(textDirection)
-        .toRSuperellipse(rect);
-    final half = rect.shortestSide / 2;
-    var outside = 0.0;
-    var inside = half;
-    if (!outline.contains(Offset(inside, _fillRim))) {
-      return null;
-    }
-    while (inside - outside > 0.25) {
-      final middle = (outside + inside) / 2;
-      if (outline.contains(Offset(middle, _fillRim))) {
-        inside = middle;
-      } else {
-        outside = middle;
-      }
-    }
-    final from = inside + _fillRim;
-    return from < half ? from : null;
-  }
-
-  @override
-  bool shouldRepaint(_CardShadowPainter oldDelegate) =>
-      oldDelegate.shape != shape ||
-      !listEquals(oldDelegate.shadows, shadows) ||
-      oldDelegate.opaque != opaque ||
-      oldDelegate.textDirection != textDirection;
 }
 
 class DashboardCardHeader extends StatelessWidget {
@@ -391,20 +276,37 @@ class DashboardChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
     final colors = DashboardColors.of(context);
-    final (background, foreground) = switch (tone) {
-      DashboardChipTone.idle => (colors.tone, colorScheme.onSurfaceVariant),
-      DashboardChipTone.ok => (colors.okContainer, colors.onOkContainer),
-      DashboardChipTone.warn => (colors.warnContainer, colors.onWarnContainer),
+    final palette = NikkiPalette.of(context);
+    final (background, foreground, border) = switch (tone) {
+      DashboardChipTone.idle => (
+        palette.isDark
+            ? palette.tone.withValues(alpha: 0.78)
+            : const Color(0xCCFAF0F6),
+        palette.inkSecondary,
+        palette.cardRimEnd.withValues(alpha: palette.isDark ? 0.42 : 0.62),
+      ),
+      DashboardChipTone.ok => (
+        colors.okContainer.withValues(alpha: palette.isDark ? 0.88 : 0.92),
+        colors.onOkContainer,
+        palette.mint.withValues(alpha: palette.isDark ? 0.45 : 0.40),
+      ),
+      DashboardChipTone.warn => (
+        colors.warnContainer.withValues(alpha: palette.isDark ? 0.88 : 0.92),
+        colors.onWarnContainer,
+        palette.coral.withValues(alpha: palette.isDark ? 0.45 : 0.42),
+      ),
     };
     return Container(
-      height: large ? 28 : 24,
-      padding: EdgeInsets.symmetric(horizontal: large ? 12 : 10),
-      decoration: ShapeDecoration(color: background, shape: AppShape.full),
+      height: large ? 24 : 22,
+      padding: EdgeInsets.symmetric(horizontal: large ? 10 : 8),
+      decoration: ShapeDecoration(
+        color: background,
+        shape: AppShape.full.copyWith(side: BorderSide(color: border, width: 0.9)),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 6,
+        spacing: 5,
         children: [
           if (dot)
             DecoratedBox(
@@ -412,7 +314,7 @@ class DashboardChip extends StatelessWidget {
                 color: foreground,
                 shape: AppShape.circle,
               ),
-              child: const SizedBox.square(dimension: 6),
+              child: const SizedBox.square(dimension: 5.5),
             ),
           Text(
             label,
@@ -451,20 +353,31 @@ class DashboardBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final shape = AppShape.all(radius);
     final content = Padding(padding: padding, child: child);
+    final palette = NikkiPalette.of(context);
     final fill = color ?? DashboardColors.of(context).tone;
+    final hasBorder = color != Colors.transparent;
+    final decoratedShape = hasBorder
+        ? shape.copyWith(side: palette.subtleBorderSide)
+        : shape;
     final onTap = this.onTap;
     if (onTap == null) {
       return DecoratedBox(
-        decoration: ShapeDecoration(color: fill, shape: shape),
+        decoration: ShapeDecoration(color: fill, shape: decoratedShape),
         child: content,
       );
     }
-    return PressSurface(
-      fill: fill,
-      shape: shape,
-      onPressed: onTap,
-      childFills: true,
-      child: Semantics(label: semanticLabel, child: content),
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: hasBorder
+          ? ShapeDecoration(shape: decoratedShape)
+          : const BoxDecoration(),
+      child: PressSurface(
+        fill: fill,
+        shape: shape,
+        onPressed: onTap,
+        childFills: true,
+        child: Semantics(label: semanticLabel, child: content),
+      ),
     );
   }
 }

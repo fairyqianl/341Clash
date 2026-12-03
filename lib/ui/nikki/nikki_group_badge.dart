@@ -10,12 +10,14 @@ import 'nikki_palette.dart';
 typedef _MedallionStyle = ({
   String asset,
   Color lightBg,
+  Color lightDeep,
   Color lightInk,
   Color darkBg,
+  Color darkDeep,
   Color darkInk,
 });
 
-/// Two-layer Miraland floral medallion system for proxy groups:
+/// Two-layer Miraland 3D enamel floral brooch medallions for proxy groups:
 ///
 /// 1. **Semantic matching** across 13 curated categories (covering 100% of
 ///    common Clash / airport group names: 国际流量, 国内流量, 其他流量, Telegram,
@@ -45,144 +47,178 @@ class NikkiGroupBadge extends StatelessWidget {
   static const _semanticStyles = <String, _MedallionStyle>{
     'mediaIntl': (
       asset: NikkiAssets.groupMediaIntl,
-      lightBg: Color(0xFFFDE5EE),
-      lightInk: Color(0xFFC8507D),
-      darkBg: Color(0xFF4B2541),
-      darkInk: Color(0xFFFFA8CA),
+      lightBg: Color(0xFFFCD9E8),
+      lightDeep: Color(0xFFEBAAC6),
+      lightInk: Color(0xFFB54171),
+      darkBg: Color(0xFF5D2B4F),
+      darkDeep: Color(0xFF3E1C38),
+      darkInk: Color(0xFFFFB2D1),
     ),
     'mediaCn': (
       asset: NikkiAssets.groupMediaCn,
-      lightBg: Color(0xFFFEECE2),
-      lightInk: Color(0xFFC76B45),
-      darkBg: Color(0xFF4A2B2D),
-      darkInk: Color(0xFFFFBE9E),
+      lightBg: Color(0xFFFEE2D2),
+      lightDeep: Color(0xFFF0BCA1),
+      lightInk: Color(0xFFB85B37),
+      darkBg: Color(0xFF5A3333),
+      darkDeep: Color(0xFF3E2125),
+      darkInk: Color(0xFFFFC5A8),
     ),
     'ai': (
       asset: NikkiAssets.groupAi,
-      lightBg: Color(0xFFFCF1DA),
-      lightInk: Color(0xFFB58034),
-      darkBg: Color(0xFF473728),
-      darkInk: Color(0xFFF6D996),
+      lightBg: Color(0xFFFCEBC4),
+      lightDeep: Color(0xFFE9CA88),
+      lightInk: Color(0xFF9F6D22),
+      darkBg: Color(0xFF59442E),
+      darkDeep: Color(0xFF3C2D1F),
+      darkInk: Color(0xFFFBE1A4),
     ),
     'telegram': (
       asset: NikkiAssets.groupTelegram,
-      lightBg: Color(0xFFE6EEFD),
-      lightInk: Color(0xFF5375BD),
-      darkBg: Color(0xFF273459),
-      darkInk: Color(0xFFA5C7FF),
+      lightBg: Color(0xFFDAE6FE),
+      lightDeep: Color(0xFFB4C9F5),
+      lightInk: Color(0xFF4365B0),
+      darkBg: Color(0xFF314170),
+      darkDeep: Color(0xFF212C50),
+      darkInk: Color(0xFFB3D0FF),
     ),
     'apple': (
       asset: NikkiAssets.groupApple,
-      lightBg: Color(0xFFF6ECF5),
-      lightInk: Color(0xFF8B6287),
-      darkBg: Color(0xFF3E2D4C),
-      darkInk: Color(0xFFE7C7EC),
+      lightBg: Color(0xFFF1E2F1),
+      lightDeep: Color(0xFFD9C0DB),
+      lightInk: Color(0xFF7B5077),
+      darkBg: Color(0xFF4C375D),
+      darkDeep: Color(0xFF352444),
+      darkInk: Color(0xFFECD0F1),
     ),
     'adblock': (
       asset: NikkiAssets.groupAdblock,
-      lightBg: Color(0xFFF3E6FA),
-      lightInk: Color(0xFF885AB8),
-      darkBg: Color(0xFF3D2856),
-      darkInk: Color(0xFFD6B4FF),
+      lightBg: Color(0xFFEEDBF9),
+      lightDeep: Color(0xFFD2B4EB),
+      lightInk: Color(0xFF784BA8),
+      darkBg: Color(0xFF4B326B),
+      darkDeep: Color(0xFF33214B),
+      darkInk: Color(0xFFDDC0FF),
     ),
     'reject': (
       asset: NikkiAssets.groupReject,
-      lightBg: Color(0xFFFCE4E9),
-      lightInk: Color(0xFFBF4C63),
-      darkBg: Color(0xFF4C2335),
-      darkInk: Color(0xFFFFA5B4),
+      lightBg: Color(0xFFFCD8E0),
+      lightDeep: Color(0xFFEBACBA),
+      lightInk: Color(0xFFB13E56),
+      darkBg: Color(0xFF5E2B41),
+      darkDeep: Color(0xFF401C2E),
+      darkInk: Color(0xFFFFB0BD),
     ),
     'direct': (
       asset: NikkiAssets.groupDirect,
-      lightBg: Color(0xFFE0F5F2),
-      lightInk: Color(0xFF2F8F84),
-      darkBg: Color(0xFF1F3E42),
-      darkInk: Color(0xFF93E8DE),
+      lightBg: Color(0xFFD3F1EC),
+      lightDeep: Color(0xFFA6DDD4),
+      lightInk: Color(0xFF237F74),
+      darkBg: Color(0xFF254D52),
+      darkDeep: Color(0xFF1A373C),
+      darkInk: Color(0xFF9EEFE6),
     ),
     'domestic': (
       asset: NikkiAssets.groupDomestic,
-      lightBg: Color(0xFFE2F5EB),
-      lightInk: Color(0xFF338C6B),
-      darkBg: Color(0xFF203E38),
-      darkInk: Color(0xFF9BEAC8),
+      lightBg: Color(0xFFD5F1E3),
+      lightDeep: Color(0xFFAADCC4),
+      lightInk: Color(0xFF267D5C),
+      darkBg: Color(0xFF264C45),
+      darkDeep: Color(0xFF1A3733),
+      darkInk: Color(0xFFA4F0CF),
     ),
     'fallback': (
       asset: NikkiAssets.groupFallback,
-      lightBg: Color(0xFFE5F4E8),
-      lightInk: Color(0xFF488B5D),
-      darkBg: Color(0xFF253F35),
-      darkInk: Color(0xFFA6E8B8),
+      lightBg: Color(0xFFD9F0DF),
+      lightDeep: Color(0xFFB0DABA),
+      lightInk: Color(0xFF397C4F),
+      darkBg: Color(0xFF2D4D40),
+      darkDeep: Color(0xFF1F382F),
+      darkInk: Color(0xFFB0EFC2),
     ),
     'auto': (
       asset: NikkiAssets.groupAuto,
-      lightBg: Color(0xFFFEF3D8),
-      lightInk: Color(0xFFBD872E),
-      darkBg: Color(0xFF4A3A26),
-      darkInk: Color(0xFFF8DD99),
+      lightBg: Color(0xFFFEEDBE),
+      lightDeep: Color(0xFFECCA82),
+      lightInk: Color(0xFFA7731D),
+      darkBg: Color(0xFF5C472D),
+      darkDeep: Color(0xFF3F301E),
+      darkInk: Color(0xFFFCE4A4),
     ),
     'other': (
       asset: NikkiAssets.groupOther,
-      lightBg: Color(0xFFEEE8FC),
-      lightInk: Color(0xFF745CB5),
-      darkBg: Color(0xFF342958),
-      darkInk: Color(0xFFCBB9FF),
+      lightBg: Color(0xFFE6DCFA),
+      lightDeep: Color(0xFFC6B6ED),
+      lightInk: Color(0xFF644BA6),
+      darkBg: Color(0xFF41336C),
+      darkDeep: Color(0xFF2D224D),
+      darkInk: Color(0xFFD4C4FF),
     ),
     'international': (
       asset: NikkiAssets.groupInternational,
-      lightBg: Color(0xFFFCE5F0),
-      lightInk: Color(0xFFCE5686),
-      darkBg: Color(0xFF4A2546),
-      darkInk: Color(0xFFFCA7CD),
+      lightBg: Color(0xFFFCD8EA),
+      lightDeep: Color(0xFFECAAC9),
+      lightInk: Color(0xFFBC4677),
+      darkBg: Color(0xFF5C2D56),
+      darkDeep: Color(0xFF3E1D3D),
+      darkInk: Color(0xFFFFB2D4),
     ),
   };
 
   static const _genericPalette = <({
     Color lightBg,
+    Color lightDeep,
     Color lightInk,
     Color darkBg,
+    Color darkDeep,
     Color darkInk,
   })>[
-    // 0. Sakura Rose
     (
-      lightBg: Color(0xFFFCE6F0),
-      lightInk: Color(0xFFCC5887),
-      darkBg: Color(0xFF4A2644),
-      darkInk: Color(0xFFFCA7CD),
+      lightBg: Color(0xFFFCD9EA),
+      lightDeep: Color(0xFFEBAAC9),
+      lightInk: Color(0xFFBC4777),
+      darkBg: Color(0xFF5A2C52),
+      darkDeep: Color(0xFF3D1D3A),
+      darkInk: Color(0xFFFFB2D4),
     ),
-    // 1. Dreamy Lilac
     (
-      lightBg: Color(0xFFEEE8FC),
-      lightInk: Color(0xFF7B5FB8),
-      darkBg: Color(0xFF362A59),
-      darkInk: Color(0xFFD0BEFF),
+      lightBg: Color(0xFFE7DDFB),
+      lightDeep: Color(0xFFC8B8EE),
+      lightInk: Color(0xFF6B4FA9),
+      darkBg: Color(0xFF42346E),
+      darkDeep: Color(0xFF2D224E),
+      darkInk: Color(0xFFD7C7FF),
     ),
-    // 2. Mint Jade
     (
-      lightBg: Color(0xFFE2F5ED),
-      lightInk: Color(0xFF348D6D),
-      darkBg: Color(0xFF203F3A),
-      darkInk: Color(0xFF9BEBC9),
+      lightBg: Color(0xFFD5F1E5),
+      lightDeep: Color(0xFFAADCC7),
+      lightInk: Color(0xFF277F5F),
+      darkBg: Color(0xFF264D47),
+      darkDeep: Color(0xFF1A3734),
+      darkInk: Color(0xFFA4F0D1),
     ),
-    // 3. Champagne Gold
     (
-      lightBg: Color(0xFFFCF1DA),
-      lightInk: Color(0xFFB78234),
-      darkBg: Color(0xFF483827),
-      darkInk: Color(0xFFF6DB98),
+      lightBg: Color(0xFFFCEBC4),
+      lightDeep: Color(0xFFEACA88),
+      lightInk: Color(0xFFA37024),
+      darkBg: Color(0xFF5A452E),
+      darkDeep: Color(0xFF3D2E1E),
+      darkInk: Color(0xFFFBE2A4),
     ),
-    // 4. Periwinkle Sky
     (
-      lightBg: Color(0xFFE6EEFD),
-      lightInk: Color(0xFF5375BD),
-      darkBg: Color(0xFF28345A),
-      darkInk: Color(0xFFA7C8FF),
+      lightBg: Color(0xFFDBE6FE),
+      lightDeep: Color(0xFFB5CAF5),
+      lightInk: Color(0xFF4466B0),
+      darkBg: Color(0xFF324171),
+      darkDeep: Color(0xFF222D51),
+      darkInk: Color(0xFFB5D1FF),
     ),
-    // 5. Peach Blossom
     (
-      lightBg: Color(0xFFFEECE2),
-      lightInk: Color(0xFFC56D49),
-      darkBg: Color(0xFF4A2C2F),
-      darkInk: Color(0xFFFFC1A3),
+      lightBg: Color(0xFFFEE2D2),
+      lightDeep: Color(0xFFF0BCA0),
+      lightInk: Color(0xFFB65E3B),
+      darkBg: Color(0xFF5A3435),
+      darkDeep: Color(0xFF3E2226),
+      darkInk: Color(0xFFFFC8AC),
     ),
   ];
 
@@ -196,7 +232,6 @@ class NikkiGroupBadge extends StatelessWidget {
     bool hasAny(List<String> keywords) =>
         keywords.any((k) => lower.contains(k));
 
-    // Order matters: specific streaming / services before broad domestic/intl
     if (hasAny(['国内流媒体', 'bilibili', '哔哩', '爱奇艺', 'iqiyi', '腾讯视频', '网易云'])) {
       return _semanticStyles['mediaCn']!;
     }
@@ -253,15 +288,16 @@ class NikkiGroupBadge extends StatelessWidget {
       return _semanticStyles['international']!;
     }
 
-    // Layer 2: Unknown airport/brand group -> rotate across 6 pastel medallions
     final slot = (indexHint ?? _stableHash(rawName)) % _genericPalette.length;
     final swatch = _genericPalette[slot];
     final icon = NikkiAssets.genericGroupIcons[slot];
     return (
       asset: icon,
       lightBg: swatch.lightBg,
+      lightDeep: swatch.lightDeep,
       lightInk: swatch.lightInk,
       darkBg: swatch.darkBg,
+      darkDeep: swatch.darkDeep,
       darkInk: swatch.darkInk,
     );
   }
@@ -280,12 +316,13 @@ class NikkiGroupBadge extends StatelessWidget {
     final palette = NikkiPalette.of(context);
     final style = _resolve(name, groupType, indexHint);
     final bg = palette.isDark ? style.darkBg : style.lightBg;
+    final deep = palette.isDark ? style.darkDeep : style.lightDeep;
     final ink = palette.isDark ? style.darkInk : style.lightInk;
 
     final svg = SvgPicture.asset(
       style.asset,
-      width: size * (plain ? 0.72 : 0.56),
-      height: size * (plain ? 0.72 : 0.56),
+      width: size * (plain ? 0.72 : 0.54),
+      height: size * (plain ? 0.72 : 0.54),
       excludeFromSemantics: true,
       colorFilter: ColorFilter.mode(ink, BlendMode.srcIn),
     );
@@ -294,17 +331,18 @@ class NikkiGroupBadge extends StatelessWidget {
       return SizedBox.square(dimension: size, child: Center(child: svg));
     }
 
-    final badge = CustomPaint(
+    return CustomPaint(
       painter: _FloralMedallionPainter(
         color: bg,
+        deepColor: deep,
         rim: palette.isDark
-            ? palette.champagne.withValues(alpha: 0.34)
-            : palette.champagne.withValues(alpha: 0.48),
+            ? palette.champagne.withValues(alpha: 0.56)
+            : palette.champagne.withValues(alpha: 0.72),
+        isDark: palette.isDark,
         outerRing: ring,
       ),
       child: SizedBox.square(dimension: size, child: Center(child: svg)),
     );
-    return badge;
   }
 }
 
@@ -314,8 +352,8 @@ Path _buildFloralMedallionPath() {
   const samples = 96;
   const cx = 0.5;
   const cy = 0.5;
-  const baseRadius = 0.435;
-  const petalAmplitude = 0.048;
+  const baseRadius = 0.43;
+  const petalAmplitude = 0.052;
   final path = Path();
   for (var i = 0; i <= samples; i++) {
     final theta = (i / samples) * math.pi * 2;
@@ -337,12 +375,16 @@ final _medallionPath = _buildFloralMedallionPath();
 class _FloralMedallionPainter extends CustomPainter {
   const _FloralMedallionPainter({
     required this.color,
+    required this.deepColor,
     required this.rim,
+    required this.isDark,
     this.outerRing,
   });
 
   final Color color;
+  final Color deepColor;
   final Color rim;
+  final bool isDark;
   final Color? outerRing;
 
   @override
@@ -350,30 +392,72 @@ class _FloralMedallionPainter extends CustomPainter {
     canvas
       ..save()
       ..scale(size.width, size.height);
+
+    // 1. Subtle tinted enamel drop shadow
+    canvas.drawPath(
+      _medallionPath.shift(const Offset(0, 0.032)),
+      Paint()
+        ..color = (isDark
+                ? const Color(0x6606030E)
+                : deepColor.withValues(alpha: 0.42))
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.045),
+    );
+
+    // 2. Optional stack separation ring (for overlapping icon stacks)
     if (outerRing case final ringColor?) {
       canvas.drawPath(
         _medallionPath,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 4.0 / size.width
+          ..strokeWidth = 4.2 / size.width
           ..color = ringColor,
       );
     }
-    canvas
-      ..drawPath(_medallionPath, Paint()..color = color)
-      ..drawPath(
-        _medallionPath,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.0 / size.width
-          ..color = rim,
-      )
-      ..restore();
+
+    // 3. 3D glossy radial enamel jewel body
+    final highlight = Color.lerp(color, const Color(0xFFFFFFFF), isDark ? 0.24 : 0.68)!;
+    canvas.drawPath(
+      _medallionPath,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.34, -0.36),
+          radius: 0.92,
+          colors: [highlight, color, deepColor],
+          stops: const [0.0, 0.56, 1.0],
+        ).createShader(const Rect.fromLTWH(0, 0, 1, 1)),
+    );
+
+    // 4. Inner translucent pearl-white enamel specular glaze ring
+    canvas.save();
+    canvas.translate(0.5, 0.5);
+    canvas.scale(0.86);
+    canvas.translate(-0.5, -0.5);
+    canvas.drawPath(
+      _medallionPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4 / size.width
+        ..color = const Color(0xFFFFFFFF).withValues(alpha: isDark ? 0.26 : 0.72),
+    );
+    canvas.restore();
+
+    // 5. Outer champagne-gold brooch rim
+    canvas.drawPath(
+      _medallionPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2 / size.width
+        ..color = rim,
+    );
+
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(_FloralMedallionPainter oldDelegate) =>
       oldDelegate.color != color ||
+      oldDelegate.deepColor != deepColor ||
       oldDelegate.rim != rim ||
+      oldDelegate.isDark != isDark ||
       oldDelegate.outerRing != outerRing;
 }

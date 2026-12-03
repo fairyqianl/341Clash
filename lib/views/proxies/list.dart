@@ -439,12 +439,12 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
       rows = UnfoldSliver(
         motion: _controller,
         unfoldingExtent: unfoldingExtent,
-        reach: AppCorner.xl.ap(context),
+        reach: 20.0,
         decoration: ShapeDecoration(
           color: palette.cardFill,
           shape: AppShape.vertical(
             top: AppCorner.none,
-            bottom: AppCorner.xl.ap(context),
+            bottom: 20.0,
           ).copyWith(side: palette.subtleBorderSide),
         ),
         sliver: SliverMainAxisGroup(
@@ -602,7 +602,7 @@ class ListHeader extends ConsumerWidget {
     final level = floating > 0
         ? SurfaceLevel.floatingOf(colorScheme)
         : context.raisedSurfaceLevel;
-    final radius = AppCorner.xl.ap(context);
+    final radius = 20.0;
     final card = Card(
       enterActionsOnRight: true,
       enterAnimated: enterAnimated,
@@ -650,23 +650,47 @@ class ListHeader extends ConsumerWidget {
         onChange(groupName);
       },
     );
+    final bottomRadius = unfolded ? radius * floating : radius;
+    final headerContent = Padding(
+      padding: const EdgeInsets.all(_headerButtonInset),
+      child: SurfaceScope(
+        // Card fills one level above its scope.
+        level: SurfaceLevel.values[level.index - 1],
+        child: card,
+      ),
+    );
+    if (!unfolded || floating >= 0.95) {
+      return NikkiGlassSurface(
+        radius: radius,
+        blurSigma: 9.0,
+        ornateCorners: false,
+        gradient: floating > 0
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: palette.isDark
+                    ? const [Color(0xE6382857), Color(0xDC2A1E44)]
+                    : const [Color(0xEBFFFDFE), Color(0xE2FBEFF6)],
+              )
+            : palette.cardGlassGradient,
+        shadows: lift == 0
+            ? palette.cardShadows
+            : _floatingShadows(colorScheme, lift),
+        child: headerContent,
+      );
+    }
     return DecoratedBox(
       decoration: ShapeDecoration(
-        color: floating > 0 ? palette.cardFillStrong : palette.cardFill,
+        gradient: palette.cardGlassGradient,
         shape: AppShape.vertical(
           top: radius,
-          bottom: unfolded ? radius * floating : radius,
+          bottom: bottomRadius,
         ).copyWith(side: palette.cardBorderSide),
-        shadows: lift == 0 ? palette.cardShadows : _floatingShadows(colorScheme, lift),
+        shadows: lift == 0
+            ? palette.cardShadows
+            : _floatingShadows(colorScheme, lift),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(_headerButtonInset),
-        child: SurfaceScope(
-          // Card fills one level above its scope.
-          level: SurfaceLevel.values[level.index - 1],
-          child: card,
-        ),
-      ),
+      child: headerContent,
     );
   }
 }
@@ -805,6 +829,7 @@ class _GroupActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = NikkiPalette.of(context);
     return TonalButtonTheme(
       size: TonalButtonSize.compact,
       child: Row(
@@ -829,11 +854,26 @@ class _GroupActions extends StatelessWidget {
               ],
             )
           else
-            Text(
-              groupType,
-              style: AppTextStyle.caption1
-                  .of(context, emphasized: true)
-                  .toLight,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: palette.isDark
+                    ? palette.tone.withValues(alpha: 0.85)
+                    : const Color(0xD6FCECF3),
+                border: Border.all(
+                  color: palette.cardRimMid.withValues(
+                    alpha: palette.isDark ? 0.50 : 0.65,
+                  ),
+                  width: 0.9,
+                ),
+              ),
+              child: Text(
+                groupType,
+                style: AppTextStyle.caption2
+                    .of(context, emphasized: true)
+                    .copyWith(color: palette.inkSecondary),
+              ),
             ),
           const SizedBox(width: 6),
           ElasticPress(
@@ -844,7 +884,11 @@ class _GroupActions extends StatelessWidget {
               onPressed: onToggle,
               icon: RotationTransition(
                 turns: unfold.drive(UnfoldMotion.chevronTurns),
-                child: const GlyphIcon(Glyphs.caretDown, fill: 1),
+                child: GlyphIcon(
+                  Glyphs.caretDown,
+                  fill: 1,
+                  color: palette.inkSecondary,
+                ),
               ),
             ),
           ),

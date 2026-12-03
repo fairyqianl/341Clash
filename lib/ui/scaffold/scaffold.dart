@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
@@ -623,36 +624,62 @@ class ScaffoldState extends State<Scaffold>
           widget.statusActions.length + widgets.length + selection.slots,
       menuItems: widget.menuItems,
     );
+    final nikkiStyled = widget.backgroundColor == Colors.transparent;
     final shown = [?lead, ...fold.shown];
     final grouped = shown.length > 1 ? shown.take(_maxGroupedActions) : null;
     final actions = [
       if (grouped != null)
-        TonalButtonGroup(
-          children: [
-            for (final data in grouped)
-              identical(data, lead)
-                  ? _SearchLead(
-                      key: _searchLeadKey,
-                      motion: _searchMotion,
-                      child: AppBarActionButton(data: data),
-                    )
-                  : AppBarActionButton(data: data),
-          ],
-        ),
+        nikkiStyled
+            ? NikkiJewelButtonGroup(
+                children: [
+                  for (final data in grouped)
+                    identical(data, lead)
+                        ? _SearchLead(
+                            key: _searchLeadKey,
+                            motion: _searchMotion,
+                            child: _nikkiGroupItem(data),
+                          )
+                        : _nikkiGroupItem(data),
+                ],
+              )
+            : TonalButtonGroup(
+                children: [
+                  for (final data in grouped)
+                    identical(data, lead)
+                        ? _SearchLead(
+                            key: _searchLeadKey,
+                            motion: _searchMotion,
+                            child: AppBarActionButton(data: data),
+                          )
+                        : AppBarActionButton(data: data),
+                ],
+              ),
       for (final data in shown.skip(grouped?.length ?? 0))
-        _barButton(
-          data,
-          icon: identical(data, lead)
-              ? _SearchGlyph(
-                  motion: _searchMotion,
-                  child: GlyphIcon(data.glyph),
-                )
-              : null,
-        ),
+        nikkiStyled
+            ? _nikkiBarButton(
+                data,
+                icon: identical(data, lead)
+                    ? _SearchGlyph(
+                        motion: _searchMotion,
+                        child: const NikkiAppBarGlyph(Glyphs.search),
+                      )
+                    : null,
+              )
+            : _barButton(
+                data,
+                icon: identical(data, lead)
+                    ? _SearchGlyph(
+                        motion: _searchMotion,
+                        child: GlyphIcon(data.glyph),
+                      )
+                    : null,
+              ),
       ...selection.build(),
       for (final action in widgets) ElasticPress(child: action),
       if (fold.overflow.isNotEmpty)
-        ElasticPress(child: _OverflowMenuButton(items: fold.overflow)),
+        nikkiStyled
+            ? _OverflowMenuButton(items: fold.overflow, nikkiStyled: true)
+            : ElasticPress(child: _OverflowMenuButton(items: fold.overflow)),
     ];
     if (lead != null) {
       actions.first = KeyedSubtree(
@@ -781,9 +808,15 @@ class ScaffoldState extends State<Scaffold>
     );
     // Under a sheet the bar drops its actions, so none reads as the sheet's.
     final uncovered = ReverseAnimation(sheetCoverOf(context));
+    final isNikkiTopPage = widget.backgroundColor == Colors.transparent;
+    final palette = NikkiPalette.of(context);
     return ScaffoldBar(
       isCompact: isCompact,
-      backgroundColor: widget.backgroundColor,
+      // Pass a zero-alpha backdrop-tinted scrim base instead of Colors.transparent
+      // (whose RGB is pure black 0x000000), preventing a dark fade curtain at the top.
+      backgroundColor: isNikkiTopPage
+          ? palette.scrimBase
+          : widget.backgroundColor,
       loading: _loadingNotifier,
       listenable: Listenable.merge([_appBarState, _searchCovered]),
       builder: (_) {
@@ -818,9 +851,11 @@ class ScaffoldState extends State<Scaffold>
           clipBehavior: Clip.none,
           toolbarHeight: isCompact ? sheetToolbarHeight : null,
           centerTitle: isCompact,
-          titleTextStyle: compactTitle
-              ? AppTextStyle.headline.of(context)
-              : AppTextStyle.pageTitle.of(context),
+          titleTextStyle:
+              (compactTitle
+                      ? AppTextStyle.headline.of(context)
+                      : AppTextStyle.pageTitle.of(context))
+                  .copyWith(color: isNikkiTopPage ? palette.inkPrimary : null),
           leading: hidesBar
               ? null
               : underField(searchLeading, _leadingUnderSearch),

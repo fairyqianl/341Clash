@@ -21,9 +21,10 @@ import 'preview.dart';
 double get _profileItemHeight {
   final measure = globalState.measure;
   return listRowExtent(
-    titleHeight: measure.textHeight(AppTextStyle.headline),
-    subtitleHeight: measure.textHeight(AppTextStyle.footnote),
-  );
+        titleHeight: measure.textHeight(AppTextStyle.headline),
+        subtitleHeight: measure.textHeight(AppTextStyle.footnote),
+      ) +
+      16;
 }
 
 class ProfilesView extends ConsumerStatefulWidget {
@@ -109,10 +110,10 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
               ? null
               : [
                   AddProfileMenu(
-                    builder: (open) => IconButton(
+                    builder: (open) => NikkiJewelButton(
                       tooltip: appLocalizations.addProfile,
                       onPressed: open,
-                      icon: const GlyphIcon(AppGlyphs.addCircle),
+                      icon: const NikkiAppBarGlyph(AppGlyphs.addCircle),
                     ),
                   ),
                 ],
@@ -557,64 +558,99 @@ class ProfileItem extends ConsumerWidget {
     final subscriptionInfo = _subscriptionInfo;
     final isSelected = profile.id == groupValue;
     final palette = NikkiPalette.of(context);
-    final cardShape = AppShape.all(AppCorner.xl);
+    const cardRadius = 20.0;
     return ContextMenuRegion(
       menuItems: isUpdating ? null : _menuItems(context, ref),
-      child: Container(
-        decoration: ShapeDecoration(
-          shape: cardShape,
-          shadows: palette.cardShadows,
-        ),
-        foregroundDecoration: ShapeDecoration(
-          shape: cardShape.copyWith(
-            side: isSelected
-                ? BorderSide(
-                    color: palette.rose.withValues(
-                      alpha: palette.isDark ? 0.72 : 0.65,
-                    ),
-                    width: 1.35,
-                  )
-                : palette.cardBorderSide,
-          ),
-        ),
+      child: NikkiGlassSurface(
+        radius: cardRadius,
+        highlighted: isSelected,
+        ornateCorners: true,
+        blurSigma: 10.0,
         child: Card(
           enterActionsOnRight: true,
-          radius: AppCorner.xl,
-          fill: isSelected
-              ? (palette.isDark ? palette.roseSoft : const Color(0xFFFDF0F6))
-              : palette.cardFill,
+          radius: cardRadius,
+          fill: const Color(0x00000000),
           isSelected: isSelected,
           onPressed: () {
             onChanged(profile.id);
           },
-          child: ListItem(
-            key: Key(profile.id.toString()),
-            minTileHeight: _profileItemHeight,
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              key: Key(profile.id.toString()),
+              spacing: 12,
               children: [
-                if (profile.type == ProfileType.custom)
-                  _GroupsCountChip(profileId: profile.id)
-                else
-                  _buildTrailing(context, isUpdating: isUpdating),
-                if (isSelected) const SelectionBadge(size: 24),
+                NikkiFloralSeal(
+                  size: 38,
+                  tint: isSelected
+                      ? (palette.isDark
+                            ? palette.roseSoft
+                            : const Color(0xFFFCD9EA))
+                      : palette.lilacSoft.withValues(alpha: 0.72),
+                  child: isSelected
+                      ? GlyphIcon(
+                          AppGlyphs.check,
+                          size: 18,
+                          color: palette.isDark
+                              ? palette.champagneLight
+                              : palette.rose,
+                          fill: 1,
+                        )
+                      : DecoratedBox(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: palette.inkSecondary.withValues(
+                                alpha: 0.45,
+                              ),
+                              width: 1.4,
+                            ),
+                          ),
+                          child: const SizedBox.square(dimension: 11),
+                        ),
+                ),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        spacing: 8,
+                        children: [
+                          Expanded(
+                            child: ChipTitle(
+                              title: profile.realLabel,
+                              expire: subscriptionInfo?.expireDate,
+                              style: AppTextStyle.headline
+                                  .of(context)
+                                  .copyWith(color: palette.inkPrimary),
+                            ),
+                          ),
+                          if (profile.type == ProfileType.custom)
+                            _GroupsCountChip(profileId: profile.id)
+                          else
+                            _buildTrailing(context, isUpdating: isUpdating),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _subtitle(context),
+                        style: AppTextStyle.footnote
+                            .of(context)
+                            .copyWith(color: palette.inkSecondary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 3),
+                      NikkiWavyRibbon(
+                        value: subscriptionInfo?.usage,
+                        height: 13,
+                        compact: true,
+                      ),
+                    ],
+                  ),
+                ),
               ],
-            ),
-            title: ChipTitle(
-              title: profile.realLabel,
-              expire: subscriptionInfo?.expireDate,
-              style: AppTextStyle.headline
-                  .of(context)
-                  .copyWith(color: palette.inkPrimary),
-            ),
-            subtitle: Text(
-              _subtitle(context),
-              style: AppTextStyle.footnote
-                  .of(context)
-                  .copyWith(color: palette.inkSecondary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ),

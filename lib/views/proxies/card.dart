@@ -198,25 +198,22 @@ class ProxyCard extends ConsumerWidget {
             pinned: pinned,
             addable: _isAddableToLocal(proxy, isCustomProfile: isCustomProfile),
           ),
-          child: Container(
-            foregroundDecoration: ShapeDecoration(
-              shape: AppShape.all(AppCorner.lg).copyWith(
-                side: inUse
-                    ? BorderSide(
-                        color: palette.rose.withValues(
-                          alpha: palette.isDark ? 0.68 : 0.58,
-                        ),
-                        width: 1.2,
-                      )
-                    : palette.subtleBorderSide,
-              ),
+          child: CustomPaint(
+            foregroundPainter: NikkiOrnateFramePainter(
+              radius: AppCorner.lg,
+              palette: palette,
+              highlighted: inUse,
+              ornateCorners: false,
+              strokeWidth: inUse ? 1.3 : 1.0,
             ),
             child: Card(
               radius: AppCorner.lg,
               enterActionsOnRight: true,
               key: key,
               fill: inUse
-                  ? (palette.isDark ? palette.roseSoft : const Color(0xFFFDF0F6))
+                  ? (palette.isDark
+                        ? palette.roseSoft.withValues(alpha: 0.90)
+                        : const Color(0xE8FDF0F6))
                   : palette.cardFill,
               onPressed: () => _handleSelect(ref),
               isSelected: inUse,

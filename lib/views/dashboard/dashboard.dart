@@ -79,12 +79,10 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       actions: [
         if (!editing) const LiveStatusButton(),
         if (editable && !editing)
-          AppBarActionButton(
-            data: IconButtonData(
-              glyph: AppGlyphs.edit,
-              tooltip: appLocalizations.editDashboard,
-              onPressed: () => _setEditing(true),
-            ),
+          NikkiJewelButton(
+            tooltip: appLocalizations.editDashboard,
+            onPressed: () => _setEditing(true),
+            icon: const NikkiAppBarGlyph(AppGlyphs.edit),
           ),
       ],
       confirmationAction: editing
@@ -111,7 +109,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                 : _MobileDashboard(
                     controller: _controller,
                     platform: platform,
-                    gap: gap,
+                    gap: math.min(gap, 11.0),
                     editing: editing,
                     cardKeyOf: _cardKeyOf,
                     onDone: () => _setEditing(false),

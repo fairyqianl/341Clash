@@ -108,10 +108,10 @@ class NikkiProfilesVignette extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = NikkiPalette.of(context);
-    final artSize = compact ? 148.0 : 196.0;
+    final artSize = compact ? 168.0 : 224.0;
     return IgnorePointer(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -119,17 +119,17 @@ class NikkiProfilesVignette extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 Container(
-                  width: artSize * 0.88,
-                  height: artSize * 0.88,
+                  width: artSize * 0.94,
+                  height: artSize * 0.94,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
                         palette.rose.withValues(
-                          alpha: palette.isDark ? 0.24 : 0.16,
+                          alpha: palette.isDark ? 0.28 : 0.18,
                         ),
                         palette.champagneLight.withValues(
-                          alpha: palette.isDark ? 0.10 : 0.12,
+                          alpha: palette.isDark ? 0.12 : 0.16,
                         ),
                         Colors.transparent,
                       ],
@@ -137,14 +137,14 @@ class NikkiProfilesVignette extends StatelessWidget {
                   ),
                 ),
                 Opacity(
-                  opacity: palette.isDark ? 0.92 : 0.95,
+                  opacity: palette.isDark ? 0.94 : 0.98,
                   child: Image.asset(
                     NikkiAssets.sceneProfiles,
                     width: artSize,
                     height: artSize,
                     fit: BoxFit.contain,
                     gaplessPlayback: true,
-                    filterQuality: FilterQuality.medium,
+                    filterQuality: FilterQuality.high,
                   ),
                 ),
               ],
@@ -153,22 +153,51 @@ class NikkiProfilesVignette extends StatelessWidget {
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 5,
+                  horizontal: 16,
+                  vertical: 5.5,
                 ),
                 decoration: ShapeDecoration(
-                  color: palette.cardFill.withValues(alpha: 0.72),
+                  gradient: palette.jewelButtonGradient,
                   shape: AppShape.full.copyWith(
-                    side: BorderSide(color: palette.cardRimEnd, width: 0.8),
+                    side: BorderSide(color: palette.cardRimMid, width: 1.0),
                   ),
+                  shadows: [
+                    BoxShadow(
+                      color: palette.isDark
+                          ? const Color(0x44080312)
+                          : const Color(0x18B46D95),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
-                child: Text(
-                  text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.caption1
-                      .of(context)
-                      .copyWith(color: palette.inkSecondary),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    Text(
+                      '✦',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: palette.champagne,
+                      ),
+                    ),
+                    Text(
+                      text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.caption1
+                          .of(context, emphasized: true)
+                          .copyWith(color: palette.inkSecondary),
+                    ),
+                    Text(
+                      '✦',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: palette.champagne,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
