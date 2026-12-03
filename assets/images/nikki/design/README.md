@@ -6,6 +6,8 @@
 
 `nikki_backdrop_portrait_light_v1.png` and `nikki_backdrop_portrait_dark_v1.png` are portrait-only background drafts. They are design assets for review and are intentionally not wired into the current build yet.
 
+`nikki_backdrop_phone_light_9x20_v1.png` and `nikki_backdrop_phone_dark_9x20_v1.png` are the newer phone-ratio drafts. Their 841:1870 ratio is approximately 9:20 and is intended to cover common 19.5:9 to 20:9 Android screens with less side cropping.
+
 The eight poses follow the current dashboard widget families:
 
 1. Connection / active state
