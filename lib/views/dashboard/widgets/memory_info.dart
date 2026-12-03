@@ -167,6 +167,7 @@ class _MemoryInfoState extends ConsumerState<MemoryInfo>
         children: [
           DashboardCardHeader(
             glyph: AppGlyphs.memory,
+            nikkiIcon: NikkiAssets.iconMemory,
             title: appLocalizations.memoryInfo,
             chevron: mobile,
             trailing: [
@@ -206,21 +207,21 @@ class _MemorySummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final colorScheme = context.colorScheme;
     final mobile = !density.isDesktop;
     final compact = density.isCompact;
     final total = memory.total.traffic;
     final figure = mobile ? AppTextStyle.title1 : AppTextStyle.title2;
+    final palette = NikkiPalette.of(context);
     final parts = [
       (
         label: appLocalizations.app,
         bytes: memory.app,
-        color: colorScheme.primary,
+        color: palette.rose,
       ),
       (
         label: appLocalizations.core,
         bytes: memory.coreTotal,
-        color: DashboardColors.of(context).series2,
+        color: palette.lilac,
       ),
     ];
     return Column(
@@ -504,6 +505,7 @@ class _MemoryOverview extends StatelessWidget {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
+    final palette = NikkiPalette.of(context);
     final total = snapshot.total.traffic;
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -512,40 +514,53 @@ class _MemoryOverview extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            appLocalizations.total,
-            style: AppTextStyle.headline
-                .of(context)
-                .copyWith(color: colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 4),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                total.value,
-                style: AppTextStyle.title1
-                    .of(context, emphasized: true)
-                    .copyWith(color: colorScheme.onSurface),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      appLocalizations.total,
+                      style: AppTextStyle.headline
+                          .of(context)
+                          .copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          total.value,
+                          style: AppTextStyle.title1
+                              .of(context, emphasized: true)
+                              .copyWith(color: colorScheme.onSurface),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          total.unit,
+                          style: AppTextStyle.headline
+                              .of(context)
+                              .copyWith(color: colorScheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(width: 6),
-              Text(
-                total.unit,
-                style: AppTextStyle.headline
-                    .of(context)
-                    .copyWith(color: colorScheme.onSurfaceVariant),
+              const NikkiStickerBadge(
+                asset: NikkiAssets.badgeMemoryClean,
+                size: 52,
+                active: true,
               ),
             ],
           ),
           const SizedBox(height: 16),
           ProportionBar(
             segments: [
-              (value: snapshot.app, color: colorScheme.primary),
-              (
-                value: snapshot.coreTotal,
-                color: DashboardColors.of(context).series2,
-              ),
+              (value: snapshot.app, color: palette.rose),
+              (value: snapshot.coreTotal, color: palette.lilac),
             ],
           ),
           const SizedBox(height: 8),

@@ -24,13 +24,15 @@ enum TrafficDirection {
 
   Glyph get glyph => this == upload ? AppGlyphs.arrowUp : AppGlyphs.arrowDown;
 
-  Color colorOf(BuildContext context) => this == upload
-      ? DashboardColors.of(context).series2
-      : context.colorScheme.primary;
+  Color colorOf(BuildContext context) {
+    final palette = NikkiPalette.of(context);
+    return this == upload ? palette.uploadChart : palette.downloadChart;
+  }
 
-  Color glyphColorOf(BuildContext context) => this == upload
-      ? context.colorScheme.onSurfaceVariant
-      : context.colorScheme.primary;
+  Color glyphColorOf(BuildContext context) {
+    final palette = NikkiPalette.of(context);
+    return this == upload ? palette.uploadChart : palette.downloadChart;
+  }
 
   String labelOf(BuildContext context) => this == upload
       ? context.appLocalizations.upload
@@ -207,7 +209,17 @@ class NetworkSpeedCard extends ConsumerWidget {
         children: [
           DashboardCardHeader(
             glyph: AppGlyphs.speed,
+            nikkiIcon: NikkiAssets.iconSpeed,
             title: context.appLocalizations.networkSpeed,
+            trailing: [
+              Image.asset(
+                NikkiAssets.badgeSpeed,
+                width: 26,
+                height: 26,
+                excludeFromSemantics: true,
+                filterQuality: FilterQuality.medium,
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Row(
@@ -266,7 +278,9 @@ class _SpeedTile extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           decoration: ShapeDecoration(
             color: DashboardColors.of(context).tone,
-            shape: AppShape.all(DashboardCorner.mobileBlock),
+            shape: AppShape.all(
+              DashboardCorner.mobileBlock,
+            ).copyWith(side: NikkiPalette.of(context).subtleBorderSide),
           ),
           child: Stack(
             children: [

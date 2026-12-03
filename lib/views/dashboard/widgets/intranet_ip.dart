@@ -82,6 +82,7 @@ class IntranetIpCard extends ConsumerWidget {
         children: [
           DashboardCardHeader(
             glyph: AppGlyphs.devices,
+            nikkiIcon: NikkiAssets.iconIntranetIp,
             title: appLocalizations.intranetIP,
             trailing: [
               Transform.translate(
@@ -126,6 +127,7 @@ class IntranetIpCard extends ConsumerWidget {
               );
               return DashboardSwitchRow(
                 glyph: AppGlyphs.wifi,
+                nikkiBadge: NikkiAssets.badgeLanIp,
                 title: title,
                 subtitle: allowLan
                     ? appLocalizations.portValue(port)

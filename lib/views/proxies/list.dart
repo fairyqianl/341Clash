@@ -203,9 +203,10 @@ class _ProxiesListViewState extends ConsumerState<ProxiesListView> {
               _columns = columns;
               _groupColumns = groupColumns;
               _gap = gap;
-              Widget buildGroup(Group group) => _GroupSliver(
+              Widget buildGroup(int index, Group group) => _GroupSliver(
                 key: _GroupSliverKey(group.name),
                 group: group,
+                indexHint: index,
                 columns: columns,
                 cardType: cardType,
                 gap: gap,
@@ -226,7 +227,10 @@ class _ProxiesListViewState extends ConsumerState<ProxiesListView> {
                       padding: EdgeInsets.symmetric(horizontal: margin),
                       sliver: groupColumns == 1
                           ? SliverMainAxisGroup(
-                              slivers: groups.map(buildGroup).toList(),
+                              slivers: [
+                                for (final (index, group) in groups.indexed)
+                                  buildGroup(index, group),
+                              ],
                             )
                           : SliverCrossAxisGroup(
                               slivers: [
@@ -249,7 +253,7 @@ class _ProxiesListViewState extends ConsumerState<ProxiesListView> {
                                           index < groups.length;
                                           index += groupColumns
                                         )
-                                          buildGroup(groups[index]),
+                                          buildGroup(index, groups[index]),
                                       ],
                                     ),
                                   ),
@@ -285,6 +289,7 @@ class _GroupSliver extends ConsumerStatefulWidget {
   const _GroupSliver({
     super.key,
     required this.group,
+    required this.indexHint,
     required this.columns,
     required this.cardType,
     required this.gap,
@@ -293,6 +298,7 @@ class _GroupSliver extends ConsumerStatefulWidget {
   });
 
   final Group group;
+  final int indexHint;
   final int columns;
   final ProxyCardType cardType;
   final double gap;
@@ -429,16 +435,17 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
       if (unfolded) {
         _rowExtent = extent;
       }
+      final palette = NikkiPalette.of(context);
       rows = UnfoldSliver(
         motion: _controller,
         unfoldingExtent: unfoldingExtent,
         reach: AppCorner.xl.ap(context),
         decoration: ShapeDecoration(
-          color: context.raisedSurfaceLevel.colorOf(context.colorScheme),
+          color: palette.cardFill,
           shape: AppShape.vertical(
             top: AppCorner.none,
             bottom: AppCorner.xl.ap(context),
-          ),
+          ).copyWith(side: palette.subtleBorderSide),
         ),
         sliver: SliverMainAxisGroup(
           slivers: [
@@ -456,6 +463,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
         enterAnimated: false,
         floating: floating,
         lift: lift,
+        indexHint: widget.indexHint,
         onScrollToSelected: widget.onScrollToSelected,
         key: ValueKey(groupName),
         isExpand: isExpand,
@@ -510,7 +518,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
                   1.0,
                 ),
                 isExpand ? constraints.overlap : 0.0,
-                context.surfaceLevel.colorOf(context.colorScheme),
+                NikkiPalette.of(context).cardFillStrong,
               );
         if (header != null && state == headerState) {
           return header!;
@@ -521,19 +529,21 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
             child: SizedBox(height: listHeaderHeight),
           );
         }
-        final (floating, lift, cover, pageColor) = state;
+        final (floating, lift, cover, coverTint) = state;
         return header = PinnedHeaderSliver(
           child: RepaintBoundary(
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                if (coversRows)
+                if (coversRows && floating > 0)
                   Positioned(
                     top: -cover,
                     left: 0,
                     right: 0,
                     height: cover + listHeaderHeight / 2,
-                    child: ColoredBox(color: pageColor),
+                    child: ColoredBox(
+                      color: coverTint.withValues(alpha: 0.92 * floating),
+                    ),
                   ),
                 buildHeader(floating: floating, lift: lift),
               ],
@@ -547,6 +557,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
 
 class ListHeader extends ConsumerWidget {
   final Group group;
+  final int? indexHint;
 
   final Function(String groupName) onChange;
   final Function(String groupName) onScrollToSelected;
@@ -571,6 +582,7 @@ class ListHeader extends ConsumerWidget {
     this.enterAnimated = true,
     this.floating = 0,
     this.lift = 0,
+    this.indexHint,
     required this.group,
     required this.onChange,
     required this.onScrollToSelected,
@@ -586,6 +598,7 @@ class ListHeader extends ConsumerWidget {
       delayTestingGroupsProvider.select((state) => state.contains(groupName)),
     );
     final colorScheme = context.colorScheme;
+    final palette = NikkiPalette.of(context);
     final level = floating > 0
         ? SurfaceLevel.floatingOf(colorScheme)
         : context.raisedSurfaceLevel;
@@ -604,7 +617,11 @@ class ListHeader extends ConsumerWidget {
             Flexible(
               child: Row(
                 children: [
-                  _GroupIcon(src: group.icon, name: groupName),
+                  _GroupIcon(
+                    name: groupName,
+                    groupType: group.type,
+                    indexHint: indexHint,
+                  ),
                   Flexible(child: _GroupSummary(groupName: groupName)),
                 ],
               ),
@@ -635,12 +652,12 @@ class ListHeader extends ConsumerWidget {
     );
     return DecoratedBox(
       decoration: ShapeDecoration(
-        color: level.colorOf(colorScheme),
+        color: floating > 0 ? palette.cardFillStrong : palette.cardFill,
         shape: AppShape.vertical(
           top: radius,
           bottom: unfolded ? radius * floating : radius,
-        ),
-        shadows: lift == 0 ? null : _floatingShadows(colorScheme, lift),
+        ).copyWith(side: palette.cardBorderSide),
+        shadows: lift == 0 ? palette.cardShadows : _floatingShadows(colorScheme, lift),
       ),
       child: Padding(
         padding: const EdgeInsets.all(_headerButtonInset),
@@ -671,10 +688,15 @@ List<BoxShadow> _floatingShadows(ColorScheme colorScheme, double lift) {
 }
 
 class _GroupIcon extends ConsumerWidget {
-  const _GroupIcon({required this.src, required this.name});
+  const _GroupIcon({
+    required this.name,
+    required this.groupType,
+    this.indexHint,
+  });
 
-  final String src;
   final String name;
+  final GroupType groupType;
+  final int? indexHint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -686,31 +708,11 @@ class _GroupIcon extends ConsumerWidget {
         builder: (_, constraints) {
           return Container(
             margin: const EdgeInsets.only(right: 12),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: Container(
-                height: constraints.maxHeight,
-                width: constraints.maxWidth,
-                alignment: Alignment.center,
-                padding: EdgeInsets.all(6.ap(context)),
-                decoration: ShapeDecoration(
-                  color: context.raisedSurfaceLevel.colorOf(
-                    context.colorScheme,
-                  ),
-                  shape: AppShape.all(AppCorner.xl.ap(context) - _headerInset),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: IconTheme.merge(
-                  data: IconThemeData(
-                    size: constraints.maxHeight - 12.ap(context),
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                  child: CommonTargetIcon(
-                    src: src,
-                    fallback: GroupMonogram(name),
-                  ),
-                ),
-              ),
+            child: NikkiGroupBadge(
+              name: name,
+              groupType: groupType,
+              indexHint: indexHint,
+              size: constraints.maxHeight,
             ),
           );
         },
@@ -719,12 +721,12 @@ class _GroupIcon extends ConsumerWidget {
         margin: const EdgeInsets.only(left: 2, right: 10),
         child: LayoutBuilder(
           builder: (_, constraints) {
-            return IconTheme.merge(
-              data: IconThemeData(
-                size: constraints.maxHeight,
-                color: context.colorScheme.primary,
-              ),
-              child: CommonTargetIcon(src: src, fallback: GroupMonogram(name)),
+            return NikkiGroupBadge(
+              name: name,
+              groupType: groupType,
+              indexHint: indexHint,
+              size: constraints.maxHeight,
+              plain: true,
             );
           },
         ),

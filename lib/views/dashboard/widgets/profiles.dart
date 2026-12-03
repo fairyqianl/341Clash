@@ -15,7 +15,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
 import 'profile_detail.dart';
-import 'package:prism_ui/prism_ui.dart';
 
 typedef _Usage = ({int used, int total, double share});
 
@@ -143,6 +142,7 @@ class ProfilesCard extends ConsumerWidget {
         children: [
           DashboardCardHeader(
             glyph: AppGlyphs.profiles,
+            nikkiIcon: NikkiAssets.iconProfiles,
             title: appLocalizations.profile,
             chevron: mobile,
             trailing: [
@@ -372,7 +372,10 @@ class _UsageMeter extends StatelessWidget {
               value: usage.share,
               active: usage.share >= _nearlyUsedShare
                   ? DashboardColors.of(context).warn
-                  : context.colorScheme.primary,
+                  : NikkiPalette.of(context).rose,
+              activeEnd: usage.share >= _nearlyUsedShare
+                  ? DashboardColors.of(context).warn
+                  : NikkiPalette.of(context).champagne,
               track: DashboardColors.of(context).tone2,
             ),
           ),
@@ -388,6 +391,7 @@ class _WavyProgressPainter extends CustomPainter {
   const _WavyProgressPainter({
     required this.value,
     required this.active,
+    required this.activeEnd,
     required this.track,
   });
 
@@ -399,6 +403,7 @@ class _WavyProgressPainter extends CustomPainter {
 
   final double value;
   final Color active;
+  final Color activeEnd;
   final Color track;
 
   @override
@@ -419,7 +424,14 @@ class _WavyProgressPainter extends CustomPainter {
           mid + _amplitude * math.sin((x - start) / _wavelength * 2 * math.pi),
         );
       }
-      canvas.drawPath(wave, paint..color = active);
+      final wavePaint = Paint()
+        ..strokeWidth = _stroke
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke
+        ..shader = LinearGradient(
+          colors: [active, activeEnd],
+        ).createShader(Rect.fromLTRB(start, 0, math.max(split, start + 1), size.height));
+      canvas.drawPath(wave, wavePaint);
     }
     final trackStart = value > 0 ? split + _gap + _stroke : start;
     if (trackStart < end - _stop) {
@@ -433,7 +445,7 @@ class _WavyProgressPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(end - _stop / 2, mid),
         _stop / 2,
-        Paint()..color = active,
+        Paint()..color = activeEnd,
       );
     }
   }
@@ -442,5 +454,6 @@ class _WavyProgressPainter extends CustomPainter {
   bool shouldRepaint(_WavyProgressPainter oldDelegate) =>
       oldDelegate.value != value ||
       oldDelegate.active != active ||
+      oldDelegate.activeEnd != activeEnd ||
       oldDelegate.track != track;
 }

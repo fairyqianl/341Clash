@@ -96,6 +96,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       _getOtherList(developerMode),
     ];
     return Scaffold(
+      backgroundColor: Colors.transparent,
       title: context.appLocalizations.tools,
       body: Builder(
         builder: (context) => PrismListView(

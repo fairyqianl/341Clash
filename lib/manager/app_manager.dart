@@ -223,8 +223,9 @@ class AppSidebarContainer extends ConsumerWidget {
     final viewMode = navigationState.viewMode;
     final currentIndex = navigationState.currentIndex;
     final backdropOpacity = ref.watch(windowBlurProvider);
+    final palette = NikkiPalette.of(context);
     final page = SurfaceLevel.page.colorOf(context.colorScheme);
-    final chrome = context.colorScheme.chromeSurface;
+    final chrome = palette.dockFill;
     void onSelected(int index) {
       _handleToPage(ref, navigationItems[index].label);
     }
@@ -241,7 +242,9 @@ class AppSidebarContainer extends ConsumerWidget {
               color: backdropOpacity != null
                   ? chrome.withValues(alpha: backdropOpacity)
                   : chrome,
-              shape: BorderDirectional(end: Divider.createBorderSide(context)),
+              shape: BorderDirectional(
+                end: BorderSide(color: palette.dockRim, width: 0.9),
+              ),
               child: MediaQuery.removePadding(
                 context: context,
                 removeLeft: !isLtr,

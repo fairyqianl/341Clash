@@ -19,7 +19,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/shapes/shapes.dart';
 
 import 'card.dart';
-import 'package:prism_ui/prism_ui.dart';
 
 const _builtinOutbounds = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'};
 
@@ -87,8 +86,7 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
     final loading = ipInfo == null ? !failed : qualityLoading;
     final metrics = _OutboundMetrics.of(density);
     final appLocalizations = context.appLocalizations;
-    final colorScheme = context.colorScheme;
-    final colors = DashboardColors.of(context);
+    final palette = NikkiPalette.of(context);
     final (chipLabel, chipTone) = suspended
         ? (appLocalizations.suspended, DashboardChipTone.warn)
         : isStart
@@ -132,17 +130,29 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
                         angle: _decorationTurn * progress,
                         child: Transform.scale(
                           scale: 1 + _decorationGrowth * progress,
-                          child: ShapeBadge(
-                            shape: MaterialShapes.cookie12Sided,
-                            color: Color.lerp(
-                              colors.tone,
-                              Color.alphaBlend(
-                                colorScheme.primary.withValues(alpha: 0.1),
-                                colors.card,
+                          child: Container(
+                            width: metrics.decorationSize,
+                            height: metrics.decorationSize,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  Color.lerp(
+                                    palette.rose.withValues(
+                                      alpha: palette.isDark ? 0.16 : 0.14,
+                                    ),
+                                    palette.mint.withValues(
+                                      alpha: palette.isDark ? 0.22 : 0.18,
+                                    ),
+                                    progress.clamp(0, 1),
+                                  )!,
+                                  palette.champagneLight.withValues(
+                                    alpha: palette.isDark ? 0.08 : 0.14,
+                                  ),
+                                  Colors.transparent,
+                                ],
                               ),
-                              progress.clamp(0, 1),
-                            )!,
-                            size: metrics.decorationSize,
+                            ),
                           ),
                         ),
                       ),
@@ -163,6 +173,7 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
                     children: [
                       DashboardCardHeader(
                         glyph: AppGlyphs.status,
+                        nikkiIcon: NikkiAssets.iconStatus,
                         title: appLocalizations.status,
                         leading: [
                           DashboardChip(
@@ -260,17 +271,17 @@ class _OutboundMetrics {
       decorationTop: -75,
     ),
     DashboardDensity.mobile => const _OutboundMetrics(
-      padding: EdgeInsetsDirectional.fromSTEB(20, 18, 16, 18),
+      padding: EdgeInsetsDirectional.fromSTEB(20, 18, 14, 18),
       gap: 10,
       ipTop: 12,
       cellGap: 24,
       badgeSize: 48,
       ip: AppTextStyle.title2,
-      buttonSize: 88,
-      buttonSlot: 88,
-      decorationSize: 240,
-      decorationEnd: -60,
-      decorationTop: -66,
+      buttonSize: 96,
+      buttonSlot: 98,
+      decorationSize: 250,
+      decorationEnd: -54,
+      decorationTop: -62,
     ),
   };
 
@@ -558,7 +569,9 @@ class _CountryBadgeState extends State<_CountryBadge>
                 color: color,
                 size: size,
                 rotation: _turns.value * 2 * math.pi,
-                ring: _focused ? focusRingSide(colorScheme) : null,
+                ring: _focused
+                    ? focusRingSide(colorScheme)
+                    : NikkiPalette.of(context).subtleBorderSide,
                 child: child,
               ),
               child: code == null || code.isEmpty
@@ -691,17 +704,9 @@ class _RunTimeValue extends ConsumerWidget {
 }
 
 const _morphDuration = Duration(milliseconds: 450);
-const _stateDuration = Duration(milliseconds: 150);
 
-final _startMorph = Morph(MaterialShapes.circle, MaterialShapes.cookie9Sided);
-
-Path _morphPath(double progress) => _startMorph.toPath(progress: progress);
-
-double _morphTurn(double progress) => progress * 2 * math.pi / 9;
-
-/// A circle with a play glyph while stopped that grows the cookie-9 of a
-/// running tunnel, the way the M3 Expressive loader morphs between shapes.
-class _StartToggle extends ConsumerStatefulWidget {
+/// Hero flower-fairy Nikki medallion toggle replacing the plain solid circle.
+class _StartToggle extends ConsumerWidget {
   const _StartToggle({
     required this.size,
     required this.enabled,
@@ -715,236 +720,20 @@ class _StartToggle extends ConsumerStatefulWidget {
   final bool suspended;
 
   @override
-  ConsumerState<_StartToggle> createState() => _StartToggleState();
-}
-
-class _StartToggleState extends ConsumerState<_StartToggle>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: _morphDuration,
-    value: widget.running ? 1 : 0,
-  );
-  late final CurvedAnimation _progress = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.easeOutBack,
-    reverseCurve: Curves.easeInCubic,
-  );
-  var _hovered = false;
-  var _pressed = false;
-  var _focused = false;
-
-  /// The M3 state layer, painted inside the shape: the card's decoration
-  /// covers the button, so ink on the card would never show.
-  double get _overlay => !widget.enabled
-      ? 0
-      : _focused
-      ? 0.1
-      : _hovered
-      ? 0.08
-      : 0;
-
-  @override
-  void didUpdateWidget(_StartToggle oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.running != widget.running) {
-      widget.running ? _controller.forward() : _controller.reverse();
-    }
-  }
-
-  @override
-  void dispose() {
-    _progress.dispose();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _toggle() {
-    ref.read(commonActionProvider.notifier).toggleRunning();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
+  Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
-    final glass = LiquidGlassScope.of(context);
-    final size = widget.size;
-    final enabled = widget.enabled;
-    final fill = enabled
-        ? colorScheme.primary
-        : DashboardColors.of(context).tone2;
-    final ink = enabled ? colorScheme.onPrimary : colorScheme.onSurfaceVariant;
-    final tooltip = widget.suspended
+    final tooltip = suspended
         ? appLocalizations.suspended
-        : widget.running
+        : running
         ? appLocalizations.stop
         : appLocalizations.start;
-    final stateDuration = context.motionDuration(_stateDuration);
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        enabled: enabled,
-        label: tooltip,
-        child: PressRegion(
-          onTap: enabled ? _toggle : null,
-          onHover: (value) => setState(() => _hovered = value),
-          onPressedChanged: (value) => setState(() => _pressed = value),
-          onFocusChange: (value) => setState(() => _focused = value),
-          child: ElasticPress(
-            enabled: enabled,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: _overlay),
-              duration: stateDuration,
-              builder: (_, overlay, child) => AnimatedBuilder(
-                animation: _progress,
-                builder: (_, child) {
-                  final progress = _progress.value;
-                  final color = Color.alphaBlend(
-                    ink.withValues(alpha: overlay),
-                    fill,
-                  );
-                  return CustomPaint(
-                    painter: _MorphPainter(
-                      progress: progress,
-                      color: glass ? null : color,
-                      shadow: enabled
-                          ? colorScheme.primary.withValues(alpha: 0.3)
-                          : Colors.transparent,
-                      ring: _focused
-                          ? focusRingSide(colorScheme, standsOff: true)
-                          : null,
-                    ),
-                    child: glass
-                        ? LiquidGlass(
-                            style: LiquidGlassStyle.tinted(colorScheme, color),
-                            clipper: _MorphClipper(progress),
-                            pressed: _pressed,
-                            child: child,
-                          )
-                        : child,
-                  );
-                },
-                child: child,
-              ),
-              child: SizedBox.square(
-                dimension: size,
-                child: Center(
-                  child: widget.suspended
-                      ? GlyphIcon(
-                          AppGlyphs.wifiOff,
-                          size: size * 0.34,
-                          color: ink,
-                          fill: 1,
-                        )
-                      : TweenAnimationBuilder<double>(
-                          tween: Tween(end: widget.running ? 1 : 0),
-                          duration: _morphDuration,
-                          curve: Curves.easeOutBack,
-                          builder: (_, progress, _) => GlyphIcon(
-                            AppGlyphs.playPause(progress),
-                            size: size * 0.34,
-                            color: ink,
-                            fill: 1,
-                          ),
-                        ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+    return NikkiHeroMedallion(
+      size: size,
+      enabled: enabled,
+      running: running,
+      suspended: suspended,
+      tooltip: tooltip,
+      onTap: () => ref.read(commonActionProvider.notifier).toggleRunning(),
     );
   }
-}
-
-/// Fills the morph, or with no [color] leaves its inside to glass and casts
-/// [shadow] only outside it, as one under glass would show through.
-class _MorphPainter extends CustomPainter {
-  const _MorphPainter({
-    required this.progress,
-    required this.color,
-    required this.shadow,
-    required this.ring,
-  });
-
-  static const _shadowOffset = Offset(0, 6);
-  static const _shadowBlur = 14.0;
-
-  final double progress;
-  final Color? color;
-  final Color shadow;
-  final BorderSide? ring;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = _morphPath(progress);
-    final color = this.color;
-    canvas
-      ..save()
-      ..translate(size.width / 2, size.height / 2)
-      ..rotate(_morphTurn(progress))
-      ..scale(size.width, size.height)
-      ..translate(-0.5, -0.5);
-    if (shadow.a > 0) {
-      canvas.save();
-      if (color == null) {
-        canvas.clipPath(
-          Path()
-            ..fillType = PathFillType.evenOdd
-            ..addRect(const Rect.fromLTRB(-1, -1, 2, 2))
-            ..addPath(path, Offset.zero),
-        );
-      }
-      canvas
-        ..translate(
-          _shadowOffset.dx / size.width,
-          _shadowOffset.dy / size.height,
-        )
-        ..drawPath(
-          path,
-          Paint()
-            ..color = shadow
-            ..maskFilter = MaskFilter.blur(
-              BlurStyle.normal,
-              _shadowBlur / 2 / size.width,
-            ),
-        )
-        ..restore();
-    }
-    if (color != null) {
-      canvas.drawPath(path, Paint()..color = color);
-    }
-    if (ring case final ring?) {
-      strokeUnitShape(canvas, path, size.width, ring);
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_MorphPainter oldDelegate) =>
-      oldDelegate.progress != progress ||
-      oldDelegate.color != color ||
-      oldDelegate.shadow != shadow ||
-      oldDelegate.ring != ring;
-}
-
-class _MorphClipper extends CustomClipper<Path> {
-  const _MorphClipper(this.progress);
-
-  final double progress;
-
-  @override
-  Path getClip(Size size) {
-    final transform =
-        Matrix4.translationValues(size.width / 2, size.height / 2, 0)
-          ..rotateZ(_morphTurn(progress))
-          ..scaleByDouble(size.width, size.height, 1, 1)
-          ..translateByDouble(-0.5, -0.5, 0, 1);
-    return _morphPath(progress).transform(transform.storage);
-  }
-
-  @override
-  bool shouldReclip(_MorphClipper oldClipper) =>
-      oldClipper.progress != progress;
 }

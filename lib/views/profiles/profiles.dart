@@ -101,6 +101,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
         final spacing = cardSpacingOf(context, ref.watch(viewModeProvider));
         final picker = widget.picker;
         return Scaffold(
+          backgroundColor: picker ? null : Colors.transparent,
           isLoading: isLoading,
           title: appLocalizations.profiles,
           iconActions: picker ? const [] : _buildActions(state.profiles),
@@ -259,30 +260,52 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
   @override
   Widget build(BuildContext context) {
     final profiles = widget.profiles;
+    final showVignette = widget.revealsSelected && profiles.length <= 4;
     final grid = WidthBuilder(
       builder: (_, width) {
-        return GridView.builder(
+        return CustomScrollView(
           key: profilesStoreKey,
           controller: _controller,
-          padding: _padding,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: _columnsFor(width),
-            mainAxisSpacing: widget.spacing,
-            crossAxisSpacing: widget.spacing,
-            mainAxisExtent: _profileItemHeight,
-          ),
-          itemCount: profiles.length,
-          itemBuilder: (context, index) {
-            final profile = profiles[index];
-            return ProfileItem(
-              key: ValueKey(profile.id),
-              profile: profile,
-              groupValue: widget.currentProfileId,
-              onChanged: (profileId) {
-                ref.read(currentProfileIdProvider.notifier).value = profileId;
-              },
-            );
-          },
+          slivers: [
+            SliverPadding(
+              padding: _padding.copyWith(
+                bottom: showVignette ? 24 : _padding.bottom,
+              ),
+              sliver: SliverGrid(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: _columnsFor(width),
+                  mainAxisSpacing: widget.spacing,
+                  crossAxisSpacing: widget.spacing,
+                  mainAxisExtent: _profileItemHeight,
+                ),
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final profile = profiles[index];
+                  return ProfileItem(
+                    key: ValueKey(profile.id),
+                    profile: profile,
+                    groupValue: widget.currentProfileId,
+                    onChanged: (profileId) {
+                      ref.read(currentProfileIdProvider.notifier).value =
+                          profileId;
+                    },
+                  );
+                }, childCount: profiles.length),
+              ),
+            ),
+            if (showVignette)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: _padding.bottom + 8),
+                  child: Center(
+                    child: NikkiProfilesVignette(
+                      compact: profiles.length >= 3,
+                      caption: appName,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         );
       },
     );
@@ -533,39 +556,66 @@ class ProfileItem extends ConsumerWidget {
     final isUpdating = ref.watch(isUpdatingProvider(profile.updatingKey));
     final subscriptionInfo = _subscriptionInfo;
     final isSelected = profile.id == groupValue;
+    final palette = NikkiPalette.of(context);
+    final cardShape = AppShape.all(AppCorner.xl);
     return ContextMenuRegion(
       menuItems: isUpdating ? null : _menuItems(context, ref),
-      child: Card(
-        enterActionsOnRight: true,
-        radius: AppCorner.xl,
-        isSelected: isSelected,
-        onPressed: () {
-          onChanged(profile.id);
-        },
-        child: ListItem(
-          key: Key(profile.id.toString()),
-          minTileHeight: _profileItemHeight,
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              if (profile.type == ProfileType.custom)
-                _GroupsCountChip(profileId: profile.id)
-              else
-                _buildTrailing(context, isUpdating: isUpdating),
-              if (isSelected) const SelectionBadge(size: 24),
-            ],
+      child: Container(
+        decoration: ShapeDecoration(
+          shape: cardShape,
+          shadows: palette.cardShadows,
+        ),
+        foregroundDecoration: ShapeDecoration(
+          shape: cardShape.copyWith(
+            side: isSelected
+                ? BorderSide(
+                    color: palette.rose.withValues(
+                      alpha: palette.isDark ? 0.72 : 0.65,
+                    ),
+                    width: 1.35,
+                  )
+                : palette.cardBorderSide,
           ),
-          title: ChipTitle(
-            title: profile.realLabel,
-            expire: subscriptionInfo?.expireDate,
-            style: AppTextStyle.headline.of(context),
-          ),
-          subtitle: Text(
-            _subtitle(context),
-            style: AppTextStyle.footnote.of(context).toLighter,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        ),
+        child: Card(
+          enterActionsOnRight: true,
+          radius: AppCorner.xl,
+          fill: isSelected
+              ? (palette.isDark ? palette.roseSoft : const Color(0xFFFDF0F6))
+              : palette.cardFill,
+          isSelected: isSelected,
+          onPressed: () {
+            onChanged(profile.id);
+          },
+          child: ListItem(
+            key: Key(profile.id.toString()),
+            minTileHeight: _profileItemHeight,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                if (profile.type == ProfileType.custom)
+                  _GroupsCountChip(profileId: profile.id)
+                else
+                  _buildTrailing(context, isUpdating: isUpdating),
+                if (isSelected) const SelectionBadge(size: 24),
+              ],
+            ),
+            title: ChipTitle(
+              title: profile.realLabel,
+              expire: subscriptionInfo?.expireDate,
+              style: AppTextStyle.headline
+                  .of(context)
+                  .copyWith(color: palette.inkPrimary),
+            ),
+            subtitle: Text(
+              _subtitle(context),
+              style: AppTextStyle.footnote
+                  .of(context)
+                  .copyWith(color: palette.inkSecondary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
       ),

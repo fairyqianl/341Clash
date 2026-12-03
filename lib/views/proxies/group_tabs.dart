@@ -385,9 +385,11 @@ class _GroupTabState extends State<_GroupTab> {
   Widget build(BuildContext context) {
     final selected = _isSelected;
     final colorScheme = context.colorScheme;
+    final palette = NikkiPalette.of(context);
     return Card(
       isSelected: selected,
       fillsSelection: true,
+      fill: selected ? null : palette.cardFill,
       shape: AppShape.full,
       padding: const EdgeInsets.symmetric(horizontal: _tabPadding),
       onPressed: widget.onPressed,
@@ -398,7 +400,7 @@ class _GroupTabState extends State<_GroupTab> {
             .copyWith(
               color: selected
                   ? colorScheme.onPrimary
-                  : colorScheme.onSurfaceVariant,
+                  : palette.inkSecondary,
             ),
         child: EmojiText(
           widget.name,

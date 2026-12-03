@@ -564,13 +564,14 @@ class _AddRow extends StatelessWidget {
             height: 40,
             decoration: ShapeDecoration(
               color: colors.card,
-              shape: AppShape.all(DashboardCorner.badge),
+              shape: AppShape.all(
+                DashboardCorner.badge,
+              ).copyWith(side: NikkiPalette.of(context).subtleBorderSide),
             ),
             child: Center(
-              child: GlyphIcon(
-                item.glyph,
-                size: 20,
-                color: colorScheme.onSurfaceVariant,
+              child: NikkiMicroIcon(
+                NikkiAssets.widgetIconOf(item),
+                size: 22,
               ),
             ),
           ),

@@ -91,7 +91,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 5;
+  static const upgradeVersion = 6;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -99,6 +99,7 @@ class Migration {
     3: _followSystemColors,
     4: _turnOffSidebarBlur,
     5: _fixFormerDefaultHosts,
+    6: _migrateNikkiDefaultPrimary,
   };
 
   Future<Config> run() async {
@@ -293,6 +294,32 @@ String? _getStoredDavPassword(Map<String, Object?>? configMap) {
   }
   final password = dav['password'];
   return password is String && password.isNotEmpty ? password : null;
+}
+
+const _legacyUpstreamBlues = {
+  0xFF007AFF,
+  0xFF0088FF,
+  0xFF2196F3,
+  0xFF2E73F5,
+};
+
+// Upgrades installs carrying the upstream FlClash blue default onto
+// NikkiClash's rose-gold primary while preserving any non-blue user choice.
+Config _migrateNikkiDefaultPrimary(Config config) {
+  final theme = config.themeProps;
+  if (!_legacyUpstreamBlues.contains(theme.primaryColor)) {
+    return config;
+  }
+  return config.copyWith(
+    themeProps: theme.copyWith(
+      primaryColor: defaultPrimaryColor,
+      primaryColors: [
+        defaultPrimaryColor,
+        for (final color in theme.primaryColors)
+          if (color != defaultPrimaryColor) color,
+      ],
+    ),
+  );
 }
 
 final migration = Migration(store: const _AppMigrationStore());

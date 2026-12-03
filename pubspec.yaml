@@ -81,6 +81,10 @@ flutter:
     - assets/images/
     - assets/images/avatar/
     - assets/images/nikki/
+    - assets/images/nikki/backdrops/
+    - assets/images/nikki/hero/
+    - assets/images/nikki/badges/
+    - assets/images/nikki/icons/
     - assets/images/services/
     - core/Clash.Meta/component/ca/ca-certificates.crt
     - path: assets/images/tray/unix/

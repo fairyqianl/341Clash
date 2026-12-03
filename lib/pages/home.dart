@@ -3,8 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/nikki_backdrop.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -70,17 +69,12 @@ class _HomeShell extends ConsumerWidget {
     final floating = ref.watch(
       appSettingProvider.select((state) => state.floatingNavigationBar),
     );
-    final pageColor = SurfaceLevel.page.colorOf(context.colorScheme);
-    final pageAlpha = context.colorScheme.brightness == Brightness.dark
-        ? 0.92
-        : 0.94;
     return Stack(
       fit: StackFit.expand,
       children: [
-        const Positioned.fill(child: NikkiBackdrop()),
+        const Positioned.fill(child: NikkiBackdropCanvas()),
         Positioned.fill(
-          child: Surface(
-            color: pageColor.withValues(alpha: pageAlpha),
+          child: Surface.transparent(
             child: Column(
               children: [
                 Expanded(
@@ -108,14 +102,8 @@ class _HomeShell extends ConsumerWidget {
                           visible: isMobile && floating,
                           child: BarItemPresence.held(
                             child: _NavigationPadding(
-                              child: NavigationDock(
-                                destinations: [
-                                  for (final item in navigationItems)
-                                    NavigationDockDestination(
-                                      glyph: item.glyph,
-                                      label: item.label.label,
-                                    ),
-                                ],
+                              child: NikkiNavigationDock(
+                                items: navigationItems,
                                 selectedIndex: state.currentIndex,
                                 onSelected: (index) {
                                   _handleToPage(
@@ -134,19 +122,10 @@ class _HomeShell extends ConsumerWidget {
                 AnimatedVisibility.bottomNavigation(
                   visible: isMobile && !floating,
                   child: _NavigationPadding(
-                    child: NavigationBar(
-                      destinations: [
-                        for (final (index, item) in navigationItems.indexed)
-                          NavigationDestination(
-                            icon: AnimatedGlyph(
-                              glyph: item.glyph,
-                              filled: index == state.currentIndex,
-                            ),
-                            label: item.label.label,
-                          ),
-                      ],
+                    child: NikkiNavigationBar(
+                      items: navigationItems,
                       selectedIndex: state.currentIndex,
-                      onDestinationSelected: (index) {
+                      onSelected: (index) {
                         _handleToPage(navigationItems[index].label, ref);
                       },
                     ),

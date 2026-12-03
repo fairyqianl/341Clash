@@ -63,10 +63,14 @@ class DashboardCard extends StatelessWidget {
       child: child,
     );
     final onTap = this.onTap;
+    final palette = NikkiPalette.of(context);
     final color = DashboardColors.of(context).card;
     final card = Container(
       clipBehavior: clipBehavior,
-      decoration: ShapeDecoration(color: color, shape: shape),
+      decoration: ShapeDecoration(
+        color: color,
+        shape: shape.copyWith(side: palette.cardBorderSide),
+      ),
       foregroundDecoration: side == BorderSide.none
           ? null
           : ShapeDecoration(shape: shape.copyWith(side: side)),
@@ -140,6 +144,13 @@ class _CardShadowPainter extends CustomPainter {
             clipOp: ClipOp.difference,
           );
       }
+    } else {
+      // Clip out the translucent glass card's interior so soft ambient
+      // shadows stay strictly outside and never muddy the pearl surface.
+      canvas.clipPath(
+        shape.getOuterPath(rect, textDirection: textDirection),
+        clipOp: ClipOp.difference,
+      );
     }
     for (final shadow in shadows) {
       shape.paintInterior(
@@ -188,6 +199,7 @@ class DashboardCardHeader extends StatelessWidget {
   const DashboardCardHeader({
     super.key,
     this.glyph,
+    this.nikkiIcon,
     required this.title,
     this.leading = const [],
     this.trailing = const [],
@@ -198,6 +210,7 @@ class DashboardCardHeader extends StatelessWidget {
   static const glyphSize = 18.0;
 
   final Glyph? glyph;
+  final String? nikkiIcon;
   final String title;
 
   /// Sits right after the title, before the space that pushes [trailing] out.
@@ -209,8 +222,8 @@ class DashboardCardHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final mobile = !DashboardDensityScope.of(context).isDesktop;
     final scale = DashboardDensityScope.scaleOf(context);
-    final colorScheme = context.colorScheme;
-    final iconColor = colorScheme.onSurfaceVariant;
+    final palette = NikkiPalette.of(context);
+    final iconColor = palette.inkSecondary;
     final style = mobile
         ? DashboardText.mobileCardTitle(context)
         : DashboardText.cardTitle(context);
@@ -220,7 +233,7 @@ class DashboardCardHeader extends StatelessWidget {
         GlyphIcon(
           AppGlyphs.chevronForward,
           size: 18,
-          color: colorScheme.onSurfaceVariant,
+          color: palette.inkSecondary,
         ),
     ];
     final start = Row(
@@ -242,7 +255,9 @@ class DashboardCardHeader extends StatelessWidget {
       child: Row(
         spacing: 8,
         children: [
-          if (glyph case final glyph?)
+          if (nikkiIcon case final asset?)
+            NikkiMicroIcon(asset, size: 20)
+          else if (glyph case final glyph?)
             GlyphIcon(glyph, size: glyphSize, color: iconColor),
           Expanded(
             child: end.isEmpty
@@ -571,6 +586,7 @@ class DashboardSwitchRow extends StatelessWidget {
   const DashboardSwitchRow({
     super.key,
     required this.glyph,
+    this.nikkiBadge,
     required this.title,
     this.subtitle,
     required this.value,
@@ -584,6 +600,7 @@ class DashboardSwitchRow extends StatelessWidget {
   });
 
   final Glyph glyph;
+  final String? nikkiBadge;
   final String title;
   final String? subtitle;
   final bool value;
@@ -637,32 +654,39 @@ class DashboardSwitchRow extends StatelessWidget {
         spacing: _gap,
         children: [
           if (showIcon)
-            AnimatedSwitcher(
-              duration: context.motionDuration(commonDuration),
-              child: value
-                  ? ShapeBadge(
-                      key: const ValueKey(true),
-                      shape: MaterialShapes.cookie6Sided,
-                      color: colorScheme.primary,
-                      size: iconSize,
-                      child: GlyphIcon(
-                        glyph,
-                        size: glyphSize,
-                        color: colorScheme.onPrimary,
+            if (nikkiBadge case final badgeAsset?)
+              NikkiStickerBadge(
+                asset: badgeAsset,
+                size: iconSize,
+                active: value,
+              )
+            else
+              AnimatedSwitcher(
+                duration: context.motionDuration(commonDuration),
+                child: value
+                    ? ShapeBadge(
+                        key: const ValueKey(true),
+                        shape: MaterialShapes.cookie6Sided,
+                        color: colorScheme.primary,
+                        size: iconSize,
+                        child: GlyphIcon(
+                          glyph,
+                          size: glyphSize,
+                          color: colorScheme.onPrimary,
+                        ),
+                      )
+                    : ShapeBadge(
+                        key: const ValueKey(false),
+                        shape: MaterialShapes.circle,
+                        color: colors.card,
+                        size: iconSize,
+                        child: GlyphIcon(
+                          glyph,
+                          size: glyphSize,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    )
-                  : ShapeBadge(
-                      key: const ValueKey(false),
-                      shape: MaterialShapes.circle,
-                      color: colors.card,
-                      size: iconSize,
-                      child: GlyphIcon(
-                        glyph,
-                        size: glyphSize,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-            ),
+              ),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,

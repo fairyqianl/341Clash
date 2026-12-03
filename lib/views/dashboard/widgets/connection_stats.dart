@@ -131,6 +131,12 @@ class _Stat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = NikkiPalette.of(context);
+    final dotColor = switch (feed) {
+      DashboardFeed.connections => palette.rose,
+      DashboardFeed.requests => palette.lilac,
+      DashboardFeed.dns => palette.mint,
+    };
     return Expanded(
       child: PressSurface(
         fill: Colors.transparent,
@@ -140,14 +146,29 @@ class _Stat extends StatelessWidget {
         onPressed: () => openDashboardFeed(context, feed),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 2,
+          spacing: 3,
           children: [
             count,
-            Text(
-              feed.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: DashboardText.label(context),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 5,
+              children: [
+                DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: dotColor,
+                    shape: AppShape.circle,
+                  ),
+                  child: const SizedBox.square(dimension: 5.5),
+                ),
+                Flexible(
+                  child: Text(
+                    feed.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DashboardText.label(context),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

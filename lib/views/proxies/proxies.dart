@@ -157,6 +157,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     final picker = widget.picker;
     final primaryAction = _buildPrimaryAction();
     return Scaffold(
+      backgroundColor: picker ? null : Colors.transparent,
       isLoading: isLoading,
       resizeToAvoidBottomInset: false,
       primaryAction: primaryAction,

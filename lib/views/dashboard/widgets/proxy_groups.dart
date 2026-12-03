@@ -9,7 +9,6 @@ import 'package:fl_clash/views/proxies/proxies.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prism_ui/shapes/shapes.dart';
 
 import 'card.dart';
 import 'connections_table.dart';
@@ -38,58 +37,31 @@ Future<void> showProxiesSheet(BuildContext context, {String? groupName}) async {
   container.read(query.notifier).value = pageQuery;
 }
 
-/// Drawn in the proportions of the proxies page's group header, always
-/// filled: the icon style chosen there is that page's own, and the dashboard
-/// would look bare without icons.
+/// Renders NikkiClash's two-layer floral medallion for every proxy group
+/// (semantic icon match + 6-color rotating botanical-starlight fallback).
 class _GroupIcon extends StatelessWidget {
   const _GroupIcon({
     required this.group,
     required this.size,
     required this.radius,
+    this.indexHint,
     this.ring,
   });
 
   final Group group;
   final double size;
   final double radius;
+  final int? indexHint;
   final Color? ring;
-
-  static const _inset = 0.15;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final ring = this.ring;
-    final inset = size * _inset;
-    return Container(
-      width: size,
-      height: size,
-      padding: EdgeInsets.all(inset),
-      clipBehavior: Clip.antiAlias,
-      decoration: ShapeDecoration(
-        color: DashboardColors.of(context).tone2,
-        shape: AppShape.all(radius).copyWith(
-          side: ring == null
-              ? BorderSide.none
-              : BorderSide(
-                  color: ring,
-                  width: 3,
-                  strokeAlign: BorderSide.strokeAlignOutside,
-                ),
-        ),
-      ),
-      child: Center(
-        child: IconTheme.merge(
-          data: IconThemeData(
-            size: size - inset * 2,
-            color: colorScheme.onSurfaceVariant,
-          ),
-          child: CommonTargetIcon(
-            src: group.icon,
-            fallback: GroupMonogram(group.name),
-          ),
-        ),
-      ),
+    return NikkiGroupBadge(
+      name: group.name,
+      groupType: group.type,
+      indexHint: indexHint,
+      size: size,
+      ring: ring,
     );
   }
 }
@@ -171,15 +143,10 @@ class _GroupsEmpty extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 6,
         children: [
-          ShapeBadge(
-            shape: MaterialShapes.cookie9Sided,
-            color: DashboardColors.of(context).tone,
-            size: 64,
-            child: GlyphIcon(
-              AppGlyphs.nodeGroup,
-              size: 26,
-              color: colorScheme.onSurfaceVariant,
-            ),
+          const NikkiStickerBadge(
+            asset: NikkiAssets.badgeProxyGroups,
+            size: 68,
+            active: true,
           ),
           const SizedBox(height: 6),
           Text(
@@ -280,6 +247,7 @@ class _GroupsHeader extends StatelessWidget {
     final mobile = !DashboardDensityScope.of(context).isDesktop;
     return DashboardCardHeader(
       glyph: AppGlyphs.nodeGroup,
+      nikkiIcon: NikkiAssets.iconProxyGroups,
       title: appLocalizations.proxyGroup,
       chevron: mobile && groups.isNotEmpty,
       leading: [
@@ -370,6 +338,7 @@ class _IconStack extends StatelessWidget {
               start: index * (size - _overlap),
               child: _GroupIcon(
                 group: group,
+                indexHint: index,
                 size: size,
                 radius: DashboardCorner.badge,
                 ring: ring,
@@ -451,6 +420,7 @@ class _GroupTiles extends StatelessWidget {
           itemCount: groups.length,
           itemBuilder: (context, index) => _GroupTile(
             group: groups[index],
+            indexHint: index,
             iconSize: iconSize,
             onTap: () =>
                 showProxiesSheet(context, groupName: groups[index].name),
@@ -467,9 +437,11 @@ class _GroupTile extends StatelessWidget {
     required this.group,
     required this.iconSize,
     required this.onTap,
+    this.indexHint,
   });
 
   final Group group;
+  final int? indexHint;
   final double iconSize;
   final VoidCallback onTap;
 
@@ -485,6 +457,7 @@ class _GroupTile extends StatelessWidget {
         children: [
           _GroupIcon(
             group: group,
+            indexHint: indexHint,
             size: iconSize,
             radius: DashboardCorner.block - _blockInset,
           ),

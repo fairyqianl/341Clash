@@ -6,7 +6,6 @@ import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prism_ui/shapes/shapes.dart';
 
 import 'card.dart';
 
@@ -86,6 +85,9 @@ class _TakeoverRow extends ConsumerWidget {
               .update((state) => state.copyWith.tun(enable: value));
     return DashboardSwitchRow(
       glyph: systemProxy ? AppGlyphs.shuffle : AppGlyphs.vpn,
+      nikkiBadge: systemProxy
+          ? NikkiAssets.badgeOutboundMode
+          : NikkiAssets.badgeVpn,
       title: title,
       subtitle: metrics.subtitle
           ? value
@@ -127,6 +129,7 @@ class NetworkTakeoverCard extends StatelessWidget {
         children: [
           DashboardCardHeader(
             glyph: AppGlyphs.shuffle,
+            nikkiIcon: NikkiAssets.iconTakeover,
             title: appLocalizations.networkTakeover,
           ),
           const SizedBox(height: 12),
@@ -211,6 +214,7 @@ class VpnTile extends ConsumerWidget {
       padding: EdgeInsets.zero,
       child: DashboardSwitchRow(
         glyph: AppGlyphs.vpn,
+        nikkiBadge: NikkiAssets.badgeVpn,
         title: 'VPN',
         subtitle: metrics.subtitle
             ? enabled
@@ -237,8 +241,7 @@ class VpnCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
-    final colorScheme = context.colorScheme;
-    final colors = DashboardColors.of(context);
+    final palette = NikkiPalette.of(context);
     final enabled = ref.watch(
       vpnSettingProvider.select((state) => state.enable),
     );
@@ -252,19 +255,10 @@ class VpnCard extends ConsumerWidget {
       child: Row(
         spacing: 14,
         children: [
-          ShapeBadge(
-            shape: enabled
-                ? MaterialShapes.cookie6Sided
-                : MaterialShapes.circle,
-            color: enabled ? colorScheme.primary : colors.tone,
+          NikkiStickerBadge(
+            asset: NikkiAssets.badgeVpn,
             size: _iconSize,
-            child: GlyphIcon(
-              AppGlyphs.vpn,
-              size: 22,
-              color: enabled
-                  ? colorScheme.onPrimary
-                  : colorScheme.onSurfaceVariant,
-            ),
+            active: enabled,
           ),
           Expanded(
             child: Column(
@@ -272,7 +266,9 @@ class VpnCard extends ConsumerWidget {
               children: [
                 Text(
                   'VPN',
-                  style: AppTextStyle.callout.of(context, emphasized: true),
+                  style: AppTextStyle.callout
+                      .of(context, emphasized: true)
+                      .copyWith(color: palette.inkPrimary),
                 ),
                 Text(
                   enabled
@@ -282,7 +278,7 @@ class VpnCard extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyle.footnote
                       .of(context)
-                      .copyWith(color: colorScheme.onSurfaceVariant),
+                      .copyWith(color: palette.inkSecondary),
                 ),
               ],
             ),

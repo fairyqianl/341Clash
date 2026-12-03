@@ -189,6 +189,7 @@ class ProxyCard extends ConsumerWidget {
             (profile) => profile?.type == ProfileType.custom,
           ),
         );
+        final palette = NikkiPalette.of(context);
         return ContextMenuRegion(
           menuItems: _menuItems(
             context,
@@ -197,31 +198,48 @@ class ProxyCard extends ConsumerWidget {
             pinned: pinned,
             addable: _isAddableToLocal(proxy, isCustomProfile: isCustomProfile),
           ),
-          child: Card(
-            radius: AppCorner.lg,
-            enterActionsOnRight: true,
-            key: key,
-            onPressed: () => _handleSelect(ref),
-            isSelected: inUse,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 4,
-                  children: [
-                    Expanded(child: proxyNameText),
-                    if (pinned)
-                      SelectionBadge(glyph: Glyphs.pin, tonal: !inUse)
-                    else if (inUse)
-                      const SelectionBadge(),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                details,
-              ],
+          child: Container(
+            foregroundDecoration: ShapeDecoration(
+              shape: AppShape.all(AppCorner.lg).copyWith(
+                side: inUse
+                    ? BorderSide(
+                        color: palette.rose.withValues(
+                          alpha: palette.isDark ? 0.68 : 0.58,
+                        ),
+                        width: 1.2,
+                      )
+                    : palette.subtleBorderSide,
+              ),
+            ),
+            child: Card(
+              radius: AppCorner.lg,
+              enterActionsOnRight: true,
+              key: key,
+              fill: inUse
+                  ? (palette.isDark ? palette.roseSoft : const Color(0xFFFDF0F6))
+                  : palette.cardFill,
+              onPressed: () => _handleSelect(ref),
+              isSelected: inUse,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      Expanded(child: proxyNameText),
+                      if (pinned)
+                        SelectionBadge(glyph: Glyphs.pin, tonal: !inUse)
+                      else if (inUse)
+                        const SelectionBadge(),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  details,
+                ],
+              ),
             ),
           ),
         );

@@ -39,6 +39,7 @@ class OutboundModeCard extends ConsumerWidget {
         children: [
           DashboardCardHeader(
             glyph: AppGlyphs.split,
+            nikkiIcon: NikkiAssets.iconOutbound,
             title: context.appLocalizations.outbound,
           ),
           const SizedBox(height: 12),
@@ -113,11 +114,7 @@ class OutboundModeBar extends ConsumerWidget {
         builder: (context, constraints) => Row(
           spacing: 16,
           children: [
-            GlyphIcon(
-              AppGlyphs.split,
-              size: 18,
-              color: context.colorScheme.onSurfaceVariant,
-            ),
+            const NikkiMicroIcon(NikkiAssets.iconOutbound, size: 20),
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: constraints.maxWidth / 4),
               child: Text(

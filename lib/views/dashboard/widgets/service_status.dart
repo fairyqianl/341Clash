@@ -217,6 +217,7 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
         children: [
           DashboardCardHeader(
             glyph: AppGlyphs.radar,
+            nikkiIcon: NikkiAssets.iconService,
             title: appLocalizations.serviceStatus,
             chevron: mobile,
             trailing: [
@@ -335,8 +336,8 @@ class _ServiceCell extends StatelessWidget {
       target: service.target,
       size: height - _inset * 2,
       radius: DashboardCorner.tab - _inset,
-      color: DashboardColors.of(context).card,
-      ink: context.colorScheme.onSurfaceVariant,
+      color: NikkiPalette.of(context).cardFillStrong,
+      ink: NikkiPalette.of(context).inkSecondary,
       dot: service.dotOf(context),
     );
     final text = ExcludeSemantics(

@@ -22,24 +22,21 @@ class DashboardColors {
 
   factory DashboardColors.of(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final card = SurfaceLevel.card.colorOf(colorScheme);
+    final palette = NikkiPalette.of(context);
     return DashboardColors._(
       page: SurfaceLevel.page.colorOf(colorScheme),
-      card: card,
-      tone: SurfaceLevel.block.colorOf(colorScheme),
-      tone2: SurfaceLevel.inset.colorOf(colorScheme),
+      card: palette.cardFill,
+      tone: palette.tone,
+      tone2: palette.tone2,
       track: colorScheme.surfaceContainerHighest,
-      thumb: colorScheme.outline,
-      series2: Color.alphaBlend(
-        colorScheme.primary.withValues(alpha: 0.45),
-        card,
-      ),
-      ok: colorScheme.success,
-      okContainer: colorScheme.successContainer,
-      onOkContainer: colorScheme.onSuccessContainer,
-      warn: colorScheme.warning,
-      warnContainer: colorScheme.warningContainer,
-      onWarnContainer: colorScheme.onWarningContainer,
+      thumb: palette.champagne,
+      series2: palette.uploadChart,
+      ok: palette.mint,
+      okContainer: palette.mintContainer,
+      onOkContainer: palette.onMintContainer,
+      warn: palette.coral,
+      warnContainer: palette.coralContainer,
+      onWarnContainer: palette.onCoralContainer,
     );
   }
 
@@ -65,7 +62,7 @@ class DashboardColors {
 /// goes through [_blur] or it renders a third heavier.
 abstract final class DashboardShadows {
   static List<BoxShadow> e1(BuildContext context) =>
-      context.colorScheme.brightness == Brightness.dark ? _e1Dark : _e1Light;
+      NikkiPalette.of(context).cardShadows;
 
   static List<BoxShadow> e2(BuildContext context) =>
       context.colorScheme.brightness == Brightness.dark ? _e2Dark : _e2Light;
@@ -84,14 +81,6 @@ abstract final class DashboardShadows {
 
   static double _blur(double cssBlur) =>
       cssBlur <= 1 ? 0 : (cssBlur / 2 - 0.5) / 0.57735;
-
-  static final _e1Light = [
-    _shadow(0x0D, 0.5, 1),
-    _shadow(0x0A, 2, 6),
-    _shadow(0x17, 12, 32, -6),
-  ];
-
-  static final _e1Dark = [_shadow(0x80, 1, 2), _shadow(0x8C, 10, 28, -6)];
 
   static final _e2Light = [
     _shadow(0x0F, 1, 3),
@@ -130,16 +119,18 @@ String dashboardTraffic(num bytes) {
 abstract final class DashboardText {
   static TextStyle cardTitle(BuildContext context) => AppTextStyle.footnote
       .of(context, emphasized: true)
-      .copyWith(color: context.colorScheme.onSurfaceVariant);
+      .copyWith(color: NikkiPalette.of(context).inkSecondary);
 
-  static TextStyle mobileCardTitle(BuildContext context) =>
-      AppTextStyle.subheadline.of(context, emphasized: true);
+  static TextStyle mobileCardTitle(BuildContext context) => AppTextStyle
+      .subheadline
+      .of(context, emphasized: true)
+      .copyWith(color: NikkiPalette.of(context).inkPrimary);
 
   static TextStyle label(BuildContext context, {Color? color}) => AppTextStyle
       .caption1
       .of(context)
       .toTabular
-      .copyWith(color: color ?? context.colorScheme.onSurfaceVariant);
+      .copyWith(color: color ?? NikkiPalette.of(context).inkSecondary);
 
   static TextStyle figure(
     BuildContext context,
@@ -148,15 +139,19 @@ abstract final class DashboardText {
   }) => style
       .of(context, emphasized: true)
       .toTabular
-      .copyWith(color: color, letterSpacing: -0.02 * style.size);
+      .copyWith(
+        color: color ?? NikkiPalette.of(context).inkPrimary,
+        letterSpacing: -0.02 * style.size,
+      );
 
   static TextStyle unit(
     BuildContext context, [
     AppTextStyle style = AppTextStyle.subheadline,
   ]) => style
       .of(context, emphasized: true)
-      .copyWith(color: context.colorScheme.onSurfaceVariant);
+      .copyWith(color: NikkiPalette.of(context).inkSecondary);
 
-  static TextStyle rowTitle(BuildContext context) =>
-      AppTextStyle.subheadline.of(context, emphasized: true);
+  static TextStyle rowTitle(BuildContext context) => AppTextStyle.subheadline
+      .of(context, emphasized: true)
+      .copyWith(color: NikkiPalette.of(context).inkPrimary);
 }

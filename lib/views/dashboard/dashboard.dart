@@ -4,7 +4,6 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/nikki_backdrop.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/rendering.dart';
@@ -71,11 +70,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final editing = _editing;
     final gap = cardSpacingOf(context, ref.watch(viewModeProvider));
     final appLocalizations = context.appLocalizations;
-    final dashboardColors = DashboardColors.of(context);
     return Scaffold(
-      // Let the shell's low-contrast Nikki texture show through the gaps;
-      // cards, charts, and controls keep their existing surfaces.
-      backgroundColor: dashboardColors.page.withValues(alpha: 0.88),
+      // Let _HomeShell's unified Miraland backdrop shine cleanly through.
+      backgroundColor: Colors.transparent,
       title: editing
           ? appLocalizations.editDashboard
           : appLocalizations.dashboard,
@@ -98,34 +95,29 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
             )
           : null,
       // The providers learn a resize a frame late, too late for the cards.
-      body: Stack(
-        children: [
-          const Positioned.fill(child: NikkiBackdrop(opacity: 0.18)),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final room = constraints.biggest / scale;
-              final layout = DashboardDensity.of(room);
-              return DashboardDensityScope(
-                density: layout,
-                scale: scale,
-                child: layout.isDesktop
-                    ? _DesktopDashboard(
-                        platform: platform,
-                        columns: dashboardColumnsOf(room.width),
-                        gap: gap,
-                      )
-                    : _MobileDashboard(
-                        controller: _controller,
-                        platform: platform,
-                        gap: gap,
-                        editing: editing,
-                        cardKeyOf: _cardKeyOf,
-                        onDone: () => _setEditing(false),
-                      ),
-              );
-            },
-          ),
-        ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final room = constraints.biggest / scale;
+          final layout = DashboardDensity.of(room);
+          return DashboardDensityScope(
+            density: layout,
+            scale: scale,
+            child: layout.isDesktop
+                ? _DesktopDashboard(
+                    platform: platform,
+                    columns: dashboardColumnsOf(room.width),
+                    gap: gap,
+                  )
+                : _MobileDashboard(
+                    controller: _controller,
+                    platform: platform,
+                    gap: gap,
+                    editing: editing,
+                    cardKeyOf: _cardKeyOf,
+                    onDone: () => _setEditing(false),
+                  ),
+          );
+        },
       ),
     );
   }
