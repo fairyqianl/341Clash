@@ -1,6 +1,9 @@
 name: Build 341Clash Android ARM64
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       source_tag:
