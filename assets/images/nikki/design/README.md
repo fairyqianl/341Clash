@@ -4,6 +4,8 @@
 `nikki_dashboard_icon_board_v1.png` is the technical transparent-background extraction, kept for comparison.
 `nikki_dashboard_icon_board_v2_light.png` was an over-lightened experiment and is not the selected direction.
 
+`nikki_backdrop_portrait_light_v1.png` and `nikki_backdrop_portrait_dark_v1.png` are portrait-only background drafts. They are design assets for review and are intentionally not wired into the current build yet.
+
 The eight poses follow the current dashboard widget families:
 
 1. Connection / active state
