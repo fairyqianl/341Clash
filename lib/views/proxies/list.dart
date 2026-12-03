@@ -662,7 +662,7 @@ class ListHeader extends ConsumerWidget {
     if (!unfolded || floating >= 0.95) {
       return NikkiGlassSurface(
         radius: radius,
-        blurSigma: 9.0,
+        blurSigma: 0.0,
         ornateCorners: false,
         gradient: floating > 0
             ? LinearGradient(
@@ -835,21 +835,30 @@ class _GroupActions extends StatelessWidget {
       child: Row(
         children: [
           if (isExpand)
-            TonalButtonGroup(
-              size: TonalButtonSize.compact,
+            NikkiJewelButtonGroup(
+              height: 32,
               children: [
-                IconButton(
+                NikkiJewelGroupItem(
+                  size: 32,
                   tooltip: context.appLocalizations.scrollToSelected,
                   onPressed: onScrollToSelected,
-                  iconSize: 19,
-                  icon: const GlyphIcon(AppGlyphs.locate),
+                  icon: GlyphIcon(
+                    AppGlyphs.locate,
+                    size: 16,
+                    color: palette.inkPrimary,
+                  ),
                 ),
-                IconButton(
+                NikkiJewelGroupItem(
+                  size: 32,
                   tooltip: context.appLocalizations.delayTest,
                   onPressed: isDelayTesting ? null : onDelayTest,
                   icon: isDelayTesting
-                      ? const ActivityIndicator(size: 24)
-                      : const GlyphIcon(AppGlyphs.bolt),
+                      ? const ActivityIndicator(size: 16)
+                      : GlyphIcon(
+                          AppGlyphs.bolt,
+                          size: 16,
+                          color: palette.inkPrimary,
+                        ),
                 ),
               ],
             )

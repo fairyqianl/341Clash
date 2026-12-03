@@ -83,7 +83,7 @@ class DashboardCard extends StatelessWidget {
       radius: radius,
       gradient: gradient,
       ornateCorners: ornateCorners,
-      blurSigma: 10.0,
+      blurSigma: 0.0,
       shadows: DashboardShadows.e1(context),
       accentSide: side == BorderSide.none ? null : side,
       child: body,

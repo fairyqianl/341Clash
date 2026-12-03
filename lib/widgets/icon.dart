@@ -63,10 +63,22 @@ class _IconBytesCache {
   void remove(String key) {
     _bytes -= _entries.remove(key)?.lengthInBytes ?? 0;
   }
+
+  void clear() {
+    _entries.clear();
+    _bytes = 0;
+  }
 }
 
 final _decodedIcons = _IconBytesCache(_maxCachedIconBytes);
 final _remoteIcons = _IconBytesCache(_maxCachedIconBytes);
+
+/// Releases cached decoded / downloaded proxy-icon byte buffers without
+/// touching core proxy state. Icons re-decode lazily when the UI returns.
+void clearIconMemoryCaches() {
+  _decodedIcons.clear();
+  _remoteIcons.clear();
+}
 
 Uint8List? _decodeIcon(String src) {
   if (!src.contains('base64,')) {

@@ -1,5 +1,6 @@
 package com.sqlpxc.clash341
 
+import android.content.ComponentCallbacks2
 import com.sqlpxc.clash341.plugins.AppPlugin
 import com.sqlpxc.clash341.plugins.BatteryPlugin
 import com.sqlpxc.clash341.plugins.LinkPlugin
@@ -19,6 +20,21 @@ class MainActivity : FlutterActivity() {
         flutterEngine.plugins.add(TilePlugin())
         flutterEngine.plugins.add(WifiSsidPlugin())
         ServiceState.attachFlutterEngine(flutterEngine)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Prompt Flutter/Impeller + Dart VM to purge unused UI/GPU caches while
+        // the activity is backgrounded, leaving the foreground VPN core intact.
+        flutterEngine?.systemChannel?.sendMemoryPressureWarning()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            flutterEngine?.systemChannel?.sendMemoryPressureWarning()
+        }
     }
 
     override fun onDestroy() {

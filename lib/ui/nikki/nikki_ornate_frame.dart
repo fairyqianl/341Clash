@@ -290,32 +290,29 @@ class NikkiJewelButton extends StatelessWidget {
         : palette.inkSecondary.withValues(alpha: 0.45);
 
     final circle = ClipOval(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: selected
-                ? palette.activePillGradient
-                : palette.jewelButtonGradient,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: selected
+              ? palette.activePillGradient
+              : palette.jewelButtonGradient,
+        ),
+        child: CustomPaint(
+          foregroundPainter: NikkiOrnateFramePainter(
+            radius: size / 2,
+            palette: palette,
+            highlighted: selected,
+            ornateCorners: false,
+            strokeWidth: 1.25,
           ),
-          child: CustomPaint(
-            foregroundPainter: NikkiOrnateFramePainter(
-              radius: size / 2,
-              palette: palette,
-              highlighted: selected,
-              ornateCorners: false,
-              strokeWidth: 1.25,
-            ),
-            child: Center(
-              child: IconTheme(
-                data: IconThemeData(color: fg, size: 20),
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(color: fg),
-                  child: icon,
-                ),
+          child: Center(
+            child: IconTheme(
+              data: IconThemeData(color: fg, size: 20),
+              child: DefaultTextStyle.merge(
+                style: TextStyle(color: fg),
+                child: icon,
               ),
             ),
           ),
@@ -390,35 +387,32 @@ class NikkiJewelButtonGroup extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            height: height,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius),
-              gradient: palette.jewelButtonGradient,
+        child: Container(
+          height: height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            gradient: palette.jewelButtonGradient,
+          ),
+          child: CustomPaint(
+            foregroundPainter: NikkiOrnateFramePainter(
+              radius: radius,
+              palette: palette,
+              ornateCorners: false,
+              strokeWidth: 1.25,
             ),
-            child: CustomPaint(
-              foregroundPainter: NikkiOrnateFramePainter(
-                radius: radius,
-                palette: palette,
-                ornateCorners: false,
-                strokeWidth: 1.25,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < children.length; i++) ...[
-                    if (i > 0)
-                      Container(
-                        width: 0.9,
-                        height: height * 0.44,
-                        color: palette.cardRimMid.withValues(alpha: 0.45),
-                      ),
-                    children[i],
-                  ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0)
+                    Container(
+                      width: 0.9,
+                      height: height * 0.44,
+                      color: palette.cardRimMid.withValues(alpha: 0.45),
+                    ),
+                  children[i],
                 ],
-              ),
+              ],
             ),
           ),
         ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
@@ -52,17 +54,81 @@ class HomePage extends ConsumerWidget {
   }
 }
 
-class _HomeShell extends ConsumerWidget {
+class _HomeShell extends ConsumerStatefulWidget {
   const _HomeShell({required this.child});
 
   final Widget child;
+
+  @override
+  ConsumerState<_HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<_HomeShell> {
+  static const _hibernateDelay = Duration(milliseconds: 1500);
+
+  Timer? _hibernateTimer;
+  bool _hibernated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(appVisibleProvider, (_, visible) {
+      _syncHibernate(visible);
+    });
+  }
+
+  void _syncHibernate(bool visible) {
+    if (visible) {
+      _hibernateTimer?.cancel();
+      _hibernateTimer = null;
+      if (_hibernated && mounted) {
+        setState(() => _hibernated = false);
+      }
+      return;
+    }
+    if (_hibernated || _hibernateTimer != null) {
+      return;
+    }
+    _hibernateTimer = Timer(_hibernateDelay, () {
+      _hibernateTimer = null;
+      if (!mounted || ref.read(appVisibleProvider)) {
+        return;
+      }
+      // Keep the tree intact if the user switched away briefly while editing a
+      // pushed form or modal dialog (e.g. copying a subscription URL).
+      if (ModalRoute.of(context)?.isCurrent == false) {
+        return;
+      }
+      setState(() => _hibernated = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!ref.read(appVisibleProvider)) {
+          clearNonCoreUiCaches();
+          clearIconMemoryCaches();
+        }
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _hibernateTimer?.cancel();
+    super.dispose();
+  }
 
   void _handleToPage(PageLabel pageLabel, WidgetRef ref) {
     ref.read(currentPageLabelProvider.notifier).toPage(pageLabel);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    if (_hibernated) {
+      final palette = NikkiPalette.of(context);
+      return ColoredBox(
+        color: palette.isDark
+            ? const Color(0xFF171126)
+            : const Color(0xFFFFF6FA),
+      );
+    }
     final state = ref.watch(navigationStateProvider);
     final isMobile = state.viewMode == ViewMode.mobile;
     final navigationItems = state.navigationItems;
@@ -89,7 +155,7 @@ class _HomeShell extends ConsumerWidget {
                                 : 0,
                             child: _BodyPadding(
                               isMobile: isMobile,
-                              child: child,
+                              child: widget.child,
                             ),
                           ),
                         ),

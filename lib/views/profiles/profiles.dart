@@ -565,7 +565,7 @@ class ProfileItem extends ConsumerWidget {
         radius: cardRadius,
         highlighted: isSelected,
         ornateCorners: true,
-        blurSigma: 10.0,
+        blurSigma: 0.0,
         child: Card(
           enterActionsOnRight: true,
           radius: cardRadius,

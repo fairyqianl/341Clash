@@ -171,6 +171,7 @@ class _NikkiHeroMedallionState extends State<NikkiHeroMedallion>
                   heroAsset,
                   key: ValueKey(heroAsset),
                   fit: BoxFit.contain,
+                  cacheWidth: 400,
                   gaplessPlayback: true,
                   filterQuality: FilterQuality.high,
                 ),

@@ -318,6 +318,8 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
   /// Resolves to the bytes freed.
   Future<int> _release() async {
     final before = _snapshot.total;
+    clearNonCoreUiCaches();
+    clearIconMemoryCaches();
     await ref.read(coreHandlerProvider).forceGc();
     if (!mounted) {
       return 0;

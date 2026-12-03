@@ -24,9 +24,12 @@ class AppStateManager extends ConsumerStatefulWidget {
 
 class _AppStateManagerState extends ConsumerState<AppStateManager>
     with WidgetsBindingObserver {
+  Timer? _backgroundTrimTimer;
+
   @override
   void initState() {
     super.initState();
+    configureNikkiImageCacheLimits();
     WidgetsBinding.instance.addObserver(this);
     // A desktop build started to the tray mounts while hidden, and a paused
     // render never runs a post-frame callback.
@@ -69,8 +72,29 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
 
   @override
   void dispose() {
+    _backgroundTrimTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _scheduleBackgroundMemoryTrim() {
+    _backgroundTrimTimer?.cancel();
+    _backgroundTrimTimer = Timer(const Duration(milliseconds: 1800), () {
+      _backgroundTrimTimer = null;
+      if (!mounted || ref.read(appVisibleProvider)) {
+        return;
+      }
+      clearNonCoreUiCaches();
+      clearIconMemoryCaches();
+      if (ref.read(coreStatusProvider) == CoreStatus.connected) {
+        unawaited(
+          ref
+              .read(coreHandlerProvider)
+              .forceGc()
+              .catchError((Object _) {}),
+        );
+      }
+    });
   }
 
   void _updateVisible(AppLifecycleState? state) {
@@ -85,7 +109,14 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   @override
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
     _updateVisible(state);
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _scheduleBackgroundMemoryTrim();
+      return;
+    }
     if (state == AppLifecycleState.resumed) {
+      _backgroundTrimTimer?.cancel();
+      _backgroundTrimTimer = null;
       unawaited(ref.read(locationPermissionsProvider.notifier).refresh());
       // A certificate removed meanwhile stops decryption before the next start.
       if (rsFeature && ref.read(patchClashConfigProvider).mitm.enable) {

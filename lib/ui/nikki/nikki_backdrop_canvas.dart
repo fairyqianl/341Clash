@@ -56,6 +56,7 @@ class NikkiBackdropCanvas extends StatelessWidget {
                     asset,
                     fit: BoxFit.cover,
                     alignment: Alignment.center,
+                    cacheWidth: isLandscape ? 960 : 720,
                     gaplessPlayback: true,
                     filterQuality: FilterQuality.medium,
                   ),

@@ -84,6 +84,7 @@ class NikkiStickerBadge extends StatelessWidget {
         child: Image.asset(
           asset,
           fit: BoxFit.contain,
+          cacheWidth: 160,
           gaplessPlayback: true,
           filterQuality: FilterQuality.medium,
         ),
@@ -143,6 +144,7 @@ class NikkiProfilesVignette extends StatelessWidget {
                     width: artSize,
                     height: artSize,
                     fit: BoxFit.contain,
+                    cacheWidth: 480,
                     gaplessPlayback: true,
                     filterQuality: FilterQuality.high,
                   ),
