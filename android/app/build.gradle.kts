@@ -33,7 +33,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.sqlpxc.clash341"
+        applicationId = "com.sqlpxc.nikkiclash"
         minSdk = flutter.minSdkVersion
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = flutter.versionCode

@@ -4,6 +4,7 @@ import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/nikki_backdrop.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -69,75 +70,93 @@ class _HomeShell extends ConsumerWidget {
     final floating = ref.watch(
       appSettingProvider.select((state) => state.floatingNavigationBar),
     );
-    return Surface(
-      color: SurfaceLevel.page.colorOf(context.colorScheme),
-      child: Column(
-        children: [
-          Expanded(
-            child: Stack(
+    final pageColor = SurfaceLevel.page.colorOf(context.colorScheme);
+    final pageAlpha = context.colorScheme.brightness == Brightness.dark
+        ? 0.92
+        : 0.94;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const Positioned.fill(child: NikkiBackdrop()),
+        Positioned.fill(
+          child: Surface(
+            color: pageColor.withValues(alpha: pageAlpha),
+            child: Column(
               children: [
-                Positioned.fill(
-                  child: FocusTraversalGroup(
-                    policy: PageTraversalPolicy(),
-                    child: BottomInsetScope(
-                      inset: isMobile && floating
-                          ? NavigationDock.insetOf(context)
-                          : 0,
-                      child: _BodyPadding(isMobile: isMobile, child: child),
-                    ),
-                  ),
-                ),
-                PositionedDirectional(
-                  start: 0,
-                  end: 0,
-                  bottom: 0,
-                  child: AnimatedVisibility.bottomNavigation(
-                    visible: isMobile && floating,
-                    child: BarItemPresence.held(
-                      child: _NavigationPadding(
-                        child: NavigationDock(
-                          destinations: [
-                            for (final item in navigationItems)
-                              NavigationDockDestination(
-                                glyph: item.glyph,
-                                label: item.label.label,
-                              ),
-                          ],
-                          selectedIndex: state.currentIndex,
-                          onSelected: (index) {
-                            _handleToPage(navigationItems[index].label, ref);
-                          },
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: FocusTraversalGroup(
+                          policy: PageTraversalPolicy(),
+                          child: BottomInsetScope(
+                            inset: isMobile && floating
+                                ? NavigationDock.insetOf(context)
+                                : 0,
+                            child: _BodyPadding(
+                              isMobile: isMobile,
+                              child: child,
+                            ),
+                          ),
                         ),
                       ),
+                      PositionedDirectional(
+                        start: 0,
+                        end: 0,
+                        bottom: 0,
+                        child: AnimatedVisibility.bottomNavigation(
+                          visible: isMobile && floating,
+                          child: BarItemPresence.held(
+                            child: _NavigationPadding(
+                              child: NavigationDock(
+                                destinations: [
+                                  for (final item in navigationItems)
+                                    NavigationDockDestination(
+                                      glyph: item.glyph,
+                                      label: item.label.label,
+                                    ),
+                                ],
+                                selectedIndex: state.currentIndex,
+                                onSelected: (index) {
+                                  _handleToPage(
+                                    navigationItems[index].label,
+                                    ref,
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AnimatedVisibility.bottomNavigation(
+                  visible: isMobile && !floating,
+                  child: _NavigationPadding(
+                    child: NavigationBar(
+                      destinations: [
+                        for (final (index, item) in navigationItems.indexed)
+                          NavigationDestination(
+                            icon: AnimatedGlyph(
+                              glyph: item.glyph,
+                              filled: index == state.currentIndex,
+                            ),
+                            label: item.label.label,
+                          ),
+                      ],
+                      selectedIndex: state.currentIndex,
+                      onDestinationSelected: (index) {
+                        _handleToPage(navigationItems[index].label, ref);
+                      },
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          AnimatedVisibility.bottomNavigation(
-            visible: isMobile && !floating,
-            child: _NavigationPadding(
-              child: NavigationBar(
-                destinations: [
-                  for (final (index, item) in navigationItems.indexed)
-                    NavigationDestination(
-                      icon: AnimatedGlyph(
-                        glyph: item.glyph,
-                        filled: index == state.currentIndex,
-                      ),
-                      label: item.label.label,
-                    ),
-                ],
-                selectedIndex: state.currentIndex,
-                onDestinationSelected: (index) {
-                  _handleToPage(navigationItems[index].label, ref);
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

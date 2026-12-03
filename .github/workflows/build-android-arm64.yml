@@ -1,4 +1,4 @@
-name: Build 341Clash Android ARM64
+name: Build NikkiClash Android ARM64
 
 on:
   push:
@@ -99,7 +99,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: 341Clash-android-arm64
-          path: dist/341Clash-*-android-arm64.apk
+          name: NikkiClash-android-arm64
+          path: dist/NikkiClash-*-android-arm64.apk
           if-no-files-found: error
           retention-days: 14
