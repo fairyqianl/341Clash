@@ -12,13 +12,20 @@ The Android application id is `com.sqlpxc.clash341`. The display name is
 application logic are retained. The package id and app data paths are changed
 so the personal build can be installed beside the upstream app.
 
+The NikkiClash Android variant is developed on branch `codex/nikki-clash`.
+Its application id is `com.sqlpxc.nikkiclash` and its display name is
+`NikkiClash`; the compiled Kotlin namespace and Flutter/native channel
+namespace remain `com.sqlpxc.clash341` so the service bridge is unchanged.
+The variant keeps the same four repository secrets and the same proxy core.
+
 ## Cloud build
 
 `.github/workflows/build-android-arm64.yml` is derived from the upstream build
 workflow. It supports both manual `workflow_dispatch` runs and automatic runs
 when `main` is updated. It uses GitHub-hosted Ubuntu, Flutter 3.50.1,
 Go 1.27.1 and Android NDK r28c, checks out submodules, and produces only the
-`arm64-v8a` APK as the `341Clash-android-arm64` artifact.
+`arm64-v8a` APK. The baseline artifact was named `341Clash-android-arm64`;
+the NikkiClash branch names it `NikkiClash-android-arm64`.
 
 For automatic pushes, the workflow defaults the recorded source tag to
 `v0.9.5`; manual runs may override `source_tag`. This fallback was added after
@@ -29,6 +36,8 @@ The first successful automatic build is Run #3:
 `https://github.com/fairyqianl/341Clash/actions/runs/47074880851`.
 Its `android-arm64` job succeeded and uploaded the non-expired artifact
 `341Clash-android-arm64` (artifact id `15704009402`, approximately 56.6 MiB).
+The NikkiClash workflow keeps the same build inputs and uploads
+`NikkiClash-android-arm64` for the variant branch.
 
 Required repository secrets:
 
