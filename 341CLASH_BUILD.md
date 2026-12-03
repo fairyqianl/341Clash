@@ -14,10 +14,21 @@ so the personal build can be installed beside the upstream app.
 
 ## Cloud build
 
-`.github/workflows/build-android-arm64.yml` is a manual-only workflow derived
-from the upstream build workflow. It uses GitHub-hosted Ubuntu, Flutter 3.50.1,
+`.github/workflows/build-android-arm64.yml` is derived from the upstream build
+workflow. It supports both manual `workflow_dispatch` runs and automatic runs
+when `main` is updated. It uses GitHub-hosted Ubuntu, Flutter 3.50.1,
 Go 1.27.1 and Android NDK r28c, checks out submodules, and produces only the
 `arm64-v8a` APK as the `341Clash-android-arm64` artifact.
+
+For automatic pushes, the workflow defaults the recorded source tag to
+`v0.9.5`; manual runs may override `source_tag`. This fallback was added after
+Run #2 (`47074114808`) exposed that `workflow_dispatch` inputs are empty for a
+push event. The fix is commit `1f42a209b4c4f82abb0424c1f6425b998e333c52`.
+
+The first successful automatic build is Run #3:
+`https://github.com/fairyqianl/341Clash/actions/runs/47074880851`.
+Its `android-arm64` job succeeded and uploaded the non-expired artifact
+`341Clash-android-arm64` (artifact id `15704009402`, approximately 56.6 MiB).
 
 Required repository secrets:
 
