@@ -145,12 +145,27 @@ class _CardShadowPainter extends CustomPainter {
           );
       }
     } else {
-      // Clip out the translucent glass card's interior so soft ambient
-      // shadows stay strictly outside and never muddy the pearl surface.
-      canvas.clipPath(
-        shape.getOuterPath(rect, textDirection: textDirection),
-        clipOp: ClipOp.difference,
-      );
+      // Clip out the translucent glass card's interior via evenOdd path fill so
+      // soft ambient shadows stay strictly outside and never muddy pearl glass.
+      var maxPad = 0.0;
+      for (final shadow in shadows) {
+        final pad =
+            shadow.offset.distance +
+            shadow.spreadRadius.abs() +
+            shadow.blurRadius * 3 +
+            4;
+        if (pad > maxPad) {
+          maxPad = pad;
+        }
+      }
+      final outside = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(rect.inflate(maxPad))
+        ..addPath(
+          shape.getOuterPath(rect, textDirection: textDirection),
+          Offset.zero,
+        );
+      canvas.clipPath(outside);
     }
     for (final shadow in shadows) {
       shape.paintInterior(
