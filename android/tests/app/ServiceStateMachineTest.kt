@@ -1,10 +1,10 @@
-package com.follow.clash
+package com.sqlpxc.clash341
 
-import com.follow.clash.common.AccessControlMode
-import com.follow.clash.models.SharedState
-import com.follow.clash.service.models.AccessControlProps
-import com.follow.clash.service.models.NotificationParams
-import com.follow.clash.service.models.VpnOptions
+import com.sqlpxc.clash341.common.AccessControlMode
+import com.sqlpxc.clash341.models.SharedState
+import com.sqlpxc.clash341.service.models.AccessControlProps
+import com.sqlpxc.clash341.service.models.NotificationParams
+import com.sqlpxc.clash341.service.models.VpnOptions
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CoroutineScope
@@ -104,7 +104,7 @@ private class FakeHost(override val scope: CoroutineScope) : ServiceStateHost {
     var lastStartOptions: VpnOptions? = null
 
     override var runtime: ServiceRuntime? = null
-    override val homeDirPath = "/data/user/0/com.follow.clash/files"
+    override val homeDirPath = "/data/user/0/com.sqlpxc.clash341/files"
     override val sdkInt = 34
 
     val toasts = mutableListOf<String>()

@@ -1,4 +1,4 @@
-package com.follow.clash.service.models
+package com.sqlpxc.clash341.service.models
 
 import java.util.Locale
 import org.junit.After

@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.follow.clash.common"
+    namespace = "com.sqlpxc.clash341.common"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
