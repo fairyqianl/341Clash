@@ -94,7 +94,7 @@ jobs:
       - name: Build signed Android ARM64 APK
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-        run: dart tool/package.dart android --targets apk --arch arm64 --env stable --tag "${{ inputs.source_tag }}" -v
+        run: dart tool/package.dart android --targets apk --arch arm64 --env stable --tag "${{ inputs.source_tag || 'v0.9.5' }}" -v
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
