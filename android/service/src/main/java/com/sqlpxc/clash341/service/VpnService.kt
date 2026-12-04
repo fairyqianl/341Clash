@@ -223,8 +223,12 @@ class VpnService : SystemVpnService(), ManagedService {
 
     private fun Builder.addDnsServers(options: VpnOptions) {
         addDnsServer(DNS)
+        // Ensure DNS stays routed through TUN even when bypassPrivateRoute
+        // excludes RFC 1918 / ULA ranges from options.routeAddress.
+        addRoute(DNS, 32)
         if (options.ipv6) {
             addDnsServer(DNS6)
+            runCatching { addRoute(DNS6, 128) }
         }
     }
 
@@ -293,12 +297,14 @@ class VpnService : SystemVpnService(), ManagedService {
     }
 
     companion object {
-        // mihomo's own TUN default: 198.18.0.0/15 is benchmarking space no LAN
-        // uses, and its fake-ip pool starts at .4, past this /30.
-        private const val IPV4_ADDRESS = "198.18.0.1/30"
-        private const val IPV6_ADDRESS = "fdfe:dcba:9876::1/126"
-        private const val DNS = "198.18.0.2"
-        private const val DNS6 = "fdfe:dcba:9876::2"
+        // Uncommon RFC 1918 /30 (192.168.174.100/30) + RFC 4193 ULA /126 to avoid
+        // exposing Clash/Surge's 198.18.0.1 or fdfe:dcba:9876::1 VPN fingerprint
+        // via WebRTC host candidates, while staying clear of common home routers
+        // and mihomo's 198.18.0.1/16 fake-ip pool.
+        private const val IPV4_ADDRESS = "192.168.174.101/30"
+        private const val IPV6_ADDRESS = "fd7a:3c91:e4b2::101/126"
+        private const val DNS = "192.168.174.102"
+        private const val DNS6 = "fd7a:3c91:e4b2::102"
         private const val NET_ANY = "0.0.0.0"
         private const val NET_ANY6 = "::"
         private const val LOCAL_HOST = "127.0.0.1"
