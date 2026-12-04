@@ -4,15 +4,25 @@ on:
   push:
     branches:
       - main
+      - codex/nikki-clash
   workflow_dispatch:
     inputs:
       source_tag:
-        description: 'Source/release tag to record in the build'
+        description: 'Release tag override (leave empty to auto-increment v<pubspec>.<N>, e.g. v0.9.5.1)'
         required: false
-        default: 'v0.9.5'
+        default: ''
+      publish_release:
+        description: 'Publish GitHub Pre-release with APK + SHA256SUMS'
+        type: boolean
+        required: false
+        default: true
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: android-arm64-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   FLUTTER_VERSION: '3.50.1'
@@ -28,6 +38,52 @@ jobs:
         with:
           fetch-depth: 0
           submodules: recursive
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.source_tag }}
+          INPUT_PUBLISH: ${{ inputs.publish_release }}
+        run: |
+          set -euo pipefail
+          BASE_VERSION=$(tr -d '\r' < pubspec.yaml | sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n1)
+          test -n "$BASE_VERSION" || { echo 'Failed to parse base version from pubspec.yaml'; exit 1; }
+
+          git fetch --tags --force origin
+
+          if [ -n "$INPUT_TAG" ]; then
+            RELEASE_TAG="$INPUT_TAG"
+            case "$RELEASE_TAG" in
+              v*) ;;
+              *) RELEASE_TAG="v${RELEASE_TAG}" ;;
+            esac
+          elif [ "$REF_NAME" = "codex/nikki-clash" ]; then
+            ESCAPED_BASE=$(printf '%s' "$BASE_VERSION" | sed 's/\./\\./g')
+            LAST_REV=$( (git tag -l "v${BASE_VERSION}.*" \
+              | sed -nE "s/^v${ESCAPED_BASE}\.([0-9]+)$/\1/p" \
+              | sort -n \
+              | tail -n1) || true )
+            NEXT_REV=$(( ${LAST_REV:-0} + 1 ))
+            RELEASE_TAG="v${BASE_VERSION}.${NEXT_REV}"
+          else
+            RELEASE_TAG="v${BASE_VERSION}"
+          fi
+
+          SHOULD_PUBLISH="false"
+          if [ "$REF_NAME" = "codex/nikki-clash" ]; then
+            if [ "$EVENT_NAME" != "workflow_dispatch" ] || [ "$INPUT_PUBLISH" = "true" ]; then
+              SHOULD_PUBLISH="true"
+            fi
+          fi
+
+          echo "base_version=$BASE_VERSION" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "version_no_v=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "should_publish=$SHOULD_PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "Resolved BASE_VERSION=$BASE_VERSION RELEASE_TAG=$RELEASE_TAG SHOULD_PUBLISH=$SHOULD_PUBLISH"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -94,12 +150,61 @@ jobs:
       - name: Build signed Android ARM64 APK
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-        run: dart tool/package.dart android --targets apk --arch arm64 --env stable --tag "${{ inputs.source_tag || 'v0.9.5' }}" -v
+        run: dart tool/package.dart android --targets apk --arch arm64 --env stable --tag "${{ steps.meta.outputs.release_tag }}" -v
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: NikkiClash-android-arm64
-          path: dist/NikkiClash-*-android-arm64.apk
+          path: |
+            dist/NikkiClash-*-android-arm64.apk
+            dist/NikkiClash-*-SHA256SUMS
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish GitHub Pre-release
+        if: steps.meta.outputs.should_publish == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE_VERSION: ${{ steps.meta.outputs.base_version }}
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
+          VERSION_NO_V: ${{ steps.meta.outputs.version_no_v }}
+        run: |
+          set -euo pipefail
+          APK_PATH="dist/NikkiClash-${VERSION_NO_V}-android-arm64.apk"
+          SUMS_PATH="dist/NikkiClash-${VERSION_NO_V}-SHA256SUMS"
+          test -f "$APK_PATH" || { echo "Missing APK: $APK_PATH"; ls -la dist; exit 1; }
+          test -f "$SUMS_PATH" || { echo "Missing SHA256SUMS: $SUMS_PATH"; ls -la dist; exit 1; }
+
+          APK_SHA256=$(awk '{print $1}' "$SUMS_PATH" | head -n1)
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          COMMIT_MSG=$(git log -1 --pretty=%s)
+
+          printf '### NikkiClash %s（Android ARM64 自动发布）\n\n- 对齐主线版本：`v%s`（NikkiClash 修订版 `%s`）\n- 构建分支 / 提交：`%s` @ `%s`\n- 本次提交说明：%s\n- 安装包：`NikkiClash-%s-android-arm64.apk`\n- APK SHA-256：`%s`\n\n> 本版本为 **Pre-release（预发布版）**，与原版 `341Clash` 正式版通道隔离。NikkiClash「关于 → 更新通道」使用 **预览版** 即可自动检测并完成应用内校验更新。\n' \
+            "$RELEASE_TAG" \
+            "$BASE_VERSION" \
+            "$RELEASE_TAG" \
+            "$GITHUB_REF_NAME" \
+            "$SHORT_SHA" \
+            "$COMMIT_MSG" \
+            "$VERSION_NO_V" \
+            "$APK_SHA256" \
+            > dist/release-notes.md
+
+          if gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK_PATH" "$SUMS_PATH" --repo "$REPO" --clobber
+            gh release edit "$RELEASE_TAG" \
+              --repo "$REPO" \
+              --prerelease \
+              --title "NikkiClash ${RELEASE_TAG} (Android ARM64)" \
+              --notes-file dist/release-notes.md
+          else
+            gh release create "$RELEASE_TAG" "$APK_PATH" "$SUMS_PATH" \
+              --repo "$REPO" \
+              --target "$GITHUB_SHA" \
+              --prerelease \
+              --title "NikkiClash ${RELEASE_TAG} (Android ARM64)" \
+              --notes-file dist/release-notes.md
+          fi

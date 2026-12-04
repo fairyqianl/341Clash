@@ -91,7 +91,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 6;
+  static const upgradeVersion = 7;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -100,6 +100,7 @@ class Migration {
     4: _turnOffSidebarBlur,
     5: _fixFormerDefaultHosts,
     6: _migrateNikkiDefaultPrimary,
+    7: _migrateNikkiPreReleaseChannel,
   };
 
   Future<Config> run() async {
@@ -118,6 +119,8 @@ class Migration {
       for (var version = from + 1; version <= upgradeVersion; version++) {
         upgraded = _upgrades[version]!(upgraded);
       }
+    } else {
+      upgraded = _migrateNikkiPreReleaseChannel(upgraded);
     }
     if (upgraded != config && !await _store.saveConfig(upgraded)) {
       return config;
@@ -318,6 +321,20 @@ Config _migrateNikkiDefaultPrimary(Config config) {
         for (final color in theme.primaryColors)
           if (color != defaultPrimaryColor) color,
       ],
+    ),
+  );
+}
+
+// NikkiClash publishes isolated Pre-releases so it never collides with stock
+// 341Clash on the same repository; default both upgrades and fresh installs
+// onto the Pre-release channel once while allowing later manual overrides.
+Config _migrateNikkiPreReleaseChannel(Config config) {
+  if (config.appSettingProps.updateChannel == UpdateChannel.pre) {
+    return config;
+  }
+  return config.copyWith(
+    appSettingProps: config.appSettingProps.copyWith(
+      updateChannel: UpdateChannel.pre,
     ),
   );
 }
