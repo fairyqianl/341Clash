@@ -17,26 +17,26 @@ void main() {
     test('names the APK built for the running ABI', () {
       expect(
         nameOn(Abi.androidArm64, replaceable: false),
-        'FlClash-0.9.4-android-arm64.apk',
+        'NikkiClash-0.9.4-android-arm64.apk',
       );
       expect(
         nameOn(Abi.androidArm, replaceable: false),
-        'FlClash-0.9.4-android-armv7.apk',
+        'NikkiClash-0.9.4-android-armv7.apk',
       );
       expect(
         nameOn(Abi.androidX64, replaceable: false),
-        'FlClash-0.9.4-android-amd64.apk',
+        'NikkiClash-0.9.4-android-amd64.apk',
       );
     });
 
     test('names the Windows installer only for an installed build', () {
       expect(
         nameOn(Abi.windowsX64, replaceable: true),
-        'FlClash-0.9.4-windows-amd64-setup.exe',
+        'NikkiClash-0.9.4-windows-amd64-setup.exe',
       );
       expect(
         nameOn(Abi.windowsArm64, replaceable: true),
-        'FlClash-0.9.4-windows-arm64-setup.exe',
+        'NikkiClash-0.9.4-windows-arm64-setup.exe',
       );
       expect(nameOn(Abi.windowsX64, replaceable: false), isNull);
     });
@@ -44,11 +44,11 @@ void main() {
     test('names the macOS dmg only for a bundle the updater can replace', () {
       expect(
         nameOn(Abi.macosArm64, replaceable: true),
-        'FlClash-0.9.4-macos-arm64.dmg',
+        'NikkiClash-0.9.4-macos-arm64.dmg',
       );
       expect(
         nameOn(Abi.macosX64, replaceable: true),
-        'FlClash-0.9.4-macos-amd64.dmg',
+        'NikkiClash-0.9.4-macos-amd64.dmg',
       );
       expect(nameOn(Abi.macosArm64, replaceable: false), isNull);
     });
@@ -65,11 +65,29 @@ void main() {
 
     expect(
       updateAssetName('v0.9.4-pre.1+2', asset),
-      'FlClash-0.9.4-pre.1.2-android-arm64.apk',
+      'NikkiClash-0.9.4-pre.1.2-android-arm64.apk',
     );
     expect(
       updateChecksumsName('v0.9.4-pre.1+2'),
-      'FlClash-0.9.4-pre.1.2-SHA256SUMS',
+      'NikkiClash-0.9.4-pre.1.2-SHA256SUMS',
+    );
+  });
+
+  test('names four-segment NikkiClash prerelease assets for Android and Windows', () {
+    final androidAsset = selfUpdateAssetFor(Abi.androidArm64, replaceable: false)!;
+    final windowsAsset = selfUpdateAssetFor(Abi.windowsX64, replaceable: true)!;
+
+    expect(
+      updateAssetName('v0.9.5.3', androidAsset),
+      'NikkiClash-0.9.5.3-android-arm64.apk',
+    );
+    expect(
+      updateAssetName('v0.9.5.3', windowsAsset),
+      'NikkiClash-0.9.5.3-windows-amd64-setup.exe',
+    );
+    expect(
+      updateChecksumsName('v0.9.5.3'),
+      'NikkiClash-0.9.5.3-SHA256SUMS',
     );
   });
 

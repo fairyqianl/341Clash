@@ -121,10 +121,15 @@ class SpeedCard extends ConsumerWidget {
       (peak, traffic) => math.max(peak, direction.of(traffic)),
     );
     final speed = current.traffic;
+    final palette = NikkiPalette.of(context);
+    final hasTraffic = traffics.list.any((t) => direction.of(t) > 0);
     return DashboardCard(
       padding: EdgeInsets.zero,
       semanticLabel: direction.labelOf(context),
       clipBehavior: Clip.antiAlias,
+      gradient: direction == TrafficDirection.upload
+          ? palette.uploadTileGradient
+          : palette.downloadTileGradient,
       child: Stack(
         children: [
           Positioned(
@@ -133,7 +138,17 @@ class SpeedCard extends ConsumerWidget {
             bottom: -_chartBleed,
             height: compact ? 62 : 88,
             child: RepaintBoundary(
-              child: _SpeedChart(direction: direction, traffics: traffics),
+              child: hasTraffic
+                  ? _SpeedChart(direction: direction, traffics: traffics)
+                  : _IdleSpeedWave(
+                      color: direction.colorOf(context),
+                      secondary: direction == TrafficDirection.upload
+                          ? palette.lilac
+                          : palette.mint,
+                      isDark: palette.isDark,
+                      phaseShift:
+                          direction == TrafficDirection.upload ? 0.0 : 1.4,
+                    ),
             ),
           ),
           Padding(

@@ -1,8 +1,8 @@
 script_template: inno_setup.iss
-app_id: 728B3532-C74B-4870-9068-BE70FE12A3E6
-app_name: FlClash
-publisher: chen08209
-publisher_url: https://github.com/chen08209/FlClash
-display_name: FlClash
-executable_name: FlClash.exe
+app_id: 9E4A2D18-7B3F-4C6E-A195-3D8F6B2E40C7
+app_name: NikkiClash
+publisher: fairyqianl
+publisher_url: https://github.com/fairyqianl/341Clash
+display_name: NikkiClash
+executable_name: NikkiClash.exe
 setup_icon_file: windows\runner\resources\app_icon.ico

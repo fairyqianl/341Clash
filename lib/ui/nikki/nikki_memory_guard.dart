@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/common.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -5,11 +6,13 @@ import 'package:flutter_svg/flutter_svg.dart';
 /// foreground without hoarding 100 MB of stale bitmaps.
 void configureNikkiImageCacheLimits() {
   final cache = PaintingBinding.instance.imageCache;
-  if (cache.maximumSizeBytes > (24 << 20)) {
-    cache.maximumSizeBytes = 24 << 20;
+  final maxBytes = system.isDesktop ? (64 << 20) : (24 << 20);
+  final maxEntries = system.isDesktop ? 160 : 80;
+  if (cache.maximumSizeBytes > maxBytes) {
+    cache.maximumSizeBytes = maxBytes;
   }
-  if (cache.maximumSize > 80) {
-    cache.maximumSize = 80;
+  if (cache.maximumSize > maxEntries) {
+    cache.maximumSize = maxEntries;
   }
 }
 

@@ -59,6 +59,7 @@ abstract final class NikkiAssets {
   static const navDashboard = 'assets/images/nikki/icons/nav_dashboard.svg';
   static const navProxies = 'assets/images/nikki/icons/nav_proxies.svg';
   static const navProfiles = 'assets/images/nikki/icons/nav_profiles.svg';
+  static const navRequests = 'assets/images/nikki/icons/nav_requests.svg';
   static const navTools = 'assets/images/nikki/icons/nav_tools.svg';
 
   // --- 13 Semantic Proxy-Group Floral Emblem SVGs ---
@@ -120,6 +121,7 @@ abstract final class NikkiAssets {
     PageLabel.dashboard => navDashboard,
     PageLabel.proxies => navProxies,
     PageLabel.profiles => navProfiles,
+    PageLabel.requests => navRequests,
     PageLabel.tools => navTools,
     _ => null,
   };

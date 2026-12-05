@@ -62,7 +62,7 @@ class AppPath {
   }
 
   String get corePath {
-    return join(executableDirPath, '341ClashCore$executableExtension');
+    return join(executableDirPath, 'NikkiClashCore$executableExtension');
   }
 
   String get helperPath {
@@ -100,7 +100,7 @@ class AppPath {
 
   Future<String> get lockFilePath async {
     final homeDirPath = await appPath.homeDirPath;
-    return join(homeDirPath, '341Clash.lock');
+    return join(homeDirPath, 'NikkiClash.lock');
   }
 
   Future<String> get configFilePath async {

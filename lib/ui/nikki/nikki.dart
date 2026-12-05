@@ -6,4 +6,5 @@ export 'nikki_memory_guard.dart';
 export 'nikki_navigation_dock.dart';
 export 'nikki_ornate_frame.dart';
 export 'nikki_palette.dart';
+export 'nikki_sidebar.dart';
 export 'nikki_widgets.dart';

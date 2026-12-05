@@ -496,6 +496,7 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
       onDragStart: desktopWindow.startDragging,
       // rust_api answers title-bar double clicks on macOS by the system setting.
       onDoubleTap: system.isMacOS ? null : caption.toggleMaximized,
+      leading: system.isMacOS ? null : const _NikkiWindowBrand(),
       title: system.isMacOS ? const Text(appName) : null,
       actions: system.isMacOS
           ? null
@@ -519,6 +520,7 @@ class WindowHeaderBar extends StatelessWidget {
     required this.onDragStart,
     this.onDoubleTap,
     this.backdropOpacity,
+    this.leading,
     this.title,
     this.actions,
   });
@@ -527,16 +529,47 @@ class WindowHeaderBar extends StatelessWidget {
   final VoidCallback onDragStart;
   final VoidCallback? onDoubleTap;
   final double? backdropOpacity;
+  final Widget? leading;
   final Widget? title;
   final Widget? actions;
+
+  static List<Color> _chromeColors(
+    NikkiPalette palette,
+    double? backdropOpacity,
+  ) {
+    final base = palette.isDark
+        ? (palette.isPureBlack
+              ? const [
+                  Color(0xFF140F20),
+                  Color(0xFF100C1A),
+                  Color(0xFF130E1F),
+                ]
+              : const [
+                  Color(0xFF281B43),
+                  Color(0xFF22173A),
+                  Color(0xFF261E46),
+                ])
+        : const [
+            Color(0xFFFFF9FC),
+            Color(0xFFFDF0F7),
+            Color(0xFFF6EEFC),
+          ];
+    if (backdropOpacity == null) {
+      return base;
+    }
+    return [
+      for (final color in base) color.withValues(alpha: backdropOpacity),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final palette = NikkiPalette.of(context);
     final backdropOpacity = this.backdropOpacity;
     return Surface(
-      color: backdropOpacity != null ? Colors.transparent : colorScheme.surface,
-      shape: Border(bottom: Divider.createBorderSide(context)),
+      color: backdropOpacity != null ? Colors.transparent : palette.dockFill,
+      shape: Border(bottom: BorderSide(color: palette.dockRim, width: 0.9)),
       child: SizedBox(
         height: height,
         child: Stack(
@@ -548,15 +581,29 @@ class WindowHeaderBar extends StatelessWidget {
                   onDragStart();
                 },
                 onDoubleTap: onDoubleTap,
-                child: ColoredBox(
-                  color: backdropOpacity != null
-                      ? colorScheme.chromeSurface.withValues(
-                          alpha: backdropOpacity,
-                        )
-                      : colorScheme.chromeSurface,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: _chromeColors(palette, backdropOpacity),
+                    ),
+                  ),
                 ),
               ),
             ),
+            if (leading != null)
+              PositionedDirectional(
+                top: 0,
+                bottom: 0,
+                start: 0,
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: leading,
+                  ),
+                ),
+              ),
             if (title != null)
               Positioned.fill(
                 child: IgnorePointer(child: Center(child: title)),
@@ -594,6 +641,51 @@ class WindowHeaderBar extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _NikkiWindowBrand extends StatelessWidget {
+  const _NikkiWindowBrand();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NikkiPalette.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 10),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          Container(
+            width: 19,
+            height: 19,
+            padding: const EdgeInsets.all(1),
+            decoration: ShapeDecoration(
+              shape: AppShape.circle.copyWith(
+                side: BorderSide(color: palette.champagne, width: 0.9),
+              ),
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                'assets/images/icon.png',
+                fit: BoxFit.cover,
+                cacheWidth: 48,
+                gaplessPlayback: true,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+          ),
+          Text(
+            appName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.caption1
+                .of(context, emphasized: true)
+                .copyWith(color: palette.inkPrimary, letterSpacing: 0.2),
+          ),
+        ],
       ),
     );
   }

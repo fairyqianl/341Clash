@@ -1,0 +1,72 @@
+# 01 · 视觉规范、角色红线与素材清单
+
+## 1. 设计语言：奇迹花庭 · 琉璃白金（Miraland Glass Conservatory v2）
+
+整体风格定位为**绘本卡通珠宝琉璃风**，而非普通扁平 Material/iOS 卡片：
+
+- **浅色模式（Light）**：半透明珠光粉白琉璃渐变底 + 135° 金属香槟金双层描边 + 顶部细微高光 + 暖梅棕色正文（`#342433`）与次级文字（`#725B70`）。
+- **深色模式（Dark）**：暮光烟梅色半透明琉璃渐变底 + 玫瑰金/香槟金细描边 + 珠光象牙白文字（`#FAF4FF`）。
+- **纯黑暗色（Pure Black Dark）**：保留深邃底色与收敛的柔金描边。
+- **设计 Token 唯一源**：[`lib/ui/nikki/nikki_palette.dart`](../../lib/ui/nikki/nikki_palette.dart)（通过 `NikkiPalette.of(context)` 获取，所有新增组件优先复用这里的色板与渐变，不要散落硬编码颜色）。
+- **默认主题色迁移**：[`lib/common/constant.dart`](../../lib/common/constant.dart) 中 `defaultPrimaryColor = 0xFFE16A98`（樱花玫瑰粉），并由 [`lib/common/migration.dart`](../../lib/common/migration.dart) 的 `upgradeVersion = 6` 自动把从上游蓝升级上来的用户迁移到玫瑰粉主色，同时保留用户自行选过的其他非蓝主色。
+
+---
+
+## 2. 角色唯一红线（后续出图/修图必读）
+
+- **唯一允许角色**：花仙暖暖（Chibi 比例、樱花粉大波浪长发、白百合 + 浅绿薄荷叶 + 淡紫丁香花环头饰、开心果绿与奶油色蓬蓬花仙裙、柔和暖梅棕色描边、珍珠/四芒星点缀）。
+- **严格禁止**：严禁出现大喵（Momo）、其他 NPC 或双人画面。
+- **四态形象区分（避免重复感）**：
+  1. `assets/images/nikki/hero/nikki_hero_running.png`：仪表盘「运行中」—— 微笑抬手、花瓣星光环绕。
+  2. `assets/images/nikki/hero/nikki_hero_idle.png`：仪表盘「未运行」—— 恬静闭眼捧花待机。
+  3. `assets/images/nikki/hero/nikki_hero_error.png`：仪表盘「挂起/异常」—— 轻托下巴/困惑提示态。
+  4. `assets/images/nikki/hero/nikki_scene_profiles.png`：配置页底部伴随插画 —— 「星光配置手账」（坐姿捧读珠光星纹手账，与桌面图标和仪表盘三态彻底区分）。
+- **桌面图标**：`assets/images/icon.png`（512×512 淡紫粉底 + 金色圆环 + 挥手花仙暖暖）与各非 TV DPI 下的 `ic_launcher.png` / `ic_launcher_round.png`。
+
+---
+
+## 3. 核心 UI 组件库（`lib/ui/nikki/`）
+
+全部由 [`lib/ui/nikki/nikki.dart`](../../lib/ui/nikki/nikki.dart) 统一导出，并通过 `lib/ui/ui.dart` → `lib/widgets/widgets.dart` 在业务视图直接可用：
+
+| 文件 | 职责说明 |
+| --- | --- |
+| `lib/ui/nikki/nikki_palette.dart` | Light / Dark / PureBlack 三套色板、玻璃渐变、金边渐变、阴影与顶栏 `scrimBase` |
+| `lib/ui/nikki/nikki_ornate_frame.dart` | 核心卡通琉璃容器体系：`NikkiGlassSurface`、`NikkiOrnateFramePainter`、`NikkiJewelButton`、`NikkiJewelButtonGroup`、`NikkiWavyRibbon`、`NikkiFloralSeal`、`NikkiAppBarGlyph` |
+| `lib/ui/nikki/nikki_hero_medallion.dart` | 仪表盘顶部花仙暖暖三态徽章（手绘巴洛克金藤花环、流动星芒、底部启停珠宝扣） |
+| `lib/ui/nikki/nikki_backdrop_canvas.dart` | 全屏 9:20 / 横屏无缝背景画布（根据横竖屏与明暗模式切换 4 张高清背景图，带 `cacheWidth` 限制） |
+| `lib/ui/nikki/nikki_navigation_dock.dart` | 悬浮底部导航 Dock（**全 App 唯一允许使用 `BackdropFilter` 模糊的组件**）与底栏模式 |
+| `lib/ui/nikki/nikki_group_badge.dart` | 代理策略组自动语义匹配徽章（按组名匹配 SVG 与花瓣粉/薄荷/紫丁香/香槟底色） |
+| `lib/ui/nikki/nikki_widgets.dart` | `NikkiMicroIcon`（微缩 SVG）、`NikkiStickerBadge`（贴纸徽章）、`NikkiProfilesVignette`（配置页底部暖暖手账插画与铭牌） |
+| `lib/ui/nikki/nikki_assets.dart` | 所有 `assets/images/nikki/` 路径常量集中声明 |
+| `lib/ui/nikki/nikki_memory_guard.dart` | 启动图片缓存上限配置（24 MB / 60 张）与后台一键清理非核心图片/图标缓存 |
+
+---
+
+## 4. 已改造的业务页面清单
+
+- **全局脚手架与顶栏**：
+  - [`lib/ui/scaffold/scaffold.dart`](../../lib/ui/scaffold/scaffold.dart)：向 `ScaffoldBar` 传入 `palette.scrimBase`（`0x00FFF6FA` / `0x001B122E`），同时 `PrismScaffold` 背景保持 `Colors.transparent`（根治顶栏滚动渐变发黑问题）。
+  - [`lib/ui/scaffold/scaffold_actions.dart`](../../lib/ui/scaffold/scaffold_actions.dart)：顶栏图标按钮改用 `NikkiJewelButton`（注意 `data.isSelected ?? false` 判空）。
+- **主壳与导航**：
+  - [`lib/pages/home.dart`](../../lib/pages/home.dart)：挂载 `NikkiBackdropCanvas` 与 `NikkiNavigationDock`，并内置后台休眠与释放授权逻辑。
+- **仪表盘（`lib/views/dashboard/`）**：
+  - `dashboard.dart`、`edit.dart`、`style.dart` 及 `widgets/` 下全部卡片（`card.dart`、`service_status.dart`、`traffic.dart`、`outbound_mode.dart`、`profiles.dart`、`proxy_groups.dart`、`memory_info.dart`、`connection_stats.dart`、`current_outbound.dart`、`intranet_ip.dart`、`network_takeover.dart`）统一接入 `NikkiGlassSurface` 琉璃金边卡片体系。
+- **代理页（`lib/views/proxies/`）**：
+  - `proxies.dart`、`list.dart`、`card.dart`、`group_tabs.dart`：策略组卡片、节点网格卡片统一琉璃金边风格；展开策略组后的「快速定位当前节点」与「测速」按钮改用 `NikkiJewelButtonGroup`。
+- **配置页（`lib/views/profiles/profiles.dart`）**：
+  - 顶部添加按钮改用 `NikkiJewelButton`，配置项少于等于 4 个时底部展示 `NikkiProfilesVignette`（星光配置手账插画）。
+- **工具页与关于页**：
+  - [`lib/views/tools.dart`](../../lib/views/tools.dart)：保持透明背景透出花庭画布。
+  - [`lib/views/about.dart`](../../lib/views/about.dart)：`_AboutHero` Logo 改为 `104×104` 圆形香槟金外框 + 柔光晕 + `ClipOval` 全铺显示 `assets/images/icon.png`（保留连点 5 次开开发者模式彩蛋）；移除了上游 Telegram 群与原图标贡献者条目。
+
+---
+
+## 5. 素材目录与制作约束
+
+- `assets/images/nikki/backdrops/`：4 张（竖屏 9:20 明/暗 + 横屏明/暗），作为全屏背景图；必须无边框、无杂字、留出卡片可读区域。
+- `assets/images/nikki/hero/`：4 张 640×640 透明背景 PNG（3 态仪表盘 + 1 张配置页手账）；新生成人物素材如带纯色底，抠图后需做边缘去溢色/抗白边处理再缩放至 640×640。
+- `assets/images/nikki/badges/`：11 张小贴纸 PNG。
+- `assets/images/nikki/icons/`：35 枚矢量 SVG（导航 4 + 策略组 19 + 仪表盘小组件 11 + 编辑按钮 1）。
+- `assets/images/nikki/design/`：早期草图参考目录，仅留档，**未被 `pubspec.yaml` 打包进 APK**。
+- **性能铁律**：在 `Image.asset(...)` 中展示大尺寸 PNG 时，必须显式传入合理的 `cacheWidth`（如头像 `320`、Hero `400`、配置页插画 `480`、背景按视口缩放），防止解码全尺寸位图推高内存。

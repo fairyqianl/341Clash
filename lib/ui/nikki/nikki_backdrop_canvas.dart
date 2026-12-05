@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/common.dart';
 import 'package:flutter/widgets.dart';
 
 import 'nikki_assets.dart';
@@ -28,6 +29,9 @@ class NikkiBackdropCanvas extends StatelessWidget {
               (false, true) => NikkiAssets.backdropLandscapeLight,
               (true, true) => NikkiAssets.backdropLandscapeDark,
             };
+            final cacheWidth = isLandscape
+                ? (system.isDesktop ? 1672 : 960)
+                : 720;
             return Stack(
               fit: StackFit.expand,
               children: [
@@ -56,9 +60,11 @@ class NikkiBackdropCanvas extends StatelessWidget {
                     asset,
                     fit: BoxFit.cover,
                     alignment: Alignment.center,
-                    cacheWidth: isLandscape ? 960 : 720,
+                    cacheWidth: cacheWidth,
                     gaplessPlayback: true,
-                    filterQuality: FilterQuality.medium,
+                    filterQuality: system.isDesktop
+                        ? FilterQuality.high
+                        : FilterQuality.medium,
                   ),
                 ),
                 DecoratedBox(

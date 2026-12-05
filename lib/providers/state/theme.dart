@@ -100,13 +100,16 @@ WindowBlurRequest windowBlurRequest(Ref ref) {
   final enabled = ref.watch(
     themeSettingProvider.select((state) => state.sidebarBlur),
   );
-  final brightness = ref.watch(currentBrightnessProvider);
-  final colorScheme = ref.watch(genColorSchemeProvider(brightness));
-  return (
-    enabled: enabled,
-    brightness: brightness,
-    tint: colorScheme.surfaceContainer,
+  final pureBlack = ref.watch(
+    themeSettingProvider.select((state) => state.pureBlack),
   );
+  final brightness = ref.watch(currentBrightnessProvider);
+  final tint = switch ((brightness, pureBlack)) {
+    (Brightness.light, _) => const Color(0xFFFFF5FA),
+    (Brightness.dark, true) => const Color(0xFF120D1C),
+    (Brightness.dark, false) => const Color(0xFF211738),
+  };
+  return (enabled: enabled, brightness: brightness, tint: tint);
 }
 
 @riverpod

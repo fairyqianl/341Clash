@@ -24,7 +24,14 @@ class HomePage extends ConsumerWidget {
     // The window is revealed on this frame; under the Windows sidebar
     // material an unpainted body shows black until the next frame lands.
     if (!hasViewSize) {
-      return ColoredBox(color: SurfaceLevel.page.colorOf(context.colorScheme));
+      final palette = NikkiPalette.of(context);
+      return ColoredBox(
+        color: palette.isDark
+            ? (palette.isPureBlack
+                  ? const Color(0xFF0A0712)
+                  : const Color(0xFF171126))
+            : const Color(0xFFFFF6FA),
+      );
     }
     return HomeBackScopeContainer(
       child: AppSidebarContainer(
@@ -79,6 +86,9 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
   }
 
   void _syncHibernate(bool visible) {
+    if (!system.isAndroid) {
+      return;
+    }
     if (visible) {
       _hibernateTimer?.cancel();
       _hibernateTimer = null;
@@ -154,10 +164,13 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
     final floating = ref.watch(
       appSettingProvider.select((state) => state.floatingNavigationBar),
     );
+    final backdropOpacity = ref.watch(windowBlurProvider);
+    final showShellBackdrop = isMobile || backdropOpacity != null;
     return Stack(
       fit: StackFit.expand,
       children: [
-        const Positioned.fill(child: NikkiBackdropCanvas()),
+        if (showShellBackdrop)
+          const Positioned.fill(child: NikkiBackdropCanvas()),
         Positioned.fill(
           child: Surface.transparent(
             child: Column(

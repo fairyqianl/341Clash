@@ -1,52 +1,75 @@
-name: Build NikkiClash Android ARM64
+name: Build NikkiClash (Android + Windows)
 
 on:
   push:
     branches:
       - main
       - codex/nikki-clash
+    paths-ignore:
+      - '**.md'
+      - '.agents/**'
   workflow_dispatch:
     inputs:
       source_tag:
-        description: 'Release tag override (leave empty to auto-increment v<pubspec>.<N>, e.g. v0.9.5.1)'
+        description: 'Release tag override (leave empty to auto-increment v<pubspec>.<N>, e.g. v0.9.5.3)'
         required: false
         default: ''
       publish_release:
-        description: 'Publish GitHub Pre-release with APK + SHA256SUMS'
+        description: 'Publish GitHub Pre-release with all built assets + unified SHA256SUMS'
         type: boolean
         required: false
         default: true
+      platforms:
+        description: 'Platforms to build'
+        type: choice
+        required: false
+        default: 'all'
+        options:
+          - all
+          - android
+          - windows
 
 permissions:
   contents: write
 
 concurrency:
-  group: android-arm64-${{ github.ref }}
+  group: nikkiclash-release-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   FLUTTER_VERSION: '3.50.1'
   GO_VERSION: '1.27.1'
   NDK_VERSION: r28c
+  CA_BUNDLE: cacert-2026-09-25.pem
+  CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
 
 jobs:
-  android-arm64:
+  meta:
+    name: Resolve Version
     runs-on: ubuntu-latest
+    outputs:
+      base_version: ${{ steps.resolve.outputs.base_version }}
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
+      version_no_v: ${{ steps.resolve.outputs.version_no_v }}
+      should_publish: ${{ steps.resolve.outputs.should_publish }}
+      build_android: ${{ steps.resolve.outputs.build_android }}
+      build_windows: ${{ steps.resolve.outputs.build_windows }}
     steps:
-      - name: Checkout with submodules
+      - name: Checkout repository metadata
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-          submodules: recursive
+          fetch-depth: 1
+          submodules: false
 
-      - name: Resolve release tag
-        id: meta
+      - name: Resolve release tag and platform selection
+        id: resolve
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
           INPUT_TAG: ${{ inputs.source_tag }}
           INPUT_PUBLISH: ${{ inputs.publish_release }}
+          INPUT_PLATFORMS: ${{ inputs.platforms }}
         run: |
           set -euo pipefail
           BASE_VERSION=$(tr -d '\r' < pubspec.yaml | sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n1)
@@ -79,11 +102,51 @@ jobs:
             fi
           fi
 
-          echo "base_version=$BASE_VERSION" >> "$GITHUB_OUTPUT"
-          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
-          echo "version_no_v=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
-          echo "should_publish=$SHOULD_PUBLISH" >> "$GITHUB_OUTPUT"
-          echo "Resolved BASE_VERSION=$BASE_VERSION RELEASE_TAG=$RELEASE_TAG SHOULD_PUBLISH=$SHOULD_PUBLISH"
+          PLATFORMS="${INPUT_PLATFORMS:-all}"
+          if [ "$EVENT_NAME" != "workflow_dispatch" ]; then
+            PLATFORMS="all"
+          fi
+          BUILD_ANDROID="false"
+          BUILD_WINDOWS="false"
+          case "$PLATFORMS" in
+            all)
+              BUILD_ANDROID="true"
+              BUILD_WINDOWS="true"
+              ;;
+            android)
+              BUILD_ANDROID="true"
+              ;;
+            windows)
+              BUILD_WINDOWS="true"
+              ;;
+            *)
+              echo "Unsupported platforms choice: $PLATFORMS"
+              exit 1
+              ;;
+          esac
+
+          {
+            echo "base_version=$BASE_VERSION"
+            echo "release_tag=$RELEASE_TAG"
+            echo "version_no_v=${RELEASE_TAG#v}"
+            echo "should_publish=$SHOULD_PUBLISH"
+            echo "build_android=$BUILD_ANDROID"
+            echo "build_windows=$BUILD_WINDOWS"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Resolved BASE_VERSION=$BASE_VERSION RELEASE_TAG=$RELEASE_TAG SHOULD_PUBLISH=$SHOULD_PUBLISH ANDROID=$BUILD_ANDROID WINDOWS=$BUILD_WINDOWS"
+
+  android-arm64:
+    name: Build Android ARM64
+    needs: meta
+    if: needs.meta.outputs.build_android == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout with submodules
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -118,10 +181,8 @@ jobs:
 
       - name: Fetch pinned CA bundle
         shell: bash
-        env:
-          CA_BUNDLE: cacert-2026-09-25.pem
-          CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
         run: |
+          set -euo pipefail
           curl -fsSL --retry 3 -o core/Clash.Meta/component/ca/ca-certificates.crt "https://curl.se/ca/$CA_BUNDLE"
           echo "$CA_BUNDLE_SHA256  core/Clash.Meta/component/ca/ca-certificates.crt" | sha256sum -c -
 
@@ -133,6 +194,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           test -n "$KEYSTORE_B64" || { echo 'KEYSTORE_B64 secret is missing'; exit 1; }
           mkdir -p android/app
           printf '%s' "$KEYSTORE_B64" | base64 --decode > android/app/keystore.jks
@@ -150,61 +212,223 @@ jobs:
       - name: Build signed Android ARM64 APK
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-        run: dart tool/package.dart android --targets apk --arch arm64 --env stable --tag "${{ steps.meta.outputs.release_tag }}" -v
+        run: dart tool/package.dart android --targets apk --arch arm64 --env stable --tag "${{ needs.meta.outputs.release_tag }}" -v
 
-      - name: Upload APK artifact
+      - name: Upload Android artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NikkiClash-android-arm64
+          name: artifact-android-arm64
           path: |
             dist/NikkiClash-*-android-arm64.apk
             dist/NikkiClash-*-SHA256SUMS
+            dist/manifest.json
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish GitHub Pre-release
-        if: steps.meta.outputs.should_publish == 'true'
+  windows-amd64:
+    name: Build Windows AMD64
+    needs: meta
+    if: needs.meta.outputs.build_windows == 'true'
+    runs-on: windows-latest
+    steps:
+      - name: Enable git long paths
+        shell: pwsh
+        run: git config --global core.longpaths true
+
+      - name: Checkout with submodules
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Ensure Inno Setup 6 is installed
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe') -and -not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-amd64
+          workspaces: |
+            services/helper
+            plugins/rust_api/rust
+          cache-directories: .dart_tool/hooks_runner
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+          cache-dependency-path: core/go.sum
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Fetch pinned CA bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o core/Clash.Meta/component/ca/ca-certificates.crt "https://curl.se/ca/$CA_BUNDLE"
+          echo "$CA_BUNDLE_SHA256  core/Clash.Meta/component/ca/ca-certificates.crt" | sha256sum -c -
+
+      - name: Test Windows Helper service
+        shell: pwsh
+        run: cargo test --manifest-path services/helper/Cargo.toml --features windows-service
+
+      - name: Install Flutter dependencies
+        shell: pwsh
+        run: flutter pub get
+
+      - name: Build Windows AMD64 installer and portable archive
+        shell: pwsh
+        run: dart tool/package.dart windows --targets exe,zip --arch amd64 --env stable --tag "${{ needs.meta.outputs.release_tag }}" -v
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifact-windows-amd64
+          path: |
+            dist/NikkiClash-*-windows-amd64-setup.exe
+            dist/NikkiClash-*-windows-amd64-portable.zip
+            dist/NikkiClash-*-SHA256SUMS
+            dist/manifest.json
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish Pre-release
+    needs: [meta, android-arm64, windows-amd64]
+    if: >-
+      always() &&
+      needs.meta.result == 'success' &&
+      needs.meta.outputs.should_publish == 'true' &&
+      (needs.android-arm64.result == 'success' || needs.android-arm64.result == 'skipped') &&
+      (needs.windows-amd64.result == 'success' || needs.windows-amd64.result == 'skipped') &&
+      (needs.android-arm64.result == 'success' || needs.windows-amd64.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: false
+
+      - name: Download built platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ./artifacts
+          pattern: artifact-*
+
+      - name: Verify, merge SHA256SUMS, and publish GitHub Pre-release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          BASE_VERSION: ${{ steps.meta.outputs.base_version }}
-          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
-          VERSION_NO_V: ${{ steps.meta.outputs.version_no_v }}
+          BASE_VERSION: ${{ needs.meta.outputs.base_version }}
+          RELEASE_TAG: ${{ needs.meta.outputs.release_tag }}
+          VERSION_NO_V: ${{ needs.meta.outputs.version_no_v }}
         run: |
           set -euo pipefail
-          APK_PATH="dist/NikkiClash-${VERSION_NO_V}-android-arm64.apk"
-          SUMS_PATH="dist/NikkiClash-${VERSION_NO_V}-SHA256SUMS"
-          test -f "$APK_PATH" || { echo "Missing APK: $APK_PATH"; ls -la dist; exit 1; }
-          test -f "$SUMS_PATH" || { echo "Missing SHA256SUMS: $SUMS_PATH"; ls -la dist; exit 1; }
+          mkdir -p release_dist
+          : > new_sums.txt
+          : > existing_sums.txt
 
-          APK_SHA256=$(awk '{print $1}' "$SUMS_PATH" | head -n1)
+          FOUND_MANIFEST=0
+          for manifest in artifacts/artifact-*/manifest.json; do
+            [ -f "$manifest" ] || continue
+            FOUND_MANIFEST=1
+            dir=$(dirname "$manifest")
+            while IFS=$'\t' read -r expected_sha file_name; do
+              src="$dir/$file_name"
+              test -f "$src" || { echo "Missing artifact listed in $manifest: $src"; exit 1; }
+              actual_sha=$(sha256sum "$src" | awk '{print tolower($1)}')
+              if [ "$actual_sha" != "$(printf '%s' "$expected_sha" | tr '[:upper:]' '[:lower:]')" ]; then
+                echo "SHA-256 mismatch for $src: expected $expected_sha, got $actual_sha"
+                exit 1
+              fi
+              cp "$src" "release_dist/$file_name"
+              printf '%s  %s\n' "$actual_sha" "$file_name" >> new_sums.txt
+            done < <(jq -r '.artifacts[] | [.sha256, .name] | @tsv' "$manifest")
+          done
+
+          test "$FOUND_MANIFEST" -eq 1 || { echo 'No platform manifests downloaded'; ls -la artifacts; exit 1; }
+
+          SUMS_NAME="NikkiClash-${VERSION_NO_V}-SHA256SUMS"
+          SUMS_PATH="release_dist/${SUMS_NAME}"
+
+          RELEASE_EXISTS=0
+          if gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1; then
+            RELEASE_EXISTS=1
+            gh release download "$RELEASE_TAG" \
+              --repo "$REPO" \
+              --pattern "$SUMS_NAME" \
+              --output existing_sums.txt >/dev/null 2>&1 || true
+          fi
+
+          awk '
+            {
+              sub(/\r$/, "")
+              if (NF >= 2) {
+                sha = tolower($1)
+                name = $2
+                sub(/^\*/, "", name)
+                if (sha ~ /^[0-9a-f]{64}$/) {
+                  sums[name] = sha
+                }
+              }
+            }
+            END {
+              for (name in sums) {
+                printf "%s  %s\n", sums[name], name
+              }
+            }
+          ' existing_sums.txt new_sums.txt | LC_ALL=C sort -k2,2 > "$SUMS_PATH"
+
+          test -s "$SUMS_PATH" || { echo "Merged checksum file is empty: $SUMS_PATH"; exit 1; }
+          echo "Unified $SUMS_NAME:"
+          cat "$SUMS_PATH"
+
           SHORT_SHA=$(git rev-parse --short HEAD)
           COMMIT_MSG=$(git log -1 --pretty=%s)
 
-          printf '### NikkiClash %s（Android ARM64 自动发布）\n\n- 对齐主线版本：`v%s`（NikkiClash 修订版 `%s`）\n- 构建分支 / 提交：`%s` @ `%s`\n- 本次提交说明：%s\n- 安装包：`NikkiClash-%s-android-arm64.apk`\n- APK SHA-256：`%s`\n\n> 本版本为 **Pre-release（预发布版）**，与原版 `341Clash` 正式版通道隔离。NikkiClash「关于 → 更新通道」使用 **预览版** 即可自动检测并完成应用内校验更新。\n' \
-            "$RELEASE_TAG" \
-            "$BASE_VERSION" \
-            "$RELEASE_TAG" \
-            "$GITHUB_REF_NAME" \
-            "$SHORT_SHA" \
-            "$COMMIT_MSG" \
-            "$VERSION_NO_V" \
-            "$APK_SHA256" \
-            > dist/release-notes.md
+          {
+            printf '### NikkiClash %s（Android + Windows 自动预发布）\n\n' "$RELEASE_TAG"
+            printf -- '- 对齐主线版本：`v%s`（NikkiClash 修订版 `%s`）\n' "$BASE_VERSION" "$RELEASE_TAG"
+            printf -- '- 构建分支 / 提交：`%s` @ `%s`\n' "$GITHUB_REF_NAME" "$SHORT_SHA"
+            printf -- '- 本次提交说明：%s\n' "$COMMIT_MSG"
+            printf -- '- 校验清单：`%s`（Android 与 Windows 共用同一份 SHA-256 校验文件）\n\n' "$SUMS_NAME"
+            printf '| 产物文件 | SHA-256 |\n'
+            printf '| --- | --- |\n'
+            while read -r sha name; do
+              printf '| `%s` | `%s` |\n' "$name" "$sha"
+            done < "$SUMS_PATH"
+            printf '\n> 本版本为 **Pre-release（预发布版）**，与原版 `341Clash` 正式版通道隔离。Android 版与 Windows 安装版（`setup.exe`）在「关于 → 更新通道」使用 **预览版** 即可自动检测并通过 `%s` 校验后一键更新；Windows 便携版（`portable.zip`）解压即用。\n' "$SUMS_NAME"
+          } > release-notes.md
 
-          if gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "$APK_PATH" "$SUMS_PATH" --repo "$REPO" --clobber
+          FILES=()
+          for f in release_dist/*; do
+            [ -f "$f" ] && FILES+=("$f")
+          done
+
+          if [ "$RELEASE_EXISTS" -eq 1 ]; then
+            gh release upload "$RELEASE_TAG" "${FILES[@]}" --repo "$REPO" --clobber
             gh release edit "$RELEASE_TAG" \
               --repo "$REPO" \
               --prerelease \
-              --title "NikkiClash ${RELEASE_TAG} (Android ARM64)" \
-              --notes-file dist/release-notes.md
+              --title "NikkiClash ${RELEASE_TAG} (Android & Windows)" \
+              --notes-file release-notes.md
           else
-            gh release create "$RELEASE_TAG" "$APK_PATH" "$SUMS_PATH" \
+            gh release create "$RELEASE_TAG" "${FILES[@]}" \
               --repo "$REPO" \
               --target "$GITHUB_SHA" \
               --prerelease \
-              --title "NikkiClash ${RELEASE_TAG} (Android ARM64)" \
-              --notes-file dist/release-notes.md
+              --title "NikkiClash ${RELEASE_TAG} (Android & Windows)" \
+              --notes-file release-notes.md
           fi
