@@ -15,12 +15,12 @@ on:
         required: false
         default: ''
       publish_release:
-        description: 'Publish GitHub Pre-release with all built assets + unified SHA256SUMS'
+        description: 'Publish both platforms, or repair an existing tag at the same commit'
         type: boolean
         required: false
         default: true
       platforms:
-        description: 'Platforms to build'
+        description: 'Single-platform builds are artifacts only unless repairing the same commit'
         type: choice
         required: false
         default: 'all'
@@ -30,7 +30,7 @@ on:
           - windows
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: nikkiclash-release-${{ github.ref }}
@@ -51,6 +51,7 @@ jobs:
       base_version: ${{ steps.resolve.outputs.base_version }}
       release_tag: ${{ steps.resolve.outputs.release_tag }}
       version_no_v: ${{ steps.resolve.outputs.version_no_v }}
+      repair: ${{ steps.resolve.outputs.repair }}
       should_publish: ${{ steps.resolve.outputs.should_publish }}
       build_android: ${{ steps.resolve.outputs.build_android }}
       build_windows: ${{ steps.resolve.outputs.build_windows }}
@@ -77,16 +78,16 @@ jobs:
 
           git fetch --tags --force origin
 
+          ESCAPED_BASE=$(printf '%s' "$BASE_VERSION" | sed 's/\./\\./g')
           if [ -n "$INPUT_TAG" ]; then
-            RELEASE_TAG="$INPUT_TAG"
-            case "$RELEASE_TAG" in
-              v*) ;;
-              *) RELEASE_TAG="v${RELEASE_TAG}" ;;
-            esac
+            RELEASE_TAG="v${INPUT_TAG#v}"
+            if ! [[ "$RELEASE_TAG" =~ ^v${ESCAPED_BASE}\.[1-9][0-9]*$ ]]; then
+              echo "::error::Expected v${BASE_VERSION}.N with a positive revision"
+              exit 1
+            fi
           elif [ "$REF_NAME" = "codex/nikki-clash" ]; then
-            ESCAPED_BASE=$(printf '%s' "$BASE_VERSION" | sed 's/\./\\./g')
             LAST_REV=$( (git tag -l "v${BASE_VERSION}.*" \
-              | sed -nE "s/^v${ESCAPED_BASE}\.([0-9]+)$/\1/p" \
+              | sed -nE "s/^v${ESCAPED_BASE}\.([1-9][0-9]*)$/\1/p" \
               | sort -n \
               | tail -n1) || true )
             NEXT_REV=$(( ${LAST_REV:-0} + 1 ))
@@ -125,7 +126,22 @@ jobs:
               ;;
           esac
 
+          REPAIR=false
+          if [ "$SHOULD_PUBLISH" = true ]; then
+            if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+              if [ "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" != "$GITHUB_SHA" ]; then
+                echo "::error::Existing tag belongs to a different commit"
+                exit 1
+              fi
+              REPAIR=true
+            elif [ "$PLATFORMS" != all ]; then
+              echo "::notice::A new release needs both platforms. Saving build artifacts only."
+              SHOULD_PUBLISH=false
+            fi
+          fi
+
           {
+            echo "repair=$REPAIR"
             echo "base_version=$BASE_VERSION"
             echo "release_tag=$RELEASE_TAG"
             echo "version_no_v=${RELEASE_TAG#v}"
@@ -185,6 +201,21 @@ jobs:
           set -euo pipefail
           curl -fsSL --retry 3 -o core/Clash.Meta/component/ca/ca-certificates.crt "https://curl.se/ca/$CA_BUNDLE"
           echo "$CA_BUNDLE_SHA256  core/Clash.Meta/component/ca/ca-certificates.crt" | sha256sum -c -
+
+      - name: Check background release, VPN, proxy and update contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp pubspec.yaml "$RUNNER_TEMP/nikki-pubspec.yaml"
+          trap 'cp "$RUNNER_TEMP/nikki-pubspec.yaml" pubspec.yaml' EXIT
+          yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = false' pubspec.yaml
+          flutter pub get
+          flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings \
+            lib/common/background_ui_release.dart lib/pages/home.dart lib/providers/actions/common.dart
+          flutter test --no-pub --reporter expanded \
+            test/common/background_ui_release_test.dart test/models/core_test.dart \
+            test/common/app_update_test.dart test/common/release_asset_test.dart \
+            test/common/proxy_test.dart test/core/transport_test.dart
 
       - name: Configure private Android signing
         shell: bash
@@ -278,6 +309,10 @@ jobs:
           curl -fsSL --retry 3 -o core/Clash.Meta/component/ca/ca-certificates.crt "https://curl.se/ca/$CA_BUNDLE"
           echo "$CA_BUNDLE_SHA256  core/Clash.Meta/component/ca/ca-certificates.crt" | sha256sum -c -
 
+      - name: Test Windows protocol and proxy ownership
+        shell: pwsh
+        run: cargo test --locked --manifest-path plugins/rust_api/rust/Cargo.toml --lib launch::windows::tests proxy::windows::tests
+
       - name: Test Windows Helper service
         shell: pwsh
         run: cargo test --manifest-path services/helper/Cargo.toml --features windows-service
@@ -303,6 +338,8 @@ jobs:
           retention-days: 14
 
   publish:
+    permissions:
+      contents: write
     name: Publish Pre-release
     needs: [meta, android-arm64, windows-amd64]
     if: >-
@@ -330,69 +367,25 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          REPAIR: ${{ needs.meta.outputs.repair }}
+          BUILD_ANDROID: ${{ needs.meta.outputs.build_android }}
+          BUILD_WINDOWS: ${{ needs.meta.outputs.build_windows }}
           REPO: ${{ github.repository }}
           BASE_VERSION: ${{ needs.meta.outputs.base_version }}
           RELEASE_TAG: ${{ needs.meta.outputs.release_tag }}
           VERSION_NO_V: ${{ needs.meta.outputs.version_no_v }}
         run: |
           set -euo pipefail
-          mkdir -p release_dist
-          : > new_sums.txt
-          : > existing_sums.txt
-
-          FOUND_MANIFEST=0
-          for manifest in artifacts/artifact-*/manifest.json; do
-            [ -f "$manifest" ] || continue
-            FOUND_MANIFEST=1
-            dir=$(dirname "$manifest")
-            while IFS=$'\t' read -r expected_sha file_name; do
-              src="$dir/$file_name"
-              test -f "$src" || { echo "Missing artifact listed in $manifest: $src"; exit 1; }
-              actual_sha=$(sha256sum "$src" | awk '{print tolower($1)}')
-              if [ "$actual_sha" != "$(printf '%s' "$expected_sha" | tr '[:upper:]' '[:lower:]')" ]; then
-                echo "SHA-256 mismatch for $src: expected $expected_sha, got $actual_sha"
-                exit 1
-              fi
-              cp "$src" "release_dist/$file_name"
-              printf '%s  %s\n' "$actual_sha" "$file_name" >> new_sums.txt
-            done < <(jq -r '.artifacts[] | [.sha256, .name] | @tsv' "$manifest")
-          done
-
-          test "$FOUND_MANIFEST" -eq 1 || { echo 'No platform manifests downloaded'; ls -la artifacts; exit 1; }
-
+          if [ "$REPAIR" = true ]; then
+            git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG"
+            test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
+            gh api "repos/$REPO/releases/tags/$RELEASE_TAG" > previous.json
+          else
+            test "$BUILD_ANDROID" = true && test "$BUILD_WINDOWS" = true || exit 1
+          fi
+          node .github/scripts/prepare-release.mjs
           SUMS_NAME="NikkiClash-${VERSION_NO_V}-SHA256SUMS"
           SUMS_PATH="release_dist/${SUMS_NAME}"
-
-          RELEASE_EXISTS=0
-          if gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1; then
-            RELEASE_EXISTS=1
-            gh release download "$RELEASE_TAG" \
-              --repo "$REPO" \
-              --pattern "$SUMS_NAME" \
-              --output existing_sums.txt >/dev/null 2>&1 || true
-          fi
-
-          awk '
-            {
-              sub(/\r$/, "")
-              if (NF >= 2) {
-                sha = tolower($1)
-                name = $2
-                sub(/^\*/, "", name)
-                if (sha ~ /^[0-9a-f]{64}$/) {
-                  sums[name] = sha
-                }
-              }
-            }
-            END {
-              for (name in sums) {
-                printf "%s  %s\n", sums[name], name
-              }
-            }
-          ' existing_sums.txt new_sums.txt | LC_ALL=C sort -k2,2 > "$SUMS_PATH"
-
-          test -s "$SUMS_PATH" || { echo "Merged checksum file is empty: $SUMS_PATH"; exit 1; }
-          echo "Unified $SUMS_NAME:"
           cat "$SUMS_PATH"
 
           SHORT_SHA=$(git rev-parse --short HEAD)
@@ -414,18 +407,19 @@ jobs:
 
           FILES=()
           for f in release_dist/*; do
-            [ -f "$f" ] && FILES+=("$f")
+            if [ "$f" != "$SUMS_PATH" ]; then FILES+=("$f"); fi
           done
 
-          if [ "$RELEASE_EXISTS" -eq 1 ]; then
+          if [ "$REPAIR" = true ]; then
             gh release upload "$RELEASE_TAG" "${FILES[@]}" --repo "$REPO" --clobber
+            gh release upload "$RELEASE_TAG" "$SUMS_PATH" --repo "$REPO" --clobber
             gh release edit "$RELEASE_TAG" \
               --repo "$REPO" \
               --prerelease \
               --title "NikkiClash ${RELEASE_TAG} (Android & Windows)" \
               --notes-file release-notes.md
           else
-            gh release create "$RELEASE_TAG" "${FILES[@]}" \
+            gh release create "$RELEASE_TAG" "${FILES[@]}" "$SUMS_PATH" \
               --repo "$REPO" \
               --target "$GITHUB_SHA" \
               --prerelease \
