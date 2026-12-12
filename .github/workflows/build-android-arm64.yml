@@ -309,6 +309,12 @@ jobs:
           curl -fsSL --retry 3 -o core/Clash.Meta/component/ca/ca-certificates.crt "https://curl.se/ca/$CA_BUNDLE"
           echo "$CA_BUNDLE_SHA256  core/Clash.Meta/component/ca/ca-certificates.crt" | sha256sum -c -
 
+      - name: Check Windows TUN and DNS against Android
+        working-directory: core
+        env:
+          CGO_ENABLED: '0'
+        run: go test -trimpath -tags=with_gvisor -count=1 nikki_tun.go nikki_tun_test.go
+
       - name: Test Windows protocol and proxy ownership
         shell: pwsh
         run: cargo test --locked --manifest-path plugins/rust_api/rust/Cargo.toml --lib launch::windows::tests proxy::windows::tests

@@ -160,6 +160,9 @@ func applyConfig(params *SetupParams) error {
 		cfg = fallback
 	}
 
+	if runtime.GOOS == "windows" {
+		applyWindowsTunAddresses(&cfg.General.Tun)
+	}
 	currentConfig = cfg
 	hub.ApplyConfig(cfg)
 	currentRuleTable.observe()
