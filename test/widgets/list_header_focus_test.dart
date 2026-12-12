@@ -180,11 +180,11 @@ void main() {
     expect(focusedHeaderActionIndex(), 0);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(focusedHeaderActionIndex(), 2);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(focusedHeaderActionIndex(), 0);
 
     await tester.pump(const Duration(seconds: 1));

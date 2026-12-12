@@ -227,7 +227,7 @@ void main() {
       'G2',
     });
     await tester.pumpAndSettle();
-    final radius = AppCorner.xl.ap(tester.element(find.text('G0')));
+    const radius = 20.0;
     final firstCard = find.byKey(const ValueKey('G0.G0-0')).first;
     BorderRadiusGeometry headerCorners() =>
         (surfaceOf(tester, 'G0').shape as RoundedSuperellipseBorder)
@@ -328,16 +328,24 @@ void main() {
   testWidgets('the pinned header floats over its rows and leaves with the '
       'bottom of its group card', (tester) async {
     await pumpList(tester);
-    expect(surfaceOf(tester, 'G0').shadows, isNull);
+    final palette = NikkiPalette.of(tester.element(headerOf('G0')));
+    expect(surfaceOf(tester, 'G0').shadows, palette.cardShadows);
+    NikkiGlassSurface glass() => tester.widget<NikkiGlassSurface>(
+      find.descendant(
+        of: headerOf('G0'),
+        matching: find.byType(NikkiGlassSurface),
+      ).first,
+    );
 
     final position = tester.state<ScrollableState>(scrollable()).position;
     position.jumpTo(200);
     await tester.pump();
     final floating = surfaceOf(tester, 'G0');
-    expect(floating.shadows, isNotEmpty);
+    expect(glass().shadows, isNotEmpty);
+    expect(glass().shadows, isNot(palette.cardShadows));
     expect(
       (floating.shape as RoundedSuperellipseBorder).borderRadius,
-      AppRadius.all(AppCorner.xl.ap(tester.element(headerOf('G0')))),
+      AppRadius.all(20),
     );
 
     final pinnedTop = tester.getRect(headerOf('G0')).top;
@@ -354,14 +362,16 @@ void main() {
       tester.getRect(headerOf('G1')).top -
           cardSpacingOf(tester.element(headerOf('G1')), ViewMode.mobile),
     );
-    expect(surfaceOf(tester, 'G0').shadows, isNull);
+    expect(glass().shadows, palette.cardShadows);
   });
 
-  testWidgets('the cover behind an unfolded header takes the page color of a '
+  testWidgets('the cover behind a pinned header takes the glass tint of a '
       'new theme', (tester) async {
     final brightness = ValueNotifier(Brightness.light);
     addTearDown(brightness.dispose);
     await pumpList(tester, brightness: brightness);
+    tester.state<ScrollableState>(scrollable()).position.jumpTo(200);
+    await tester.pump();
 
     brightness.value = Brightness.dark;
     await tester.pumpAndSettle();
@@ -375,11 +385,13 @@ void main() {
       find.descendant(of: header, matching: find.byType(ColoredBox)).first,
     );
     expect(context.colorScheme.brightness, Brightness.dark);
-    expect(cover.color, context.surfaceLevel.colorOf(context.colorScheme));
+    expect(
+      cover.color,
+      NikkiPalette.of(context).cardFillStrong.withValues(alpha: 0.92),
+    );
   });
 
-  testWidgets('a folded header paints nothing under itself: no cover for rows '
-      'it has not got, no card fill over the box of the same color', (
+  testWidgets('headers at rest have one glass layer and a transparent card', (
     tester,
   ) async {
     await pumpList(tester, unfoldSet: const {'G1'});
@@ -397,7 +409,7 @@ void main() {
         )
         .children;
     expect(layersOf('G0'), hasLength(1));
-    expect(layersOf('G1'), hasLength(2));
+    expect(layersOf('G1'), hasLength(1));
 
     for (final groupName in ['G0', 'G1']) {
       final card = tester.widget<CardSurface>(
@@ -409,7 +421,8 @@ void main() {
             .first,
       );
       expect(card.fill.a, 0);
-      expect(surfaceOf(tester, groupName).color!.a, 1);
+      final palette = NikkiPalette.of(tester.element(headerOf(groupName)));
+      expect(surfaceOf(tester, groupName).gradient, palette.cardGlassGradient);
     }
 
     await tester.tap(find.text('G1'));

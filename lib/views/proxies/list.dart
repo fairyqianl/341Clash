@@ -660,8 +660,12 @@ class ListHeader extends ConsumerWidget {
         child: card,
       ),
     );
+    final shadows = lift == 0
+        ? palette.cardShadows
+        : _floatingShadows(colorScheme, lift);
+    final Widget background;
     if (!unfolded || floating >= 0.95) {
-      return NikkiGlassSurface(
+      background = NikkiGlassSurface(
         radius: radius,
         blurSigma: 0.0,
         ornateCorners: false,
@@ -674,24 +678,24 @@ class ListHeader extends ConsumerWidget {
                     : const [Color(0xEBFFFDFE), Color(0xE2FBEFF6)],
               )
             : palette.cardGlassGradient,
-        shadows: lift == 0
-            ? palette.cardShadows
-            : _floatingShadows(colorScheme, lift),
-        child: headerContent,
+        shadows: shadows,
+        child: const SizedBox.expand(),
+      );
+    } else {
+      background = DecoratedBox(
+        decoration: ShapeDecoration(
+          gradient: palette.cardGlassGradient,
+          shape: AppShape.vertical(
+            top: radius,
+            bottom: bottomRadius,
+          ).copyWith(side: palette.cardBorderSide),
+          shadows: shadows,
+        ),
       );
     }
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        gradient: palette.cardGlassGradient,
-        shape: AppShape.vertical(
-          top: radius,
-          bottom: bottomRadius,
-        ).copyWith(side: palette.cardBorderSide),
-        shadows: lift == 0
-            ? palette.cardShadows
-            : _floatingShadows(colorScheme, lift),
-      ),
-      child: headerContent,
+    return Stack(
+      fit: StackFit.expand,
+      children: [background, headerContent],
     );
   }
 }
