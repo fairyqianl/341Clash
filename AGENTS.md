@@ -7,6 +7,7 @@ one-line form, and its explanation lives in the linked `.agents/` file.
 
 Read these files before making changes:
 
+- [.agents/nikki-handoff/README.md](.agents/nikki-handoff/README.md): **NikkiClash variant entry point (Android + Windows)** — branch split, character/UI red lines, platform isolation, memory/TUN architecture, unified `vX.Y.Z.N` Pre-release CI, and living-doc update rules. Read this first on `codex/nikki-clash`.
 - [.agents/project.md](.agents/project.md): project overview, versions, and build dependencies.
 - [.agents/commands.md](.agents/commands.md): build, development, code generation, and test commands.
 - [.agents/rules.md](.agents/rules.md): lint, testing, generated-code, and workflow rules.

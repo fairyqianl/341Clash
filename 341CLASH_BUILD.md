@@ -12,20 +12,29 @@ The Android application id is `com.sqlpxc.clash341`. The display name is
 application logic are retained. The package id and app data paths are changed
 so the personal build can be installed beside the upstream app.
 
-The NikkiClash Android variant is developed on branch `codex/nikki-clash`.
-Its application id is `com.sqlpxc.nikkiclash` and its display name is
-`NikkiClash`; the compiled Kotlin namespace and Flutter/native channel
-namespace remain `com.sqlpxc.clash341` so the service bridge is unchanged.
-The variant keeps the same four repository secrets and the same proxy core.
+The NikkiClash variant is developed on branch `codex/nikki-clash` (see
+[`.agents/nikki-handoff/README.md`](.agents/nikki-handoff/README.md) for the
+full Android + Windows maintenance guide). On Android, its application id is
+`com.sqlpxc.nikkiclash` and its display name is `NikkiClash`; the compiled
+Kotlin namespace and Flutter/native channel namespace remain
+`com.sqlpxc.clash341` so the service bridge is unchanged. On Windows, the
+executable (`NikkiClash.exe`), Core (`NikkiClashCore.exe`), Helper service
+(`NikkiClashHelperService`), named pipe, lock file, AppData path
+(`com.sqlpxc\NikkiClash`), and Inno Setup `app_id` are isolated under
+`NikkiClash` for side-by-side coexistence with upstream FlClash and 341Clash.
+The variant keeps the same four Android signing secrets and the same proxy core.
 
 ## Cloud build
 
-`.github/workflows/build-android-arm64.yml` is derived from the upstream build
-workflow. It supports both manual `workflow_dispatch` runs and automatic runs
-when `main` is updated. It uses GitHub-hosted Ubuntu, Flutter 3.50.1,
-Go 1.27.1 and Android NDK r28c, checks out submodules, and produces only the
-`arm64-v8a` APK. The baseline artifact was named `341Clash-android-arm64`;
-the NikkiClash branch names it `NikkiClash-android-arm64`.
+`.github/workflows/build-android-arm64.yml` (`Build NikkiClash (Android + Windows)`)
+is derived from the upstream build workflow. On `codex/nikki-clash`, it ignores
+pure documentation pushes (`**.md`, `.agents/**`), resolves `v<pubspec>.<N>`
+aligned to the upstream 3-part base version, builds Android ARM64 (`ubuntu-latest`)
+and Windows AMD64 installer + portable zip (`windows-latest`), merges a unified
+`NikkiClash-<version>-SHA256SUMS`, and publishes a GitHub Pre-release. On `main`,
+it builds without publishing NikkiClash Pre-releases. Manual `workflow_dispatch`
+runs can override `source_tag`, toggle `publish_release`, or pick `platforms`
+(`all` / `android` / `windows`).
 
 For automatic pushes, the workflow defaults the recorded source tag to
 `v0.9.5`; manual runs may override `source_tag`. This fallback was added after
