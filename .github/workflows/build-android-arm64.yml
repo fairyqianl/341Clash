@@ -62,6 +62,9 @@ jobs:
           fetch-depth: 1
           submodules: false
 
+      - name: Check release assembly and single-platform repairs
+        run: node --test .github/scripts/prepare-release.test.mjs
+
       - name: Resolve release tag and platform selection
         id: resolve
         shell: bash
@@ -202,7 +205,7 @@ jobs:
           curl -fsSL --retry 3 -o core/Clash.Meta/component/ca/ca-certificates.crt "https://curl.se/ca/$CA_BUNDLE"
           echo "$CA_BUNDLE_SHA256  core/Clash.Meta/component/ca/ca-certificates.crt" | sha256sum -c -
 
-      - name: Check background release, VPN, proxy and update contracts
+      - name: Check Nikki isolation, settings, UI, VPN and release contracts
         shell: bash
         run: |
           set -euo pipefail
@@ -210,12 +213,46 @@ jobs:
           trap 'cp "$RUNNER_TEMP/nikki-pubspec.yaml" pubspec.yaml' EXIT
           yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = false' pubspec.yaml
           flutter pub get
-          flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings \
-            lib/common/background_ui_release.dart lib/pages/home.dart lib/providers/actions/common.dart
-          flutter test --no-pub --reporter expanded \
+          check() {
+            local log="$RUNNER_TEMP/nikki-check.log"
+            if ! "$@" 2>&1 | tee "$log"; then
+              grep -E 'error •|Error:|\[E\]|^ +Expected:|^ +Actual:|^ +Which:' "$log" |
+                head -n 18 | cut -c 1-350 | sed 's/^/::error::/' || true
+              return 1
+            fi
+          }
+          check flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings \
+            lib/nikki lib/ui/nikki lib/common lib/pages/home.dart lib/manager/app_manager.dart \
+            lib/views/dashboard lib/views/proxies/list.dart lib/providers/actions/common.dart \
+            tool/package.dart tool/src/package test/nikki
+          check flutter test --no-pub --reporter expanded \
             test/common/background_ui_release_test.dart test/models/core_test.dart \
             test/common/app_update_test.dart test/common/release_asset_test.dart \
-            test/common/proxy_test.dart test/core/transport_test.dart
+            test/common/proxy_test.dart test/core/transport_test.dart \
+            test/common/release_version_test.dart test/common/migration_test.dart \
+            test/lint/superellipse_corners_test.dart test/lint/ui_layering_test.dart \
+            test/tool/flutter_pin_test.dart test/tool/package_test.dart \
+            test/tool/publish_test.dart test/tool/release_contract_test.dart \
+            test/nikki/platform_contract_test.dart
+
+      - name: Run extended Flutter regression report
+        if: contains(github.event.head_commit.message, '[full test]')
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libgtk-3-dev
+          cp pubspec.yaml "$RUNNER_TEMP/nikki-pubspec.yaml"
+          trap 'cp "$RUNNER_TEMP/nikki-pubspec.yaml" pubspec.yaml' EXIT
+          yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
+          flutter pub get
+          if ! dart run tool/test.dart -- --reporter expanded 2>&1 | tee "$RUNNER_TEMP/nikki-full.log"; then
+            grep -E 'Error:|\[E\]|^ +Expected:|^ +Actual:|^ +Which:' "$RUNNER_TEMP/nikki-full.log" |
+              head -n 30 | cut -c 1-350 | sed 's/^/::warning::/' || true
+            exit 1
+          fi
 
       - name: Configure private Android signing
         shell: bash
