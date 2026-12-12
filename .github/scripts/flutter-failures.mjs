@@ -1,6 +1,22 @@
 import { readFileSync } from 'node:fs';
 
 const lines = readFileSync(process.argv[2], 'utf8').split(/\r?\n/);
+const rerun = lines.findIndex(line => /^\d+ file\(s\) failed in a shared isolate/.test(line));
+const stats = part => part.findLast(line => /^\d+:\d+(?::\d+)? \+\d+/.test(line))
+  ?.split(': ')[0] ?? 'no test count';
+if (rerun >= 0) {
+  const isolated = [];
+  for (const line of lines.slice(rerun + 1)) {
+    if (!/^  test\/[\w/]+_test\.dart$/.test(line)) break;
+    isolated.push(line.trim());
+  }
+  console.log('::notice::Shared run ' + stats(lines.slice(0, rerun)) +
+    ' | Retested separately ' + isolated.join(', '));
+  lines.splice(0, rerun + 1);
+}
+console.log('::notice::Flutter result ' + stats(lines));
+if (process.argv.includes('--passed')) process.exit(0);
+
 const messages = new Set();
 const files = new Map();
 const last = [];

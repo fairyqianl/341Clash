@@ -103,9 +103,10 @@ jobs:
             done
             command=(flutter test --no-pub --reporter expanded "${files[@]}")
           else
-            command=(dart run tool/test.dart -- --reporter expanded --coverage)
+            command=(dart run tool/test.dart -- --reporter expanded)
           fi
           if timeout --kill-after=15s 30m "${command[@]}" 2>&1 | tee "$log"; then
+            node .github/scripts/flutter-failures.mjs "$log" --passed
             exit 0
           else
             result=$?
