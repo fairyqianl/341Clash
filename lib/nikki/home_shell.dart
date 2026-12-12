@@ -147,7 +147,9 @@ class _NikkiHomeShellState extends ConsumerState<NikkiHomeShell> {
       fit: StackFit.expand,
       children: [
         if (showShellBackdrop)
-          const Positioned.fill(child: NikkiBackdropCanvas()),
+          const NikkiBackdropCanvas()
+        else
+          const SizedBox.shrink(),
         Positioned.fill(
           child: Surface.transparent(
             child: Column(

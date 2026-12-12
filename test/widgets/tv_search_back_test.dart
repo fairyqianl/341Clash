@@ -1,6 +1,7 @@
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/hotkey_manager.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/nikki/nikki_sidebar.dart';
 import 'package:fl_clash/pages/home.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -127,7 +128,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.byType(NavigationSidebar), findsOneWidget);
+    expect(find.byType(NikkiNavigationSidebar), findsOneWidget);
 
     await tester.tap(find.byGlyph(AppGlyphs.search));
     await tester.pumpAndSettle();

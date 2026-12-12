@@ -307,18 +307,15 @@ class AppSidebarContainer extends ConsumerWidget {
         ),
       ],
     );
-    if (showWindowBackdrop) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          const Positioned.fill(child: NikkiBackdropCanvas()),
-          Positioned.fill(child: layout),
-        ],
-      );
-    }
-    return Container(
-      color: backdropOpacity != null ? Colors.transparent : page,
-      child: layout,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (showWindowBackdrop)
+          const NikkiBackdropCanvas()
+        else
+          ColoredBox(color: backdropOpacity != null ? Colors.transparent : page),
+        layout,
+      ],
     );
   }
 }

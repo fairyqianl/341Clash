@@ -32,6 +32,16 @@ class NikkiNavigationSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: width <= maxMobileWidth ? _collapsedWidth : _expandedWidth,
+      ),
+      child: _buildSidebar(context),
+    );
+  }
+
+  Widget _buildSidebar(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final topInset = math.max(padding.top, windowControls.height) + 12;
     final bottomInset = padding.bottom + 12;

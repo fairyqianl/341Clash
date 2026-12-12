@@ -2,8 +2,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:fl_clash/common/app_ports.dart';
+import 'package:fl_clash/common/l10n_labels.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/nikki/nikki_navigation_dock.dart';
 import 'package:fl_clash/pages/home.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -44,10 +46,53 @@ Widget _page(String title, {IconButtonData? primaryAction}) {
   );
 }
 
-Future<ProviderContainer> _pumpHome(
+class _PrismDockHost extends ConsumerWidget {
+  const _PrismDockHost();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(navigationStateProvider);
+    final items = state.navigationItems;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        items[state.currentIndex].builder(context),
+        PositionedDirectional(
+          start: 0,
+          end: 0,
+          bottom: 0,
+          child: BarItemPresence.held(
+            child: NavigationDock(
+              destinations: [
+                for (final item in items)
+                  NavigationDockDestination(
+                    glyph: item.glyph,
+                    label: item.label.label,
+                  ),
+              ],
+              selectedIndex: state.currentIndex,
+              onSelected: (index) {
+                ref.read(currentPageLabelProvider.notifier).toPage(
+                  items[index].label,
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+Future<ProviderContainer> _pumpPrismDock(
   WidgetTester tester, {
   List<Override> overrides = const [],
-  bool settle = true,
+}) => _pumpPage(tester, const _PrismDockHost(), overrides: overrides);
+
+Future<ProviderContainer> _pumpPage(
+  WidgetTester tester,
+  Widget page, {
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = _mobileSize;
   tester.view.devicePixelRatio = 1;
@@ -88,14 +133,10 @@ Future<ProviderContainer> _pumpHome(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const TestApp(includeNavigatorKey: false, child: HomePage()),
+      child: TestApp(includeNavigatorKey: false, child: page),
     ),
   );
-  if (settle) {
-    await tester.pumpAndSettle();
-  } else {
-    await tester.pump(const Duration(seconds: 1));
-  }
+  await tester.pumpAndSettle();
   return container;
 }
 
@@ -618,9 +659,28 @@ void main() {
     addTearDown(() => navigationPort = null);
   });
 
+  testWidgets('the Nikki dock stays centered while changing pages', (
+    tester,
+  ) async {
+    final container = await _pumpPage(tester, const HomePage());
+    final dock = find.byType(NikkiNavigationDock);
+    final before = tester.getRect(dock);
+    expect(before.center.dx, _mobileSize.width / 2);
+    final tools = find.descendant(
+      of: dock,
+      matching: find.text(PageLabel.tools.label),
+    );
+    await tester.tap(tools);
+    await tester.pumpAndSettle();
+    expect(container.read(currentPageLabelProvider), PageLabel.tools);
+    expect(tester.widget<NikkiNavigationDock>(dock).selectedIndex, 2);
+    expect(tester.getRect(dock), before);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the dock stays centred alone on every page, the dashboard '
       'included', (tester) async {
-    final container = await _pumpHome(tester);
+    final container = await _pumpPrismDock(tester);
 
     final bar = tester.getRect(find.byType(FloatingNavigationBar));
     expect(bar.center.dx, _mobileSize.width / 2);
@@ -641,7 +701,7 @@ void main() {
   testWidgets('a tap that just misses the bar still reaches it', (
     tester,
   ) async {
-    final container = await _pumpHome(tester);
+    final container = await _pumpPrismDock(tester);
     final bar = tester.getRect(find.byType(FloatingNavigationBar));
     final extent = (bar.width - 8) / 3;
     final tools = bar.left + 4 + extent * 2.5;
@@ -663,7 +723,7 @@ void main() {
   testWidgets('the lens keeps up with a finger that never pauses', (
     tester,
   ) async {
-    await _pumpHome(tester);
+    await _pumpPrismDock(tester);
     final bar = tester.getRect(find.byType(FloatingNavigationBar));
     final extent = (bar.width - 8) / 3;
     var finger = Offset(bar.left + 4 + extent / 2, bar.center.dy);
@@ -683,11 +743,11 @@ void main() {
   testWidgets('the lens moving repaints the dock and not the page', (
     tester,
   ) async {
-    await _pumpHome(tester);
+    await _pumpPrismDock(tester);
     final page = tester.renderObject<RenderRepaintBoundary>(
       find
           .ancestor(
-            of: find.byType(HomePage),
+            of: find.byType(_PrismDockHost),
             matching: find.byType(RepaintBoundary),
           )
           .first,
@@ -712,7 +772,7 @@ void main() {
   testWidgets('the lens stops asking for frames once its wobble cannot show', (
     tester,
   ) async {
-    final container = await _pumpHome(tester);
+    final container = await _pumpPrismDock(tester);
     container.read(currentPageLabelProvider.notifier).toPage(PageLabel.tools);
     await tester.pump();
     var elapsed = Duration.zero;
@@ -724,7 +784,7 @@ void main() {
   });
 
   testWidgets('a flick carries the lens on to the next item', (tester) async {
-    final container = await _pumpHome(tester);
+    final container = await _pumpPrismDock(tester);
     final bar = tester.getRect(find.byType(FloatingNavigationBar));
     final extent = (bar.width - 8) / 3;
     final start = Offset(bar.left + 4 + extent / 2, bar.center.dy);
@@ -744,7 +804,7 @@ void main() {
   testWidgets('a press lifts the lens past the bar until it is let go', (
     tester,
   ) async {
-    await _pumpHome(tester);
+    await _pumpPrismDock(tester);
     final bar = tester.getRect(find.byType(FloatingNavigationBar));
     final resting = tester.getRect(_lens);
     expect(resting.height, bar.height - 8);
@@ -763,7 +823,7 @@ void main() {
   testWidgets('a quick tap lifts the lens all the way before it drops', (
     tester,
   ) async {
-    await _pumpHome(tester);
+    await _pumpPrismDock(tester);
     final resting = tester.getRect(_lens);
     final hold = await tester.startGesture(resting.center);
     await tester.pumpAndSettle();
@@ -837,7 +897,7 @@ void main() {
   testWidgets('the bar swells under a pointer and stretches past its end', (
     tester,
   ) async {
-    await _pumpHome(tester);
+    await _pumpPrismDock(tester);
     final bar = find.byType(FloatingNavigationBar);
     final resting = tester.getRect(bar);
     Rect painted() => _painted(tester, tester.renderObject(bar), resting);
@@ -874,7 +934,7 @@ void main() {
   testWidgets(
     'a hovering pointer highlights and draws only the item under it',
     (tester) async {
-      await _pumpHome(
+      await _pumpPrismDock(
         tester,
         overrides: [
           currentPageLabelProvider.overrideWithBuild((_, _) => PageLabel.tools),
@@ -939,7 +999,7 @@ void main() {
   );
 
   testWidgets('a tap leaves no highlight behind', (tester) async {
-    await _pumpHome(tester);
+    await _pumpPrismDock(tester);
     final bar = find.byType(FloatingNavigationBar);
     final tools = find
         .descendant(of: bar, matching: find.byType(GlyphIcon))
@@ -965,7 +1025,7 @@ void main() {
   for (final floating in [true, false]) {
     testWidgets('a phone page shows its primary action in its bar above a '
         '${floating ? 'floating' : 'fixed'} navigation bar', (tester) async {
-      final container = await _pumpHome(tester);
+      final container = await _pumpPage(tester, const HomePage());
       container
           .read(appSettingProvider.notifier)
           .update((state) => state.copyWith(floatingNavigationBar: floating));

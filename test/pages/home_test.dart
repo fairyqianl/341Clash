@@ -39,7 +39,10 @@ Finder _glyph(Glyph glyph) {
     AppGlyphs.profiles: PageLabel.profiles,
     AppGlyphs.proxies: PageLabel.proxies,
   }[glyph];
-  if (page == null) return find.byGlyph(glyph);
+  return page == null ? find.byGlyph(glyph) : _navigationButton(page);
+}
+
+Finder _navigationButton(PageLabel page) {
   return find.byWidgetPredicate(
     (widget) =>
         widget is Semantics &&
@@ -758,7 +761,7 @@ void main() {
 
     await tester.tap(_glyph(AppGlyphs.tools));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(_glyph(AppGlyphs.proxies));
+    await tester.tap(_navigationButton(PageLabel.logs));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(_glyph(AppGlyphs.profiles));
     await tester.pumpAndSettle();
