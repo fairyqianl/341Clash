@@ -65,7 +65,7 @@ begin
   AppDir := AddBackslash(ExpandConstant('{app}'));
   StringChangeEx(AppDir, '''', '''''', True);
   Exec('powershell.exe',
-    '-NoProfile -NonInteractive -Command "Get-Process -Name NikkiClash,NikkiClashCore,NikkiClashHelperService -ErrorAction SilentlyContinue | ' +
+    '-NoProfile -NonInteractive -Command "Get-Process -Name {{APP_NAME}},{{CORE_NAME}},{{HELPER_NAME}} -ErrorAction SilentlyContinue | ' +
     'Where-Object { $_.Path -and $_.Path.StartsWith(''' + AppDir + ''', [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force"',
     '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
@@ -75,7 +75,7 @@ var
   HelperPath: String;
   ResultCode: Integer;
 begin
-  HelperPath := ExpandConstant('{app}\\NikkiClashHelperService.exe');
+  HelperPath := ExpandConstant('{app}\\{{HELPER_NAME}}.exe');
   if FileExists(HelperPath) then
   begin
     Exec(HelperPath, 'uninstall', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
@@ -151,8 +151,8 @@ end;
 // windows/runner/Runner.rc.
 procedure RemoveUserData;
 begin
-  DelTree(ExpandConstant('{userappdata}\com.sqlpxc\NikkiClash'), True, True, True);
-  DelTree(ExpandConstant('{localappdata}\com.sqlpxc\NikkiClash'), True, True, True);
+  DelTree(ExpandConstant('{userappdata}\com.sqlpxc\{{APP_NAME}}'), True, True, True);
+  DelTree(ExpandConstant('{localappdata}\com.sqlpxc\{{APP_NAME}}'), True, True, True);
   RemoveDir(ExpandConstant('{userappdata}\com.sqlpxc'));
   RemoveDir(ExpandConstant('{localappdata}\com.sqlpxc'));
 end;

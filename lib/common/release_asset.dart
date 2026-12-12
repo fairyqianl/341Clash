@@ -2,7 +2,9 @@
 import 'dart:convert';
 import 'dart:ffi' show Abi;
 
-const releaseFilePrefix = 'NikkiClash';
+import 'package:fl_clash/nikki/identity.dart';
+
+const releaseFilePrefix = NikkiIdentity.name;
 
 enum ReleaseLine { dev, rs }
 

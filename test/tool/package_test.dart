@@ -254,6 +254,18 @@ hooks:
       );
 
       expect(variables['ARCH'], 'arm64');
+      expect(variables['APP_NAME'], 'NikkiClash');
+      expect(variables['CORE_NAME'], 'NikkiClashCore');
+      expect(variables['HELPER_NAME'], 'NikkiClashHelperService');
+      expect(
+        () => innoVariables(
+          context,
+          {...config, 'app_name': ''},
+          sourceDir: 'stage',
+          outputBaseName: 'out',
+        ),
+        throwsA(isA<PackageError>()),
+      );
       expect(variables['APP_VERSION'], '0.9.4-pre.2');
       expect(
         RegExp(r'\{\{([A-Z_]+)\}\}')

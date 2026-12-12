@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/nikki/identity.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
@@ -62,7 +63,7 @@ class AppPath {
   }
 
   String get corePath {
-    return join(executableDirPath, 'NikkiClashCore$executableExtension');
+    return join(executableDirPath, '${NikkiIdentity.core}$executableExtension');
   }
 
   String get helperPath {
@@ -100,7 +101,7 @@ class AppPath {
 
   Future<String> get lockFilePath async {
     final homeDirPath = await appPath.homeDirPath;
-    return join(homeDirPath, 'NikkiClash.lock');
+    return join(homeDirPath, NikkiIdentity.lockFile);
   }
 
   Future<String> get configFilePath async {

@@ -7,16 +7,17 @@ import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/nikki/identity.dart';
 import 'package:flutter/widgets.dart';
 
-const appName = 'NikkiClash';
-const appHelperService = 'NikkiClashHelperService';
+const appName = NikkiIdentity.name;
+const appHelperService = NikkiIdentity.helper;
 const coreManifestName = 'manifest.json';
 const browserUa =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
-const packageName = 'com.sqlpxc.clash341';
+const packageName = NikkiIdentity.channelNamespace;
 final unixSocketPath = '/tmp/341ClashSocket_${Random().nextInt(10000)}.sock';
-final windowsPipeName = '\\\\.\\pipe\\NikkiClashCore_${_randomPipeId()}';
+final windowsPipeName = '${NikkiIdentity.pipePrefix}${_randomPipeId()}';
 const helperPort = 47890;
 const helperPortKey =
     'SYSTEM\\CurrentControlSet\\Services\\$appHelperService\\Runtime';
@@ -181,9 +182,7 @@ const proxiesListStoreKey = PageStorageKey<String>('proxies_list');
 const toolsStoreKey = PageStorageKey<String>('tools');
 const profilesStoreKey = PageStorageKey<String>('profiles');
 
-// NikkiClash keeps the original color-setting surface, but its fresh-install
-// default starts from a readable rose seed instead of the upstream blue.
-const defaultPrimaryColor = 0xFFE16A98;
+const defaultPrimaryColor = NikkiIdentity.primaryColor;
 
 const maxLogsLength = 5000;
 const maxRequestsLength = 2000;
@@ -193,8 +192,6 @@ const pausedMaxDnsQueriesLength = maxDnsQueriesLength * 2;
 
 const trafficSampleLength = 30;
 
-// iOS 27's system colors but the deeper blue of earlier iOS, in the order of the
-// macOS accent colors.
 const defaultPrimaryColors = [
   defaultPrimaryColor,
   0xFFCB30E0,

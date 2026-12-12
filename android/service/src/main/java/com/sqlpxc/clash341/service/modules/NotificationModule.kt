@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import com.sqlpxc.clash341.common.Components
 import com.sqlpxc.clash341.common.GlobalState
+import com.sqlpxc.clash341.common.NikkiDefaults
 import com.sqlpxc.clash341.common.QuickAction
 import com.sqlpxc.clash341.common.ensureNotificationChannel
 import com.sqlpxc.clash341.common.quickIntent
@@ -96,7 +97,7 @@ internal class NotificationModule(
             GlobalState.NOTIFICATION_CHANNEL,
         ).apply {
             setSmallIcon(R.drawable.ic_service)
-            setContentTitle("NikkiClash")
+            setContentTitle(NikkiDefaults.APP_NAME)
             setContentIntent(intent.toPendingIntent)
             setPriority(NotificationCompat.PRIORITY_LOW)
             setCategory(NotificationCompat.CATEGORY_SERVICE)

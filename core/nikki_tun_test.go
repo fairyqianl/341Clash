@@ -13,7 +13,7 @@ import (
 )
 
 func TestWindowsTunMatchesAndroid(t *testing.T) {
-	service, err := os.ReadFile("../android/service/src/main/java/com/sqlpxc/clash341/service/VpnService.kt")
+	defaults, err := os.ReadFile("../android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +40,7 @@ func TestWindowsTunMatchesAndroid(t *testing.T) {
 		"DNS":          dns4[0].String(),
 		"DNS6":         dns6[0].String(),
 	} {
-		if !strings.Contains(string(service), `const val `+key+` = "`+value+`"`) {
+		if !strings.Contains(string(defaults), `const val `+key+` = "`+value+`"`) {
 			t.Errorf("%s = %s does not match Android", key, value)
 		}
 	}

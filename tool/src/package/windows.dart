@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:fl_clash/common/release_asset.dart';
+import 'package:fl_clash/nikki/identity.dart';
 import 'package:path/path.dart' as p;
 
 import 'context.dart';
@@ -48,10 +49,16 @@ Map<String, String> innoVariables(
   required String sourceDir,
   required String outputBaseName,
 }) {
-  final appName = config['app_name'] as String;
+  const appName = NikkiIdentity.name;
+  if (config['app_name'] != appName ||
+      config['executable_name'] != '$appName.exe') {
+    throw const PackageError('Unexpected Windows install or data directory');
+  }
   return {
     'APP_ID': config['app_id'] as String,
     'APP_NAME': appName,
+    'CORE_NAME': NikkiIdentity.core,
+    'HELPER_NAME': NikkiIdentity.helper,
     'APP_VERSION': context.version,
     'DISPLAY_NAME': config['display_name'] as String,
     'PUBLISHER_NAME': config['publisher'] as String,
