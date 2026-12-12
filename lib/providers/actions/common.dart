@@ -5,6 +5,9 @@ class CommonAction extends _$CommonAction {
   CoreController get _core => ref.read(coreHandlerProvider);
   bool _isUpdatingTraffic = false;
   CancelToken? _updateCancelToken;
+  bool _installingUpdate = false;
+
+  bool get isInstallingUpdate => _installingUpdate;
 
   @override
   void build() {}
@@ -211,7 +214,7 @@ class CommonAction extends _$CommonAction {
 
   Future<void> _downloadUpdate(String tag, String name) async {
     final download = ref.read(updateDownloadStateProvider.notifier);
-    if (download.value != null) return;
+    if (download.value != null || _installingUpdate) return;
     final cancelToken = CancelToken();
     _updateCancelToken = cancelToken;
     download.value = UpdateDownloading(tag);
@@ -289,9 +292,15 @@ class CommonAction extends _$CommonAction {
     final download = ref.read(updateDownloadStateProvider);
     if (download is! UpdateReady) return;
     if (system.isAndroid) {
-      ref.read(updateDownloadStateProvider.notifier).value = null;
-      final status = await app?.installPackage(download.path);
-      await clearUpdateDownloads();
+      _installingUpdate = true;
+      final int? status;
+      try {
+        ref.read(updateDownloadStateProvider.notifier).value = null;
+        status = await app?.installPackage(download.path);
+        await clearUpdateDownloads();
+      } finally {
+        _installingUpdate = false;
+      }
       if (status != null && packageInstallFailed(status)) {
         await _showUpdateFailure(
           download.tag,

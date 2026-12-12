@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:fl_clash/common/background_ui_release.dart';
+import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
+import 'package:fl_clash/models/core.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/nikki/nikki.dart';
@@ -76,23 +79,31 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
 
   Timer? _hibernateTimer;
   bool _hibernated = false;
+  final _release = BackgroundUiRelease((allowed) {
+    unawaited(app?.setBackgroundUiReleaseAllowed(allowed));
+  });
 
   @override
   void initState() {
     super.initState();
+    if (!system.isAndroid) return;
     ref.listenManual(appVisibleProvider, (_, visible) {
       _syncHibernate(visible);
     });
+    ref.listenManual(configProvider, (_, _) => _release.cancel());
+    ref.listenManual(vpnOptionsProvider, (_, _) => _release.cancel());
+    ref.listenManual(runningVpnOptionsProvider, (_, _) => _release.cancel());
+    ref.listenManual(
+      updateDownloadStateProvider.select((state) => state != null),
+      (_, _) => _release.cancel(),
+    );
   }
 
   void _syncHibernate(bool visible) {
-    if (!system.isAndroid) {
-      return;
-    }
     if (visible) {
       _hibernateTimer?.cancel();
       _hibernateTimer = null;
-      unawaited(app?.setBackgroundUiReleaseAllowed(false));
+      _release.cancel();
       if (_hibernated && mounted) {
         setState(() => _hibernated = false);
       }
@@ -113,34 +124,49 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
       }
       setState(() => _hibernated = true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!ref.read(appVisibleProvider)) {
+        if (mounted && !ref.read(appVisibleProvider)) {
           clearNonCoreUiCaches();
           clearIconMemoryCaches();
         }
       });
-      unawaited(_armBackgroundUiRelease());
+      unawaited(_release.arm(isSafe: _canRelease, save: _saveBeforeRelease));
     });
   }
 
-  Future<void> _armBackgroundUiRelease() async {
-    if (!system.isAndroid || !ref.read(initProvider)) {
-      return;
-    }
-    try {
-      await preferences.saveConfig(ref.read(configProvider));
-    } catch (_) {}
+  bool _canRelease() {
     if (!mounted ||
+        !ref.read(initProvider) ||
         ref.read(appVisibleProvider) ||
-        ModalRoute.of(context)?.isCurrent == false) {
-      return;
+        ModalRoute.of(context)?.isCurrent != true ||
+        ref.read(updateDownloadStateProvider) != null ||
+        ref.read(commonActionProvider.notifier).isInstallingUpdate) {
+      return false;
     }
-    await app?.setBackgroundUiReleaseAllowed(true);
+    final running = ref.read(runningVpnOptionsProvider);
+    final requested = ref.read(vpnOptionsProvider);
+    return running != null &&
+        !requested.isLoading &&
+        !requested.hasError &&
+        running.effective == requested.value?.effective;
+  }
+
+  Future<bool> _saveBeforeRelease() async {
+    if (!await preferences.saveConfig(ref.read(configProvider))) return false;
+    return (await preferences.getBootRecord())?.stage == BootStage.running;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hibernated && ModalRoute.of(context)?.isCurrent != true) {
+      _release.cancel();
+    }
   }
 
   @override
   void dispose() {
     _hibernateTimer?.cancel();
-    unawaited(app?.setBackgroundUiReleaseAllowed(false));
+    _release.cancel();
     super.dispose();
   }
 
