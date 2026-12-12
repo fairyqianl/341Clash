@@ -276,8 +276,8 @@ jobs:
           }
           check flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings \
             lib/nikki lib/ui/nikki lib/common lib/pages/home.dart lib/manager/app_manager.dart \
-            lib/views/dashboard lib/views/proxies/list.dart lib/providers/actions/common.dart \
-            tool/package.dart tool/src/package test/nikki
+            lib/views/dashboard lib/views/profiles/profiles.dart lib/views/proxies/list.dart \
+            lib/providers/actions/common.dart tool/package.dart tool/src/package test/nikki
           check flutter test --no-pub --reporter expanded \
             test/common/background_ui_release_test.dart test/models/core_test.dart \
             test/common/app_update_test.dart test/common/release_asset_test.dart \
@@ -286,6 +286,13 @@ jobs:
             test/lint/superellipse_corners_test.dart test/lint/ui_layering_test.dart \
             test/tool/flutter_pin_test.dart test/tool/package_test.dart \
             test/tool/publish_test.dart test/tool/release_contract_test.dart \
+            test/common/network_test.dart test/common/link_receiver_test.dart \
+            test/common/mitm_export_test.dart test/widgets/update_dialog_test.dart \
+            test/lint/typography_test.dart test/pages/home_test.dart \
+            test/widgets/navigation_dock_test.dart test/widgets/tv_search_back_test.dart \
+            test/widgets/profile_focus_test.dart test/views/dashboard/layout_test.dart \
+            test/views/dashboard/current_outbound_test.dart test/views/dashboard/outbound_mode_test.dart \
+            test/widgets/list_header_focus_test.dart test/widgets/proxies_list_test.dart \
             test/nikki/platform_contract_test.dart
 
       - name: Configure private Android signing
