@@ -53,11 +53,18 @@
 
 ---
 
-## 4. 边界说明与 Windows 真机待核验清单
+## 4. TUN、系统代理与协议共存
 
-> 本交接整理基于仓库提交 `7c18f03` 与远端标签 `v0.9.5.2` 的代码/工作流事实编写，**未在本会话中直接运行 Windows 真机实测**。后续助手若收到 Windows 相关反馈，优先按以下清单排查：
+- 当前锁定的 [Mihomo 解析器](https://github.com/chen08209/Clash.Meta/blob/fea29264f541cba170bb8b7dda84697aa1dbcc3b/config/config.go#L1688-L1708) 从 DNS Fake-IP 范围推导 IPv4 `/30`，忽略 YAML `tun.inet4-address`。Windows 在 [applyConfig](../../core/config.go) 解析后、应用前调用 [applyWindowsTunAddresses](../../core/nikki_tun.go)，常规加载、合并配置和回退路径均覆盖，后续开关 TUN 不改地址。保留原 Fake-IP 池、私网绕过、DNS 模式和路由排除项。
+- IPv4 使用 `192.168.174.101/30`。仅将单个上游默认 IPv6 地址替换为 `fd7a:3c91:e4b2::101/126`。IPv6 关闭、空列表和其他自定义地址不动。启用默认 DNS 时 [sing-tun](https://github.com/MetaCubeX/sing-tun/blob/v0.4.29/tun.go#L163-L193) 取相邻地址 `192.168.174.102` 和 `fd7a:3c91:e4b2::102`。Windows 通过虚拟网卡直连子网到达 DNS，不套用 Android 的 VPN 路由 API。
+- [协议注册](../../plugins/rust_api/rust/src/launch/windows.rs) 尊重已有 `clash`、`clashmeta`、`flclash` 处理程序，只注册空缺项或修复已失效的本程序路径。[系统代理](../../plugins/rust_api/rust/src/proxy/windows.rs) 按 LAN 和拨号连接分别记录写入成功的设置，退出及注销时核对模式、服务器及绕过列表或 PAC URL。两程序写入完全一致的值时无法区分所有者。安装器清理失效代理仍沿用上游逻辑。
+
+## 5. Windows 真机待核验清单
+
+> 已检查 `v0.9.5.3` 便携 ZIP，`NikkiClashCore.exe` 包含两组新的地址前缀。单元测试不创建真实虚拟网卡，也不切换宿主机系统代理。以下场景需实机核验。
 1. 安装版首次安装、卸载清理及与原版 `FlClash` / `341Clash` 同时运行是否完全独立无冲突。
 2. 开启 TUN 模式时 `NikkiClashHelperService` 的安装、提权启动、命名管道 `\\.\pipe\NikkiClashCore_*` 握手及卸载服务是否正常。
 3. 明暗切换、纯黑模式、开启/关闭「侧边栏模糊」以及 1280×720 / 高 DPI 缩放下侧边栏、标题栏、请求页与 4 态托盘图标显示是否清晰协调。
 4. 安装版在「关于 → 检查更新（预览版通道）」下能否正确识别后续 `v0.9.5.3+` 并完成 `SHA256SUMS` 校验与静默升级。
-5. 若需给 Windows 桌面端也做类似 Android 的冷门私网 TUN IP 规避 WebRTC 特征，注意桌面端 TUN 地址来自 Clash/mihomo 配置的 `tun.inet4-address`（与 Android `VpnService.kt` 不同，需分别评估）。
+5. 开启 TUN，分别检查绕过私网开关两种状态。使用 `Get-NetIPAddress -InterfaceAlias NikkiClash`、`Get-DnsClientServerAddress -InterfaceAlias NikkiClash`、`Find-NetRoute -RemoteIPAddress 192.168.174.102` 和 `Resolve-DnsName example.org -Server 192.168.174.102` 核对默认网卡地址、DNS 和实际解析。自定义设备名时替换别名，IPv6 启用时也检查对应地址。遇到 LAN 使用相同子网时核对路由冲突。
+6. 其他客户端先注册协议、后接管代理两种顺序分别核对。退出 NikkiClash 后其链接处理程序和新代理应仍然有效。

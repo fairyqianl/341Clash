@@ -32,16 +32,19 @@ Android 单进程（`com.sqlpxc.nikkiclash`）中，只要 `MainActivity` 存活
 2. **阶段二（切后台约 11.5s = 1.5s 休眠 + 10s 宽限，自动销毁 `FlutterEngine`）**：
    - 调用链路：[`lib/pages/home.dart`](../../lib/pages/home.dart) → [`lib/plugins/app.dart`](../../lib/plugins/app.dart)（`setBackgroundUiReleaseAllowed`）→ [`AppPlugin.kt`](../../android/app/src/main/kotlin/com/sqlpxc/clash341/plugins/AppPlugin.kt) → [`MainActivity.kt`](../../android/app/src/main/kotlin/com/sqlpxc/clash341/MainActivity.kt)。
    - **五重安全闸门（全部满足才执行 `finish()`）**：
-     1. **启动已完成**：`ref.read(initProvider) == true`（确保 `bootGuard.markRunning()` 已写入 `BootStage.running`，避免下次冷启误报崩溃恢复）。
-     2. **位于首页根路由**：`ModalRoute.of(context)?.isCurrent != false`（在设置子页、编辑配置表单、弹窗或文件选择器中切去复制链接时，**绝不休眠也不销毁**）。
-     3. **配置先行落盘**：授权释放前主动 `await preferences.saveConfig(ref.read(configProvider))`，避免防抖未落盘的节点/设置丢失。
+     1. **启动已完成**。`initProvider` 先于 `bootGuard.markRunning()` 置位。保存配置后还要读取启动记录，确认 `BootStage.running`。
+     2. **首页可安全释放**。仅允许当前首页路由，且没有下载中、待安装或正在交由系统安装的更新。已运行的 `VpnOptions.effective` 须与请求一致，未取得状态、正在加载、错误或等待用户重启 VPN 时保留引擎。
+     3. **配置保存成功**。[释放许可](../../lib/common/background_ui_release.dart) 在保存前后检查条件。`saveConfig` 返回 `false` 或抛异常时不授权。前台恢复、组件销毁、配置或 VPN 变化、更新开始会取消当前许可，过期的保存结果也不能重新授权。
      4. **Activity 仍处后台且状态稳定**：`isActivityStopped && backgroundUiReleaseAllowed && !isFinishing && !isDestroyed && !isChangingConfigurations`；回到前台的 `onStart()` / `onResume()` 立即清空标志并取消定时。
      5. **代理核心稳定运行中**：`ServiceState.runState.value == RunState.STARTED && ServiceState.isRunRequested && ServiceController.runtime != null`（代理未开启或处于 `STARTING`/`STOPPING` 过渡态时不销毁）。
    - **关键细节**：调用普通 `finish()`，**切勿改为 `finishAndRemoveTask()`**，以免国产 OEM ROM 误判为用户划卡强杀而连带杀掉后台 VPN 服务。
+   - 此保护只约束应用主动释放引擎。系统强制回收、安装器终止进程及用户手动结束应用仍可中断内存中的任务。
 
 ---
 
 ## 3. Android TUN 冷门私网 IP（防 WebRTC 代理特征检测）
+
+Windows 默认地址与下文一致，入口在 [05 §4](05-windows-desktop.md)。[双端测试](../../core/nikki_tun_test.go) 从 Android 源码对照地址和 DNS，移动 `VpnService.kt` 时同步维护测试路径。
 
 ### 问题根因
 - WebRTC `host` candidate 由浏览器在本地直接枚举系统网卡，**不发网络包、不经过 Clash 覆写/分流脚本**。

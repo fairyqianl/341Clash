@@ -76,6 +76,7 @@ Android 与 Windows 共用同一套**绘本卡通珠宝琉璃风**，不退回�
 ## 5. 素材目录与制作约束
 
 - `assets/images/nikki/backdrops/`：4 张（竖屏 9:20 明/暗 + 横屏明/暗），无边框、无杂字、留出卡片可读区。
+- `pubspec.yaml` 只登记 `backdrops/`、`hero/`、`badges/`、`icons/` 四个子目录。根目录两张 `nikki_backdrop_*.png` 与横屏背景逐字节相同，保留源图，不再打包。 `v0.9.5.3` 的 APK 和便携 ZIP 均含全部 55 项引用，较 `v0.9.5.2` 分别减少 3,781,931 和 3,491,366 字节。
 - `assets/images/nikki/hero/`：4 张 640×640 透明背景 PNG（3 态仪表盘 + 1 张配置页手账）；新生成人物素材抠图后需去白边/溢色再缩放至 640×640。
 - `assets/images/nikki/badges/`：11 张小贴纸 PNG。
 - `assets/images/nikki/icons/`：**36 枚**矢量 SVG（导航 5 含 `nav_requests.svg` + 策略组 19 + 仪表盘小组件 11 + 编辑按钮 1）。

@@ -28,10 +28,11 @@
 | --- | --- |
 | 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，应用内更新免 Token 开箱即用） |
 | 上游主线基线 | `FlClash v0.9.5`（`pubspec.yaml`: `0.9.5+2026110401`，基线提交 `deba70d`） |
+| 上游同步预演 | 先运行 [03 §4](03-build-versioning-and-release.md) 的 `preview-upstream.mjs`，检查原始冲突、包名映射后的冲突及关键接口。未合入 Concord 预发布版。 |
 | 原版备用分支 | `main`（`603aa66`）/ `codex/341clash-v0.9.5` —— 原版 `341Clash`（Android `com.sqlpxc.clash341`）；平时保持冻结，仅在原版出问题需重编时使用 |
 | 当前活跃分支 | **`codex/nikki-clash`** —— Android + Windows 双端持续更新线（小范围自用） |
-| 最新功能提交 | `7c18f03`（`feat(windows): build NikkiClash desktop UI, icons, and unified release`） |
-| 已发布 Pre-release | `v0.9.5`（`43f8b0f`，Android）→ `v0.9.5.1`（`8f683d8`，Android）→ **`v0.9.5.2`**（`7c18f03`，Android ARM64 + Windows AMD64 统一发布） |
+| 最新功能提交 | `a2d7c77`（Windows TUN 与 Android 对齐），发布构建提交 `f38a0cf` |
+| 已发布 Pre-release | `v0.9.5`（`43f8b0f`，Android）→ `v0.9.5.1`（`8f683d8`，Android）→ `v0.9.5.2`（`7c18f03`，开始双端统一发布）→ **`v0.9.5.3`**（`f38a0cf`，Android ARM64 + Windows AMD64） |
 | Android 标识 | `applicationId = "com.sqlpxc.nikkiclash"`；Kotlin `namespace` 与 MethodChannel 保持 `com.sqlpxc.clash341` |
 | Windows 标识 | `NikkiClash.exe` / `NikkiClashCore.exe` / `NikkiClashHelperService` / `\\.\pipe\NikkiClashCore_*` / `com.sqlpxc\NikkiClash` / Inno `app_id = 9E4A2D18-7B3F-4C6E-A195-3D8F6B2E40C7` |
 | 统一 CI 文件 | [`.github/workflows/build-android-arm64.yml`](../../.github/workflows/build-android-arm64.yml)（显示名 `Build NikkiClash (Android + Windows)`；已配置 `paths-ignore: ['**.md', '.agents/**']`） |
