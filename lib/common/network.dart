@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fl_clash/nikki/identity.dart';
 import 'package:flutter/foundation.dart';
 
 typedef NetworkInterfaceLister =
@@ -10,7 +11,11 @@ NetworkInterfaceLister listNetworkInterfaces =
     ({bool includeLoopback = false}) =>
         NetworkInterface.list(includeLoopback: includeLoopback);
 
+final _tunName = RegExp(r'^tun\d+$');
+
 extension NetworkInterfaceExt on NetworkInterface {
+  bool get isTunnel => name == NikkiIdentity.name || _tunName.hasMatch(name);
+
   bool get isWifi {
     final nameLowCase = name.toLowerCase();
     if (nameLowCase.contains('wlan') ||
@@ -45,6 +50,7 @@ Future<String?> getLocalIpAddress() async {
           return 0;
         });
   for (final interface in interfaces) {
+    if (interface.isTunnel) continue;
     final addresses = interface.addresses;
     if (addresses.isEmpty) {
       continue;

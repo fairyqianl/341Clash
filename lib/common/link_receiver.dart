@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import 'link.dart';
+import 'network.dart';
 
 typedef LinkReceiverTexts = ({
   String title,
@@ -61,9 +62,15 @@ class LinkReceiver {
     final interfaces = await NetworkInterface.list(
       type: InternetAddressType.IPv4,
     );
+    return lanHost(interfaces);
+  }
+
+  @visibleForTesting
+  static String? lanHost(Iterable<NetworkInterface> interfaces) {
+    final candidates = interfaces.where((i) => !i.isTunnel);
     final ordered = [
-      ...interfaces.where((i) => _preferredInterface.hasMatch(i.name)),
-      ...interfaces.where((i) => !_preferredInterface.hasMatch(i.name)),
+      ...candidates.where((i) => _preferredInterface.hasMatch(i.name)),
+      ...candidates.where((i) => !_preferredInterface.hasMatch(i.name)),
     ];
     return lanAddress(ordered.expand((interface) => interface.addresses));
   }

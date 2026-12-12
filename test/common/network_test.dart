@@ -1,6 +1,9 @@
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:fl_clash/common/link_receiver.dart';
 import 'package:fl_clash/common/network.dart';
+import 'package:fl_clash/nikki/identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeAddress implements InterfaceAddress {
@@ -11,6 +14,15 @@ class _FakeAddress implements InterfaceAddress {
 
   @override
   final InternetAddressType type;
+
+  @override
+  Uint8List get rawAddress => InternetAddress(address).rawAddress;
+
+  @override
+  bool get isLoopback => InternetAddress(address).isLoopback;
+
+  @override
+  bool get isLinkLocal => InternetAddress(address).isLinkLocal;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -70,6 +82,20 @@ void main() {
     expect(_v4('10.0.0.2').isIPv4, isTrue);
     expect(_v6('fe80::1').isIPv4, isFalse);
   });
+
+  for (final name in ['tun0', 'tun12', NikkiIdentity.name]) {
+    test('LAN display and link sharing skip $name', () async {
+      final tunnel = _FakeInterface(name, [_v4('192.168.174.101')]);
+      listing([tunnel]);
+      expect(await getLocalIpAddress(), isEmpty);
+      expect(LinkReceiver.lanHost([tunnel]), isNull);
+
+      final lan = _FakeInterface('LAN', [_v4('192.168.174.20')]);
+      listing([tunnel, lan]);
+      expect(await getLocalIpAddress(), '192.168.174.20');
+      expect(LinkReceiver.lanHost([tunnel, lan]), '192.168.174.20');
+    });
+  }
 
   group('getLocalIpAddress', () {
     test('prefers a wireless interface over a wired one', () async {
