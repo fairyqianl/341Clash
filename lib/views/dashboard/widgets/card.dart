@@ -136,7 +136,8 @@ class DashboardCardHeader extends StatelessWidget {
           color: palette.inkSecondary,
         ),
     ];
-    final start = Row(
+    final titleRow = Row(
+      mainAxisSize: MainAxisSize.min,
       spacing: 8,
       children: [
         Flexible(
@@ -150,6 +151,13 @@ class DashboardCardHeader extends StatelessWidget {
         ...leading,
       ],
     );
+    final start = mobile && leading.isNotEmpty
+        ? FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: titleRow,
+          )
+        : titleRow;
     return SizedBox(
       height: (mobile ? 26 : height) * scale,
       child: Row(

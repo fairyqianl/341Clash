@@ -379,7 +379,7 @@ class _ExitRow extends StatelessWidget {
               const SizedBox(height: 4),
               if (failed)
                 SizedBox(
-                  height: _chipHeight(large),
+                  height: _chipHeight(context, large),
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
@@ -415,7 +415,8 @@ class _IpText extends ConsumerWidget {
   }
 }
 
-double _chipHeight(bool large) => large ? 28 : 24;
+double _chipHeight(BuildContext context, bool large) =>
+    (large ? 28.0 : 24.0) * DashboardDensityScope.scaleOf(context);
 
 const _chipSkeletonWidths = [48.0, 72.0];
 
@@ -433,7 +434,7 @@ class _IpChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final quality = this.quality;
-    final height = _chipHeight(large);
+    final height = _chipHeight(context, large);
     // Chips that do not fit wrap onto a clipped second line; the details
     // sheet still lists them all.
     return SizedBox(

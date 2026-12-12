@@ -469,7 +469,8 @@ void main() {
 
       failing = false;
       await tester.pump(probeConfirmDelay);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(commonDuration);
       await tester.pump(const Duration(milliseconds: 700));
       expect(find.text(_ip), findsOneWidget);
       expect(find.byType(SkeletonText), findsNothing);
@@ -496,7 +497,8 @@ void main() {
 
       await startProxy(tester);
       await tester.pump(probeConfirmDelay);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(commonDuration);
       expect(find.text('Check failed'), findsOneWidget);
       expect(find.text('Tap the icon to retry'), findsOneWidget);
       expect(asked, [directOutbound, routedOutbound, routedOutbound]);
@@ -504,7 +506,8 @@ void main() {
       await tester.tap(find.byTooltip('Retry'));
       await tester.pump();
       expect(asked, hasLength(4));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(commonDuration);
       expect(find.text('Check failed'), findsOneWidget);
 
       await tester.pump(const Duration(minutes: 1));
@@ -641,8 +644,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(ElasticPress.paintBoundsOf(image).width, greaterThan(rest.width));
       await gesture.cancel();
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      for (var frame = 0; frame < 12; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(ElasticPress.paintBoundsOf(image).width, closeTo(rest.width, 0.01));
       expect(container.read(isStartProvider), isTrue);
     });

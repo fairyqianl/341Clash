@@ -30,23 +30,43 @@ class OutboundModeCard extends ConsumerWidget {
       semanticLabel: appLocalizations.outboundMode,
       ornateCorners: false,
       padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 10, 9),
-      child: Row(
-        spacing: 10,
-        children: [
-          const NikkiMicroIcon(NikkiAssets.iconOutbound, size: 19),
-          Text(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(1);
+          final stacked = constraints.maxWidth < 240 * scale;
+          final title = Text(
             appLocalizations.outbound,
             maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: DashboardText.mobileCardTitle(context),
-          ),
-          Expanded(
-            child: _NikkiModeTrack(
-              current: mode,
-              compact: true,
-              onSelect: (item) => _changeMode(ref, item),
-            ),
-          ),
-        ],
+          );
+          final track = _NikkiModeTrack(
+            current: mode,
+            compact: true,
+            onSelect: (item) => _changeMode(ref, item),
+          );
+          final row = Row(
+            spacing: 10,
+            children: [
+              const NikkiMicroIcon(NikkiAssets.iconOutbound, size: 19),
+              if (stacked)
+                Expanded(child: title)
+              else ...[
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: constraints.maxWidth / 3),
+                  child: title,
+                ),
+                Expanded(child: track),
+              ],
+            ],
+          );
+          if (!stacked) return row;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [row, track],
+          );
+        },
       ),
     );
   }
