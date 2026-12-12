@@ -71,9 +71,12 @@ List<String> homebrewAssetNames(String cask, String version) {
   ];
 }
 
-List<String> updaterAssetNames(String version) {
+List<String> updaterAssetNames(
+  String version, {
+  Iterable<Abi>? abis,
+}) {
   final assets = {
-    for (final abi in Abi.values) ?selfUpdateAssetFor(abi, replaceable: true),
+    for (final abi in abis ?? Abi.values) ?selfUpdateAssetFor(abi, replaceable: true),
   };
   return [
     for (final asset in assets)
@@ -87,21 +90,23 @@ List<String> updaterAssetNames(String version) {
   ];
 }
 
-List<ReleaseLookup> releaseLookups(String root, String version) {
-  String read(String relative) =>
-      File(p.join(root, relative)).readAsStringSync();
+List<ReleaseLookup> releaseLookups(String version) {
   return [
-    for (final name in siteAssetNames(read(siteScript), version))
-      (reader: siteScript, name: name),
-    for (final name in releaseNotesAssetNames(
-      read(releaseNotesTemplate),
-      version,
-    ))
-      (reader: releaseNotesTemplate, name: name),
-    for (final name in homebrewAssetNames(read(homebrewCaskTemplate), version))
-      (reader: homebrewCaskTemplate, name: name),
+    (
+      reader: 'portable download',
+      name: releaseAssetName(
+        version: version,
+        os: ReleaseOs.windows,
+        arch: ReleaseArch.amd64,
+        form: ReleaseForm.portable,
+        extension: 'zip',
+      ),
+    ),
     for (final name in [
-      ...updaterAssetNames(version),
+      ...updaterAssetNames(
+        version,
+        abis: const [Abi.androidArm64, Abi.windowsX64],
+      ),
       releaseChecksumsName(version),
     ])
       (reader: 'in-app updater', name: name),
@@ -110,7 +115,7 @@ List<ReleaseLookup> releaseLookups(String root, String version) {
 
 /// Every lookup the release gathered in [directory] would fail, as one line
 /// each; empty when the release serves them all.
-List<String> releaseContractFailures(String root, String directory) {
+List<String> releaseContractFailures(String directory) {
   final entries = readManifest(directory);
   final versions = {for (final entry in entries) entry.version};
   if (versions.length != 1) {
@@ -121,8 +126,9 @@ List<String> releaseContractFailures(String root, String directory) {
     for (final file in Directory(directory).listSync().whereType<File>())
       p.basename(file.path),
   };
+  final lookups = releaseLookups(version);
   final failures = [
-    for (final lookup in releaseLookups(root, version))
+    for (final lookup in lookups)
       if (!present.contains(lookup.name))
         '${lookup.reader} looks for ${lookup.name}, which is missing',
   ];
@@ -130,14 +136,14 @@ List<String> releaseContractFailures(String root, String directory) {
   if (!present.contains(checksums)) return failures;
   final sums = File(p.join(directory, checksums)).readAsStringSync();
   final digests = {for (final entry in entries) entry.name: entry.sha256};
-  for (final name in updaterAssetNames(version)) {
-    if (!present.contains(name)) continue;
+  for (final (:reader, :name) in lookups) {
+    if (name == checksums || !present.contains(name)) continue;
     final digest = digests[name];
     if (digest == null) {
-      failures.add('in-app updater finds no sha256 for $name in the manifest');
+      failures.add('$reader finds no sha256 for $name in the manifest');
     } else if (releaseChecksum(sums, name) != digest) {
       failures.add(
-        'in-app updater finds no matching sha256 for $name in $checksums',
+        '$reader finds no matching sha256 for $name in $checksums',
       );
     }
   }

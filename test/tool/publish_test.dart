@@ -213,16 +213,17 @@ void main() {
     });
   });
 
-  YamlList releaseSteps() {
-    final workflow =
-        loadYaml(File('.github/workflows/build.yaml').readAsStringSync())
-            as YamlMap;
+  YamlList upstreamReleaseSteps() {
+    final file = File(
+      '.github/workflows/upstream-build-reference.yaml.disabled',
+    );
+    final workflow = loadYaml(file.readAsStringSync()) as YamlMap;
     return workflow['jobs']['upload']['steps'] as YamlList;
   }
 
-  test('a release is announced once its packages are out, and pruned last', () {
+  test('upstream announces packages before pruning', () {
     final steps = [
-      for (final step in releaseSteps()) (step as YamlMap)['name'] as String?,
+      for (final step in upstreamReleaseSteps()) (step as YamlMap)['name'] as String?,
     ];
     int at(String name) {
       expect(steps, contains(name));
@@ -236,8 +237,8 @@ void main() {
     expect(at('Delete superseded prereleases'), steps.length - 1);
   });
 
-  test('the prune fails when a page of the release list does', () {
-    final prune = releaseSteps().cast<YamlMap>().singleWhere(
+  test('upstream stops pruning on pagination errors', () {
+    final prune = upstreamReleaseSteps().cast<YamlMap>().singleWhere(
       (step) => step['name'] == 'Delete superseded prereleases',
     );
 

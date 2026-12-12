@@ -356,17 +356,13 @@ int _check(List<String> arguments) {
   if (arguments.length != 1) {
     throw const PackageError('check takes one merged directory');
   }
-  final failures = releaseContractFailures(
-    Directory.current.path,
-    arguments.single,
-  );
+  final failures = releaseContractFailures(arguments.single);
   for (final failure in failures) {
     stderr.writeln(failure);
   }
   if (failures.isNotEmpty) {
     throw PackageError(
-      '${arguments.single} lacks ${failures.length} file(s) the site, '
-      'release notes, Homebrew cask or in-app updater look up by name',
+      '${arguments.single} has ${failures.length} release contract errors',
     );
   }
   stdout.writeln('${arguments.single} serves every name it is looked up by');

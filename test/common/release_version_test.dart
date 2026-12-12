@@ -7,6 +7,13 @@ ReleaseVersion _v(String tag) => ReleaseVersion.tryParse(tag)!;
 
 void main() {
   group('ReleaseVersion', () {
+    test('orders Nikki revisions within their upstream base', () {
+      expect(_v('v0.9.5.10'), greaterThan(_v('v0.9.5.2')));
+      expect(_v('v0.9.5.1'), greaterThan(_v('v0.9.5')));
+      expect(_v('v0.9.5.10'), lessThan(_v('v0.9.6')));
+      expect(_v('v0.9.5.10').toString(), 'v0.9.5.10');
+    });
+
     test('orders prereleases numerically and below their release', () {
       final ordered = [
         'v1.1.9',

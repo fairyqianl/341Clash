@@ -20,9 +20,10 @@ int _compare(String a, String b) {
 void main() {
   test('release builds pin a Flutter whose Linux engine draws without '
       'glBlitFramebuffer in place', () {
-    final workflow =
-        loadYaml(File('.github/workflows/build.yaml').readAsStringSync())
-            as YamlMap;
+    final file = File(
+      '.github/workflows/build-android-arm64.yml',
+    );
+    final workflow = loadYaml(file.readAsStringSync()) as YamlMap;
     final pinned = (workflow['env'] as YamlMap)['FLUTTER_VERSION'] as String;
 
     expect(
