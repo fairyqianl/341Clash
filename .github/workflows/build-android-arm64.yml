@@ -20,7 +20,7 @@ on:
         required: false
         default: true
       platforms:
-        description: 'Single-platform builds are artifacts only unless repairing the same commit'
+        description: 'Choose platforms or run tests only without signing or publishing'
         type: choice
         required: false
         default: 'all'
@@ -28,6 +28,7 @@ on:
           - all
           - android
           - windows
+          - tests
 
 permissions:
   contents: read
@@ -37,6 +38,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  TEST_ONLY: ${{ inputs.platforms == 'tests' || contains(github.event.head_commit.message, '[test only]') }}
   FLUTTER_VERSION: '3.50.1'
   GO_VERSION: '1.27.1'
   NDK_VERSION: r28c
@@ -45,7 +47,7 @@ env:
 
 jobs:
   meta:
-    name: Resolve Version
+    name: Release checks
     runs-on: ubuntu-latest
     outputs:
       base_version: ${{ steps.resolve.outputs.base_version }}
@@ -60,12 +62,54 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-          submodules: false
+          submodules: ${{ env.TEST_ONLY == 'true' && 'recursive' || 'false' }}
 
       - name: Check release assembly and single-platform repairs
         run: node --test .github/scripts/prepare-release.test.mjs
 
+      - name: Setup Flutter for full regression
+        if: env.TEST_ONLY == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Prepare full regression dependencies
+        if: env.TEST_ONLY == 'true'
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libgtk-3-dev
+          yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
+          flutter pub get
+
+      - name: Run full Flutter regression
+        if: env.TEST_ONLY == 'true'
+        timeout-minutes: 32
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/nikki-full.log"
+          if timeout --kill-after=15s 30m dart run tool/test.dart -- --reporter expanded --coverage 2>&1 |
+              tee "$log"; then
+            exit 0
+          else
+            result=$?
+          fi
+          if [[ "$result" == 124 || "$result" == 137 ]]; then
+            echo "::error::Flutter regression timed out"
+          fi
+          grep -E 'Error:|\[E\]|^ +Expected:|^ +Actual:|^ +Which:' "$log" |
+            head -n 16 | cut -c 1-300 | sed 's/^/::error::/' || true
+          grep -E '_test\.dart|^Building native assets' "$log" |
+            tail -n 6 | cut -c 1-300 | sed 's/^/::warning::Last activity - /' || true
+          exit "$result"
+
       - name: Resolve release tag and platform selection
+        if: env.TEST_ONLY != 'true'
         id: resolve
         shell: bash
         env:
@@ -234,25 +278,6 @@ jobs:
             test/tool/flutter_pin_test.dart test/tool/package_test.dart \
             test/tool/publish_test.dart test/tool/release_contract_test.dart \
             test/nikki/platform_contract_test.dart
-
-      - name: Run extended Flutter regression report
-        if: contains(github.event.head_commit.message, '[full test]')
-        continue-on-error: true
-        timeout-minutes: 20
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y libgtk-3-dev
-          cp pubspec.yaml "$RUNNER_TEMP/nikki-pubspec.yaml"
-          trap 'cp "$RUNNER_TEMP/nikki-pubspec.yaml" pubspec.yaml' EXIT
-          yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
-          flutter pub get
-          if ! dart run tool/test.dart -- --reporter expanded 2>&1 | tee "$RUNNER_TEMP/nikki-full.log"; then
-            grep -E 'Error:|\[E\]|^ +Expected:|^ +Actual:|^ +Which:' "$RUNNER_TEMP/nikki-full.log" |
-              head -n 30 | cut -c 1-350 | sed 's/^/::warning::/' || true
-            exit 1
-          fi
 
       - name: Configure private Android signing
         shell: bash
