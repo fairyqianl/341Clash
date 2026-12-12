@@ -2,13 +2,12 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/common.dart';
+import 'package:fl_clash/nikki/icons.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:prism_ui/prism_ui.dart';
-
-import 'nikki_assets.dart';
-import 'nikki_palette.dart';
 
 class NikkiNavigationSidebar extends StatelessWidget {
   const NikkiNavigationSidebar({
@@ -103,7 +102,7 @@ class _SidebarItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = NikkiPalette.of(context);
     final label = item.label.label;
-    final svgPath = NikkiAssets.navIconOf(item.label);
+    final svgPath = NikkiIcons.navIconOf(item.label);
     final fg = selected
         ? (palette.isDark ? const Color(0xFFFFFAF4) : const Color(0xFFFFFFFF))
         : palette.inkSecondary;

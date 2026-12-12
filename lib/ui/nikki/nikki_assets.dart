@@ -1,5 +1,3 @@
-import 'package:fl_clash/enum/enum.dart';
-
 /// Central registry for all NikkiClash themed visual assets (backdrops,
 /// L1 Hero character art, L2 die-cut sticker badges, and L3 vector micro-icons).
 abstract final class NikkiAssets {
@@ -88,41 +86,4 @@ abstract final class NikkiAssets {
     'assets/images/nikki/icons/group_generic_leaf.svg',
     'assets/images/nikki/icons/group_generic_gem.svg',
   ];
-
-  static String widgetIconOf(DashboardWidget widget) => switch (widget) {
-    DashboardWidget.currentOutbound => iconStatus,
-    DashboardWidget.networkSpeed => iconSpeed,
-    DashboardWidget.outboundMode => iconOutbound,
-    DashboardWidget.vpnButton => iconVpn,
-    DashboardWidget.networkTakeover => iconTakeover,
-    DashboardWidget.serviceStatus => iconService,
-    DashboardWidget.profiles => iconProfiles,
-    DashboardWidget.proxyGroups => iconProxyGroups,
-    DashboardWidget.connectionStats => iconConnections,
-    DashboardWidget.intranetIp => iconIntranetIp,
-    DashboardWidget.memoryInfo => iconMemory,
-  };
-
-  static String widgetBadgeOf(DashboardWidget widget) => switch (widget) {
-    DashboardWidget.currentOutbound => badgeConnect,
-    DashboardWidget.networkSpeed => badgeSpeed,
-    DashboardWidget.outboundMode => badgeOutboundMode,
-    DashboardWidget.vpnButton => badgeVpn,
-    DashboardWidget.networkTakeover => badgeVpn,
-    DashboardWidget.serviceStatus => badgeService,
-    DashboardWidget.profiles => badgeProfiles,
-    DashboardWidget.proxyGroups => badgeProxyGroups,
-    DashboardWidget.connectionStats => badgeStats,
-    DashboardWidget.intranetIp => badgeLanIp,
-    DashboardWidget.memoryInfo => badgeMemoryClean,
-  };
-
-  static String? navIconOf(PageLabel label) => switch (label) {
-    PageLabel.dashboard => navDashboard,
-    PageLabel.proxies => navProxies,
-    PageLabel.profiles => navProfiles,
-    PageLabel.requests => navRequests,
-    PageLabel.tools => navTools,
-    _ => null,
-  };
 }

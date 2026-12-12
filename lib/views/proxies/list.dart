@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/nikki/nikki_group_badge.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -865,17 +866,18 @@ class _GroupActions extends StatelessWidget {
           else
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
+              decoration: ShapeDecoration(
+                shape: AppShape.all(12).copyWith(
+                  side: BorderSide(
+                    color: palette.cardRimMid.withValues(
+                      alpha: palette.isDark ? 0.50 : 0.65,
+                    ),
+                    width: 0.9,
+                  ),
+                ),
                 color: palette.isDark
                     ? palette.tone.withValues(alpha: 0.85)
                     : const Color(0xD6FCECF3),
-                border: Border.all(
-                  color: palette.cardRimMid.withValues(
-                    alpha: palette.isDark ? 0.50 : 0.65,
-                  ),
-                  width: 0.9,
-                ),
               ),
               child: Text(
                 groupType,

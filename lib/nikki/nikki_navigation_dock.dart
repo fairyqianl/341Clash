@@ -2,14 +2,12 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/common.dart';
+import 'package:fl_clash/nikki/icons.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:prism_ui/prism_ui.dart';
-
-import 'nikki_assets.dart';
-import 'nikki_ornate_frame.dart';
-import 'nikki_palette.dart';
 
 /// Liquid pearl-glass / twilight-plum floating bottom navigation capsule
 /// with champagne-gold double rim, crisp top glass specular reflection, and
@@ -133,7 +131,7 @@ class _DockItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = NikkiPalette.of(context);
     final label = item.label.label;
-    final svgPath = NikkiAssets.navIconOf(item.label);
+    final svgPath = NikkiIcons.navIconOf(item.label);
     final fg = selected
         ? (palette.isDark ? const Color(0xFFFFFAF4) : const Color(0xFFFFFFFF))
         : palette.inkSecondary;
@@ -164,18 +162,18 @@ class _DockItem extends StatelessWidget {
           child: AnimatedContainer(
             duration: context.motionDuration(const Duration(milliseconds: 240)),
             curve: Curves.easeOutCubic,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(27),
+            decoration: ShapeDecoration(
+              shape: AppShape.all(27).copyWith(
+                side: selected
+                    ? BorderSide(
+                        color: palette.isDark
+                            ? palette.champagneLight.withValues(alpha: 0.65)
+                            : const Color(0xB8FFFFFF),
+                      )
+                    : BorderSide.none,
+              ),
               gradient: selected ? palette.activePillGradient : null,
-              border: selected
-                  ? Border.all(
-                      color: palette.isDark
-                          ? palette.champagneLight.withValues(alpha: 0.65)
-                          : const Color(0xB8FFFFFF),
-                      width: 1.0,
-                    )
-                  : null,
-              boxShadow: selected
+              shadows: selected
                   ? [
                       BoxShadow(
                         color: palette.rose.withValues(
@@ -198,8 +196,8 @@ class _DockItem extends StatelessWidget {
                     right: 10,
                     height: 16,
                     child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
+                      decoration: ShapeDecoration(
+                        shape: AppShape.all(12),
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,

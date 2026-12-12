@@ -1,11 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-
-import 'nikki_assets.dart';
-import 'nikki_palette.dart';
 
 typedef _MedallionStyle = ({
   String asset,

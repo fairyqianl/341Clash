@@ -32,14 +32,14 @@ class NikkiOrnateFramePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final outer = RRect.fromRectAndRadius(
+    final outer = RSuperellipse.fromRectAndRadius(
       rect.deflate(strokeWidth / 2),
       Radius.circular(math.max(0, radius - strokeWidth / 2)),
     );
 
     // 1. Subtle pearlescent top specular sheen across the upper glass curve
     canvas.save();
-    canvas.clipRRect(outer);
+    canvas.clipRSuperellipse(outer);
     final sheenRect = Rect.fromLTWH(0, 0, size.width, size.height * 0.42);
     canvas.drawRect(
       sheenRect,
@@ -56,11 +56,11 @@ class NikkiOrnateFramePainter extends CustomPainter {
     canvas.restore();
 
     // 2. Inner inset pearl-white hairline specular rim (jewel-box depth)
-    final inner = RRect.fromRectAndRadius(
+    final inner = RSuperellipse.fromRectAndRadius(
       rect.deflate(strokeWidth + 1.35),
       Radius.circular(math.max(0, radius - strokeWidth - 1.35)),
     );
-    canvas.drawRRect(
+    canvas.drawRSuperellipse(
       inner,
       Paint()
         ..style = PaintingStyle.stroke
@@ -86,7 +86,7 @@ class NikkiOrnateFramePainter extends CustomPainter {
             palette.cardRimEnd,
             palette.cardRimMid,
           ];
-    canvas.drawRRect(
+    canvas.drawRSuperellipse(
       outer,
       Paint()
         ..style = PaintingStyle.stroke
@@ -117,7 +117,7 @@ class NikkiOrnateFramePainter extends CustomPainter {
 
     // 5. Optional semantic foreground outline (e.g. root-access highlight)
     if (accentSide case final side? when side != BorderSide.none) {
-      canvas.drawRRect(outer, side.toPaint());
+      canvas.drawRSuperellipse(outer, side.toPaint());
     }
   }
 
@@ -177,11 +177,11 @@ class NikkiGlassSurface extends StatelessWidget {
         gradient ??
         (highlighted ? palette.cardSelectedGradient : palette.cardGlassGradient);
     final effectiveShadows = shadows ?? palette.cardShadows;
-    final borderRadius = BorderRadius.circular(radius);
+    final borderRadius = AppRadius.all(radius);
 
     Widget surface = DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: borderRadius,
+      decoration: ShapeDecoration(
+        shape: AppShape.of(borderRadius),
         gradient: effectiveGradient,
       ),
       child: CustomPaint(
@@ -197,7 +197,7 @@ class NikkiGlassSurface extends StatelessWidget {
     );
 
     if (blurSigma > 0) {
-      surface = ClipRRect(
+      surface = ClipRSuperellipse(
         borderRadius: borderRadius,
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
@@ -205,7 +205,7 @@ class NikkiGlassSurface extends StatelessWidget {
         ),
       );
     } else {
-      surface = ClipRRect(borderRadius: borderRadius, child: surface);
+      surface = ClipRSuperellipse(borderRadius: borderRadius, child: surface);
     }
 
     if (effectiveShadows.isEmpty) {
@@ -239,17 +239,17 @@ class _OutsideGlowShadowPainter extends CustomPainter {
       final pad = s.offset.distance + s.spreadRadius.abs() + s.blurRadius * 3 + 4;
       if (pad > maxPad) maxPad = pad;
     }
-    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    final shape = RSuperellipse.fromRectAndRadius(rect, Radius.circular(radius));
     final clipPath = Path()
       ..fillType = PathFillType.evenOdd
       ..addRect(rect.inflate(maxPad))
-      ..addRRect(rrect);
+      ..addRSuperellipse(shape);
     canvas.save();
     canvas.clipPath(clipPath);
     for (final s in shadows) {
       final shadowRect = rect.shift(s.offset).inflate(s.spreadRadius);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(shadowRect, Radius.circular(radius)),
+      canvas.drawRSuperellipse(
+        RSuperellipse.fromRectAndRadius(shadowRect, Radius.circular(radius)),
         s.toPaint(),
       );
     }
@@ -385,12 +385,12 @@ class NikkiJewelButtonGroup extends StatelessWidget {
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
+      child: ClipRSuperellipse(
+        borderRadius: AppRadius.all(radius),
         child: Container(
           height: height,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(radius),
+          decoration: ShapeDecoration(
+            shape: AppShape.all(radius),
             gradient: palette.jewelButtonGradient,
           ),
           child: CustomPaint(

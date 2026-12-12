@@ -120,15 +120,18 @@ class _NikkiModeTrack extends StatelessWidget {
     return Container(
       height: pillHeight + 6,
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular((pillHeight + 6) / 2),
+      decoration: ShapeDecoration(
+        shape: AppShape.all((pillHeight + 6) / 2).copyWith(
+          side: BorderSide(
+            color: palette.cardRimEnd.withValues(
+              alpha: palette.isDark ? 0.36 : 0.62,
+            ),
+            width: 0.9,
+          ),
+        ),
         color: palette.isDark
             ? palette.tone.withValues(alpha: 0.72)
             : const Color(0xA8F6EAF2),
-        border: Border.all(
-          color: palette.cardRimEnd.withValues(alpha: palette.isDark ? 0.36 : 0.62),
-          width: 0.9,
-        ),
       ),
       child: Row(
         spacing: 4,
@@ -180,25 +183,26 @@ class _NikkiModeSegment extends StatelessWidget {
             duration: context.motionDuration(const Duration(milliseconds: 220)),
             curve: Curves.easeOutCubic,
             height: height,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius),
+            decoration: ShapeDecoration(
+              shape: AppShape.all(radius).copyWith(
+                side: BorderSide(
+                  color: selected
+                      ? (palette.isDark
+                            ? palette.champagneLight.withValues(alpha: 0.68)
+                            : const Color(0xCCFFFFFF))
+                      : palette.cardRimEnd.withValues(
+                          alpha: palette.isDark ? 0.22 : 0.36,
+                        ),
+                  width: selected ? 1.0 : 0.75,
+                ),
+              ),
               gradient: selected ? palette.activePillGradient : null,
               color: selected
                   ? null
                   : (palette.isDark
                         ? const Color(0x38433166)
                         : const Color(0x70FFFFFF)),
-              border: Border.all(
-                color: selected
-                    ? (palette.isDark
-                          ? palette.champagneLight.withValues(alpha: 0.68)
-                          : const Color(0xCCFFFFFF))
-                    : palette.cardRimEnd.withValues(
-                        alpha: palette.isDark ? 0.22 : 0.36,
-                      ),
-                width: selected ? 1.0 : 0.75,
-              ),
-              boxShadow: selected
+              shadows: selected
                   ? [
                       BoxShadow(
                         color: palette.rose.withValues(
@@ -221,8 +225,8 @@ class _NikkiModeSegment extends StatelessWidget {
                     right: 8,
                     height: height * 0.38,
                     child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(radius),
+                      decoration: ShapeDecoration(
+                        shape: AppShape.all(radius),
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,

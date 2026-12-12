@@ -280,14 +280,14 @@ class _SpeedTile extends StatelessWidget {
     const tileRadius = DashboardCorner.mobileBlock;
     return LayoutBuilder(
       builder: (context, constraints) {
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(tileRadius),
+        return ClipRSuperellipse(
+          borderRadius: AppRadius.all(tileRadius),
           child: Container(
             constraints: BoxConstraints(
               minHeight: math.max(76.0, constraints.maxWidth / _aspectRatio),
             ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(tileRadius),
+            decoration: ShapeDecoration(
+              shape: AppShape.all(tileRadius),
               gradient: direction == TrafficDirection.upload
                   ? palette.uploadTileGradient
                   : palette.downloadTileGradient,

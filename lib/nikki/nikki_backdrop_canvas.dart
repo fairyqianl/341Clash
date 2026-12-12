@@ -1,8 +1,6 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:flutter/widgets.dart';
-
-import 'nikki_assets.dart';
-import 'nikki_palette.dart';
 
 /// Single authoritative Miraland backdrop rendered behind the main app shell.
 ///

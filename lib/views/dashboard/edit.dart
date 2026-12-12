@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/nikki/icons.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -570,7 +571,7 @@ class _AddRow extends StatelessWidget {
             ),
             child: Center(
               child: NikkiMicroIcon(
-                NikkiAssets.widgetIconOf(item),
+                NikkiIcons.widgetIconOf(item),
                 size: 22,
               ),
             ),
