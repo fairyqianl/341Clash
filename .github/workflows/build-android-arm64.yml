@@ -317,7 +317,7 @@ jobs:
 
       - name: Test Windows protocol and proxy ownership
         shell: pwsh
-        run: cargo test --locked --manifest-path plugins/rust_api/rust/Cargo.toml --lib launch::windows::tests proxy::windows::tests
+        run: cargo test --locked --manifest-path plugins/rust_api/rust/Cargo.toml --lib windows::tests
 
       - name: Test Windows Helper service
         shell: pwsh
