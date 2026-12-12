@@ -4,7 +4,7 @@ use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_SUCCESS};
 use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegGetValueW, RegOpenKeyExW, RegSetValueExW,
-    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_BINARY,
+    HKEY, HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_BINARY,
     REG_OPTION_NON_VOLATILE, REG_ROUTINE_FLAGS, REG_SZ, REG_VALUE_TYPE, RRF_RT_REG_BINARY,
     RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
 };
@@ -41,12 +41,39 @@ pub fn set_autostart(id: &str, _display_name: &str, executable: &str, enabled: b
 }
 
 pub fn register_url_scheme(scheme: &str, executable: &str) -> bool {
+    match Key::open_with(HKEY_CLASSES_ROOT, scheme, KEY_READ) {
+        Ok(existing) => {
+            let command = Key::open(existing.0, URL_COMMAND_KEY).and_then(|key| key.string(""));
+            if !command.as_deref().is_some_and(stale_nikki_command) {
+                return true;
+            }
+        }
+        Err(ERROR_FILE_NOT_FOUND) => {}
+        Err(_) => return false,
+    }
     let Some(protocol) = Key::create(HKEY_CURRENT_USER, &url_protocol_key(scheme)) else {
         return false;
     };
     protocol.set_string(URL_PROTOCOL_VALUE, "")
         && Key::create(protocol.0, URL_COMMAND_KEY)
             .is_some_and(|command| command.set_string("", &url_command(executable)))
+}
+
+fn stale_nikki_command(command: &str) -> bool {
+    let Some(path) = command
+        .strip_prefix('"')
+        .and_then(|s| s.strip_suffix(r#"" "%1""#))
+    else {
+        return false;
+    };
+    if path.starts_with(r"\\") {
+        return false;
+    }
+    let path = std::path::Path::new(path);
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.eq_ignore_ascii_case("NikkiClash.exe"))
+        && matches!(path.try_exists(), Ok(false))
 }
 
 pub fn read_local_machine_dword(key: &str, value: &str) -> Option<u32> {
@@ -62,19 +89,23 @@ struct Key(HKEY);
 
 impl Key {
     fn open(root: HKEY, path: &str) -> Option<Self> {
-        Self::open_with(root, path, KEY_READ)
+        Self::open_with(root, path, KEY_READ).ok()
     }
 
     fn open_writable(root: HKEY, path: &str) -> Option<Self> {
-        Self::open_with(root, path, KEY_READ | KEY_WRITE)
+        Self::open_with(root, path, KEY_READ | KEY_WRITE).ok()
     }
 
-    fn open_with(root: HKEY, path: &str, access: u32) -> Option<Self> {
+    fn open_with(root: HKEY, path: &str, access: u32) -> Result<Self, u32> {
         let path = wide(path);
         let mut key: HKEY = null_mut();
         // SAFETY: `path` is NUL-terminated and outlives the call.
         let status = unsafe { RegOpenKeyExW(root, path.as_ptr(), 0, access, &mut key) };
-        (status == ERROR_SUCCESS).then_some(Self(key))
+        if status == ERROR_SUCCESS {
+            Ok(Self(key))
+        } else {
+            Err(status)
+        }
     }
 
     fn create(root: HKEY, path: &str) -> Option<Self> {
@@ -187,5 +218,19 @@ impl Drop for Key {
         unsafe {
             RegCloseKey(self.0);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn repairs_only_a_missing_nikki_handler() {
+        assert!(stale_nikki_command(&url_command(r"missing\NikkiClash.exe")));
+        assert!(!stale_nikki_command(&url_command(r"other\FlClash.exe")));
+        assert!(!stale_nikki_command(&url_command(r"other\341Clash.exe")));
+        assert!(!stale_nikki_command(r#""NikkiClash.exe" --open "%1""#));
+        assert!(!stale_nikki_command(&url_command(r"\\share\NikkiClash.exe")));
     }
 }

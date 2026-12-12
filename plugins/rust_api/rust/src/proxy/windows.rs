@@ -2,8 +2,7 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 use std::mem::{size_of, zeroed};
 use std::ptr::{null, null_mut};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, MutexGuard, Once};
+use std::sync::{LazyLock, Mutex, MutexGuard, Once};
 use std::time::Duration;
 
 use windows_sys::core::PWSTR;
@@ -33,48 +32,89 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use super::wininet::{bypass_list, local_pac_port, local_proxy_port};
 use super::{Target, PROXY_HOST};
 
-static APPLIED: AtomicBool = AtomicBool::new(false);
-static SETTINGS: Mutex<()> = Mutex::new(());
+type Applied = HashMap<Vec<u16>, ProxySetting>;
+static SETTINGS: LazyLock<Mutex<Applied>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+#[derive(Clone)]
+enum ProxySetting {
+    Manual { server: String, bypass: String },
+    Pac(String),
+}
+
+impl ProxySetting {
+    fn matches(&self, flags: u32, server: &str, bypass: &str, url: &str) -> bool {
+        match self {
+            Self::Manual {
+                server: host,
+                bypass: exclusions,
+            } => {
+                flags == (PROXY_TYPE_DIRECT | PROXY_TYPE_PROXY)
+                    && server == host.as_str()
+                    && bypass == exclusions.as_str()
+            }
+            Self::Pac(target) => {
+                flags == (PROXY_TYPE_DIRECT | PROXY_TYPE_AUTO_PROXY_URL) && url == target.as_str()
+            }
+        }
+    }
+}
 
 pub fn start(target: &Target) -> bool {
     watch_session_end();
-    let _settings = lock_settings();
-    // A start that reports failure can still have written the setting.
-    APPLIED.store(true, Ordering::SeqCst);
     match target {
         Target::Manual {
             port,
             bypass_domain,
         } => {
-            let mut server = wide(&format!("{PROXY_HOST}:{port}"));
-            let mut bypass = wide(&bypass_list(bypass_domain));
-            apply_to_connections(&mut [
-                flags_option(PROXY_TYPE_DIRECT | PROXY_TYPE_PROXY),
-                string_option(INTERNET_PER_CONN_PROXY_SERVER, server.as_mut_ptr()),
-                string_option(INTERNET_PER_CONN_PROXY_BYPASS, bypass.as_mut_ptr()),
-            ])
+            let server = format!("{PROXY_HOST}:{port}");
+            let bypass = bypass_list(bypass_domain);
+            let mut host = wide(&server);
+            let mut exclusions = wide(&bypass);
+            apply_to_connections(
+                ProxySetting::Manual { server, bypass },
+                &mut [
+                    flags_option(PROXY_TYPE_DIRECT | PROXY_TYPE_PROXY),
+                    string_option(INTERNET_PER_CONN_PROXY_SERVER, host.as_mut_ptr()),
+                    string_option(INTERNET_PER_CONN_PROXY_BYPASS, exclusions.as_mut_ptr()),
+                ],
+            )
         }
         Target::Pac { url } => {
-            let mut url = wide(url);
-            apply_to_connections(&mut [
-                flags_option(PROXY_TYPE_DIRECT | PROXY_TYPE_AUTO_PROXY_URL),
-                string_option(INTERNET_PER_CONN_AUTOCONFIG_URL, url.as_mut_ptr()),
-            ])
+            let mut pac = wide(url);
+            apply_to_connections(
+                ProxySetting::Pac(url.clone()),
+                &mut [
+                    flags_option(PROXY_TYPE_DIRECT | PROXY_TYPE_AUTO_PROXY_URL),
+                    string_option(INTERNET_PER_CONN_AUTOCONFIG_URL, pac.as_mut_ptr()),
+                ],
+            )
         }
     }
 }
 
 pub fn stop() -> bool {
-    let _settings = lock_settings();
-    stop_locked()
-}
-
-fn stop_locked() -> bool {
-    let stopped = apply_to_connections(&mut [flags_option(PROXY_TYPE_DIRECT)]);
-    if stopped {
-        APPLIED.store(false, Ordering::SeqCst);
+    let mut applied = lock_settings();
+    if applied.is_empty() {
+        return true;
     }
-    stopped
+    let stopped = for_each_connection(|name, connection| {
+        let Some(ours) = applied.get(&name) else {
+            return true;
+        };
+        let Some((flags, server, bypass, url)) = query_proxy(connection) else {
+            return false;
+        };
+        if ours.matches(flags, &server, &bypass, &url) {
+            return set_options(connection, &mut [flags_option(PROXY_TYPE_DIRECT)]);
+        }
+        applied.remove(&name);
+        true
+    });
+    let notified = notify_settings_changed();
+    if stopped && notified {
+        applied.clear();
+    }
+    stopped && notified
 }
 
 /// Clears a `127.0.0.1:<port>` proxy or PAC URL that nothing listens behind. The
@@ -84,7 +124,7 @@ fn clear_stale() -> bool {
     let _settings = lock_settings();
     let mut released = HashMap::new();
     let cleared =
-        for_each_connection(|connection| clear_stale_for_connection(connection, &mut released));
+        for_each_connection(|_, connection| clear_stale_for_connection(connection, &mut released));
     let notified = notify_settings_changed();
     cleared && notified
 }
@@ -94,7 +134,7 @@ pub extern "C" fn flclash_clear_stale_proxy() -> bool {
     clear_stale()
 }
 
-fn lock_settings() -> MutexGuard<'static, ()> {
+fn lock_settings() -> MutexGuard<'static, Applied> {
     SETTINGS
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -143,10 +183,17 @@ fn set_options(connection: PWSTR, options: &mut [INTERNET_PER_CONN_OPTIONW]) -> 
     }
 }
 
-fn apply_to_connections(options: &mut [INTERNET_PER_CONN_OPTIONW]) -> bool {
-    let applied = for_each_connection(|connection| set_options(connection, options));
+fn apply_to_connections(setting: ProxySetting, options: &mut [INTERNET_PER_CONN_OPTIONW]) -> bool {
+    let mut applied = lock_settings();
+    let success = for_each_connection(|name, connection| {
+        if !set_options(connection, options) {
+            return false;
+        }
+        applied.insert(name, setting.clone());
+        true
+    });
     let notified = notify_settings_changed();
-    applied && notified
+    success && notified
 }
 
 fn notify_settings_changed() -> bool {
@@ -158,8 +205,8 @@ fn notify_settings_changed() -> bool {
 
 /// The LAN settings, then every dial-up and VPN entry, each of which keeps
 /// its own proxy configuration.
-fn for_each_connection(mut visit: impl FnMut(PWSTR) -> bool) -> bool {
-    let mut success = visit(null_mut());
+fn for_each_connection(mut visit: impl FnMut(Vec<u16>, PWSTR) -> bool) -> bool {
+    let mut success = visit(Vec::new(), null_mut());
     let mut size = 0u32;
     let mut count = 0u32;
     let ret = unsafe { RasEnumEntriesW(null(), null(), null_mut(), &mut size, &mut count) };
@@ -178,7 +225,13 @@ fn for_each_connection(mut visit: impl FnMut(PWSTR) -> bool) -> bool {
             unsafe { RasEnumEntriesW(null(), null(), entries.as_mut_ptr(), &mut size, &mut count) };
         if ret == ERROR_SUCCESS {
             for entry in entries.iter_mut().take(count as usize) {
-                success = visit(entry.szEntryName.as_mut_ptr()) && success;
+                let name = entry
+                    .szEntryName
+                    .iter()
+                    .copied()
+                    .take_while(|c| *c != 0)
+                    .collect();
+                success = visit(name, entry.szEntryName.as_mut_ptr()) && success;
             }
         } else {
             success = false;
@@ -189,11 +242,12 @@ fn for_each_connection(mut visit: impl FnMut(PWSTR) -> bool) -> bool {
     success
 }
 
-fn clear_stale_for_connection(connection: PWSTR, released: &mut HashMap<u16, bool>) -> bool {
+fn query_proxy(connection: PWSTR) -> Option<(u32, String, String, String)> {
     let mut options = [
         flags_option(0),
         string_option(INTERNET_PER_CONN_PROXY_SERVER, null_mut()),
         string_option(INTERNET_PER_CONN_AUTOCONFIG_URL, null_mut()),
+        string_option(INTERNET_PER_CONN_PROXY_BYPASS, null_mut()),
     ];
     let mut list = option_list(connection, &mut options);
     let mut size = size_of::<INTERNET_PER_CONN_OPTION_LISTW>() as u32;
@@ -206,11 +260,19 @@ fn clear_stale_for_connection(connection: PWSTR, released: &mut HashMap<u16, boo
         ) != 0
     };
     if !queried {
-        return false;
+        return None;
     }
     let flags = unsafe { options[0].Value.dwValue };
     let server = unsafe { take_global_string(options[1].Value.pszValue) };
     let pac_url = unsafe { take_global_string(options[2].Value.pszValue) };
+    let bypass = unsafe { take_global_string(options[3].Value.pszValue) };
+    Some((flags, server, bypass, pac_url))
+}
+
+fn clear_stale_for_connection(connection: PWSTR, released: &mut HashMap<u16, bool>) -> bool {
+    let Some((flags, server, _, pac_url)) = query_proxy(connection) else {
+        return false;
+    };
     let mut is_released = |port: u16| {
         *released
             .entry(port)
@@ -361,10 +423,34 @@ unsafe extern "system" fn session_window_proc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
-    if message == WM_ENDSESSION && wparam != 0 && APPLIED.load(Ordering::SeqCst) {
-        let _settings = lock_settings();
-        stop_locked();
+    if message == WM_ENDSESSION && wparam != 0 {
+        stop();
         return 0;
     }
     DefWindowProcW(window, message, wparam, lparam)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_a_replacement_proxy_or_pac() {
+        let manual = PROXY_TYPE_DIRECT | PROXY_TYPE_PROXY;
+        let auto = PROXY_TYPE_DIRECT | PROXY_TYPE_AUTO_PROXY_URL;
+        let server = "127.0.0.1:7890";
+        let url = "http://127.0.0.1:1234/flclash.pac";
+        let proxy = ProxySetting::Manual {
+            server: server.into(),
+            bypass: "localhost".into(),
+        };
+        assert!(proxy.matches(manual, server, "localhost", ""));
+        assert!(!proxy.matches(manual, "127.0.0.1:7891", "localhost", ""));
+        assert!(!proxy.matches(manual, server, "changed", ""));
+        assert!(!proxy.matches(auto, server, "localhost", url));
+        let pac = ProxySetting::Pac(url.into());
+        assert!(pac.matches(auto, "", "", url));
+        assert!(!pac.matches(auto, "", "", "http://127.0.0.1:4321/flclash.pac"));
+        assert!(!pac.matches(manual, server, "", url));
+    }
 }

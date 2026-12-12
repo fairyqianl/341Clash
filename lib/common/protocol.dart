@@ -9,7 +9,7 @@ const protocolSchemes = ['clash', 'clashmeta', 'flclash'];
 
 /// A user-level desktop entry that claims the schemes for the running binary,
 /// so an AppImage or a development build is reachable without a packaged
-/// .desktop file. Rewritten on every launch, like the Windows registry keys.
+/// .desktop file. Rewritten on every Linux launch.
 class LinuxProtocolRegistrationPlan {
   final List<String> schemes;
   final String executable;
