@@ -18,13 +18,23 @@ import 'add.dart';
 import 'edit.dart';
 import 'preview.dart';
 
+const _profileTitleGap = 2.0;
+const _profileRibbonGap = 3.0;
+const _profileRibbonHeight = 13.0;
+const _profileSpinnerSize = 24.0;
+
 double get _profileItemHeight {
   final measure = globalState.measure;
   return listRowExtent(
-        titleHeight: measure.textHeight(AppTextStyle.headline),
+        titleHeight: math.max(
+          _profileSpinnerSize,
+          measure.textHeight(AppTextStyle.headline),
+        ),
         subtitleHeight: measure.textHeight(AppTextStyle.footnote),
       ) +
-      16;
+      _profileTitleGap +
+      _profileRibbonGap +
+      _profileRibbonHeight;
 }
 
 class ProfilesView extends ConsumerStatefulWidget {
@@ -404,7 +414,10 @@ class ProfileItem extends ConsumerWidget {
         children: [...previousChildren, ?currentChild],
       ),
       child: isUpdating
-          ? const ActivityIndicator(key: ValueKey('updating'), size: 24)
+          ? const ActivityIndicator(
+              key: ValueKey('updating'),
+              size: _profileSpinnerSize,
+            )
           : LastUpdateTimeText(
               key: const ValueKey('lastUpdate'),
               lastUpdateDate: profile.lastUpdateDate,
@@ -632,7 +645,7 @@ class ProfileItem extends ConsumerWidget {
                             _buildTrailing(context, isUpdating: isUpdating),
                         ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: _profileTitleGap),
                       Text(
                         _subtitle(context),
                         style: AppTextStyle.footnote
@@ -641,10 +654,10 @@ class ProfileItem extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: _profileRibbonGap),
                       NikkiWavyRibbon(
                         value: subscriptionInfo?.usage,
-                        height: 13,
+                        height: _profileRibbonHeight,
                         compact: true,
                       ),
                     ],

@@ -288,7 +288,7 @@ void main() {
     final sidebar = find.byType(NikkiNavigationSidebar);
     expect(tester.getSize(sidebar).width, 204);
 
-    await tester.tap(find.byTooltip('Collapse'));
+    await tester.tap(find.text('Collapse'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(container.read(appSettingProvider).sidebarExpanded, isFalse);

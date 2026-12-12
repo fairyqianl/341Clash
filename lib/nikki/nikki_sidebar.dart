@@ -83,6 +83,13 @@ class NikkiNavigationSidebar extends StatelessWidget {
   }
 }
 
+Widget _iconSlot({required bool showLabel, required Widget child}) {
+  final icon = Center(child: child);
+  return showLabel
+      ? SizedBox(width: 52, child: icon)
+      : Expanded(child: icon);
+}
+
 class _SidebarItem extends StatelessWidget {
   const _SidebarItem({
     required this.item,
@@ -124,7 +131,6 @@ class _SidebarItem extends StatelessWidget {
 
     final labelOpacity = ((availableWidth - 80.0) / 56.0).clamp(0.0, 1.0);
     final showLabel = availableWidth > 80.0;
-    final iconSlotWidth = math.min(52.0, availableWidth);
 
     final tile = Semantics(
       button: true,
@@ -194,10 +200,7 @@ class _SidebarItem extends StatelessWidget {
                     ),
                   Row(
                     children: [
-                      SizedBox(
-                        width: iconSlotWidth,
-                        child: Center(child: iconWidget),
-                      ),
+                      _iconSlot(showLabel: showLabel, child: iconWidget),
                       if (showLabel)
                         Expanded(
                           child: Padding(
@@ -264,7 +267,6 @@ class _SidebarToggleButton extends StatelessWidget {
         : context.appLocalizations.showMore;
     final labelOpacity = ((availableWidth - 80.0) / 56.0).clamp(0.0, 1.0);
     final showLabel = availableWidth > 80.0;
-    final iconSlotWidth = math.min(52.0, availableWidth);
 
     final button = Semantics(
       button: true,
@@ -288,16 +290,14 @@ class _SidebarToggleButton extends StatelessWidget {
             ),
             child: Row(
               children: [
-                SizedBox(
-                  width: iconSlotWidth,
-                  child: Center(
-                    child: GlyphIcon(
-                      expanded
-                          ? AppGlyphs.chevronBack
-                          : AppGlyphs.chevronForward,
-                      size: 16,
-                      color: palette.inkSecondary,
-                    ),
+                _iconSlot(
+                  showLabel: showLabel,
+                  child: GlyphIcon(
+                    expanded
+                        ? AppGlyphs.chevronBack
+                        : AppGlyphs.chevronForward,
+                    size: 16,
+                    color: palette.inkSecondary,
                   ),
                 ),
                 if (showLabel)
