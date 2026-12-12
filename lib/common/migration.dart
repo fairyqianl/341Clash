@@ -2,6 +2,7 @@ import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/nikki/upgrades.dart';
 import 'package:prism_ui/color.dart';
 
 import 'preferences.dart';
@@ -99,37 +100,24 @@ class Migration {
     3: _followSystemColors,
     4: _turnOffSidebarBlur,
     5: _fixFormerDefaultHosts,
-    6: _migrateNikkiDefaultPrimary,
-    7: _migrateNikkiPreReleaseChannel,
+    ...nikkiUpgrades,
   };
 
-  Future<Config> run() async {
-    final configMap = await _store.getConfigMap();
-    final config = await _migrate(configMap);
-    return _upgrade(config, installed: configMap != null);
-  }
-
-  Future<Config> _upgrade(Config config, {required bool installed}) async {
-    final from = await _store.getUpgradeVersion();
+  Config _upgrade(Config config, int from, {required bool installed}) {
     if (from >= upgradeVersion) {
       return config;
     }
+    if (!installed) return nikkiInstallDefaults(config);
     var upgraded = config;
-    if (installed) {
-      for (var version = from + 1; version <= upgradeVersion; version++) {
-        upgraded = _upgrades[version]!(upgraded);
-      }
-    } else {
-      upgraded = _migrateNikkiPreReleaseChannel(upgraded);
+    for (var version = from + 1; version <= upgradeVersion; version++) {
+      upgraded = _upgrades[version]!(upgraded);
     }
-    if (upgraded != config && !await _store.saveConfig(upgraded)) {
-      return config;
-    }
-    await _store.setUpgradeVersion(upgradeVersion);
     return upgraded;
   }
 
-  Future<Config> _migrate(Map<String, Object?>? configMap) async {
+  Future<Config> run() async {
+    final configMap = await _store.getConfigMap();
+    final from = await _store.getUpgradeVersion();
     var oldVersion = await _store.getVersion();
     Config? config;
     if (oldVersion > currentVersion) {
@@ -152,10 +140,18 @@ class Migration {
         final hasPlainTextDavPassword =
             storedDavPassword != null &&
             storedDavPassword == config.davProps?.password;
-        if (hasPlainTextDavPassword && !await _store.saveConfig(config)) {
-          throw StateError('Failed to obfuscate the legacy WebDAV password');
+        final upgraded = _upgrade(config, from, installed: configMap != null);
+        if ((hasPlainTextDavPassword || upgraded != config) &&
+            !await _store.saveConfig(upgraded)) {
+          if (hasPlainTextDavPassword) {
+            throw StateError('Failed to obfuscate the legacy WebDAV password');
+          }
+          return config;
         }
-        return config;
+        if (from < upgradeVersion) {
+          await _store.setUpgradeVersion(upgradeVersion);
+        }
+        return upgraded;
       }
     }
 
@@ -180,7 +176,11 @@ class Migration {
       }
     }
 
-    config = Config.realFromJson(data.configMap);
+    config = _upgrade(
+      Config.realFromJson(data.configMap),
+      from,
+      installed: configMap != null,
+    );
     await _store.restore(data);
     if (!await _store.saveConfig(config)) {
       // An unopenable store is reported later by the corrupt-cache dialog,
@@ -194,6 +194,9 @@ class Migration {
       await _store.clearClashConfig();
     }
     await _store.setVersion(currentVersion);
+    if (from < upgradeVersion) {
+      await _store.setUpgradeVersion(upgradeVersion);
+    }
     return config;
   }
 }
@@ -297,46 +300,6 @@ String? _getStoredDavPassword(Map<String, Object?>? configMap) {
   }
   final password = dav['password'];
   return password is String && password.isNotEmpty ? password : null;
-}
-
-const _legacyUpstreamBlues = {
-  0xFF007AFF,
-  0xFF0088FF,
-  0xFF2196F3,
-  0xFF2E73F5,
-};
-
-// Upgrades installs carrying the upstream FlClash blue default onto
-// NikkiClash's rose-gold primary while preserving any non-blue user choice.
-Config _migrateNikkiDefaultPrimary(Config config) {
-  final theme = config.themeProps;
-  if (!_legacyUpstreamBlues.contains(theme.primaryColor)) {
-    return config;
-  }
-  return config.copyWith(
-    themeProps: theme.copyWith(
-      primaryColor: defaultPrimaryColor,
-      primaryColors: [
-        defaultPrimaryColor,
-        for (final color in theme.primaryColors)
-          if (color != defaultPrimaryColor) color,
-      ],
-    ),
-  );
-}
-
-// NikkiClash publishes isolated Pre-releases so it never collides with stock
-// 341Clash on the same repository; default both upgrades and fresh installs
-// onto the Pre-release channel once while allowing later manual overrides.
-Config _migrateNikkiPreReleaseChannel(Config config) {
-  if (config.appSettingProps.updateChannel == UpdateChannel.pre) {
-    return config;
-  }
-  return config.copyWith(
-    appSettingProps: config.appSettingProps.copyWith(
-      updateChannel: UpdateChannel.pre,
-    ),
-  );
 }
 
 final migration = Migration(store: const _AppMigrationStore());

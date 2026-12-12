@@ -167,6 +167,7 @@ void main() {
       final store = _FakeMigrationStore(
         configMap: null,
         version: 0,
+        upgradeVersion: 0,
         configSaveResult: false,
         available: false,
       );
@@ -174,6 +175,7 @@ void main() {
       final config = await Migration(store: store).run();
 
       expect(config, isNotNull);
+      expect(store.upgradeVersion, 0);
       expect(store.didClearClashConfig, isFalse);
       expect(store.version, 0);
       expect(store.events, [
@@ -397,7 +399,65 @@ void main() {
         ]);
       });
 
-      test('a new install only records it', () async {
+      test('upgrades the old seed and channel without losing profiles', () async {
+        final map = _createConfigMap()..['currentProfileId'] = 42;
+        (map['themeProps']! as Map<String, Object?>)
+          ..['primaryColor'] = 0xFF007AFF
+          ..['primaryColors'] = [0xFF007AFF, defaultPrimaryColor, 0xFF123456];
+        final store = _FakeMigrationStore(
+          configMap: map,
+          version: Migration.currentVersion,
+          upgradeVersion: 5,
+        );
+
+        final config = await Migration(store: store).run();
+        expect(config.currentProfileId, 42);
+        expect(config.themeProps.primaryColor, defaultPrimaryColor);
+        expect(config.themeProps.primaryColors, [
+          defaultPrimaryColor,
+          0xFF007AFF,
+          0xFF123456,
+        ]);
+        expect(config.appSettingProps.updateChannel, UpdateChannel.pre);
+        expect(store.upgradeVersion, Migration.upgradeVersion);
+        expect(store.savedConfig, config);
+      });
+
+      test('a custom primary survives the step from 5', () async {
+        final store = _FakeMigrationStore(
+          configMap: customized(),
+          version: Migration.currentVersion,
+          upgradeVersion: 5,
+        );
+        final config = await Migration(store: store).run();
+        expect(config.themeProps.primaryColor, 0xFF123456);
+        expect(config.appSettingProps.updateChannel, UpdateChannel.pre);
+      });
+
+      test('never replays a completed Nikki step', () async {
+        for (final from in [6, 7, Migration.upgradeVersion + 1]) {
+          final map = _createConfigMap();
+          (map['themeProps']! as Map<String, Object?>)['primaryColor'] =
+              0xFF007AFF;
+          final store = _FakeMigrationStore(
+            configMap: map,
+            version: Migration.currentVersion,
+            upgradeVersion: from,
+          );
+          final config = await Migration(store: store).run();
+          expect(config.themeProps.primaryColor, 0xFF007AFF);
+          expect(
+            config.appSettingProps.updateChannel,
+            from == 6 ? UpdateChannel.pre : UpdateChannel.stable,
+          );
+          if (from >= Migration.upgradeVersion) {
+            expect(store.savedConfig, isNull);
+            expect(store.upgradeVersion, from);
+          }
+        }
+      });
+
+      test('a new install persists the preview channel in one write', () async {
         final store = _FakeMigrationStore(
           configMap: null,
           version: 0,
@@ -407,6 +467,8 @@ void main() {
         final config = await Migration(store: store).run();
 
         expect(config.themeProps, defaultThemeProps);
+        expect(config.appSettingProps.updateChannel, UpdateChannel.pre);
+        expect(store.savedConfig, config);
         expect(store.upgradeVersion, Migration.upgradeVersion);
         expect(
           store.events.where((event) => event == 'saveConfig'),
@@ -426,6 +488,14 @@ void main() {
 
         expect(config.themeProps.primaryColor, 0xFF123456);
         expect(store.upgradeVersion, 0);
+        final retry = _FakeMigrationStore(
+          configMap: store.configMap,
+          version: store.version,
+          upgradeVersion: store.upgradeVersion,
+        );
+        final upgraded = await Migration(store: retry).run();
+        expect(upgraded.appSettingProps.updateChannel, UpdateChannel.pre);
+        expect(retry.upgradeVersion, Migration.upgradeVersion);
       });
     });
 
