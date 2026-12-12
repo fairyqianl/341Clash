@@ -1824,7 +1824,12 @@ void main() {
       await pumpRequests(tester, size: size);
       double rightGap(Finder finder) =>
           size.width - tester.getRect(finder.first).right;
-      final barEnd = find.ancestor(of: more, matching: find.byType(IconButton));
+      final barEnd = find.ancestor(
+        of: more,
+        matching: find.byType(
+          size == _sheetSize ? NikkiJewelButton : IconButton,
+        ),
+      );
       final add = find.ancestor(
         of: addCondition,
         matching: find.byType(IconButton),
