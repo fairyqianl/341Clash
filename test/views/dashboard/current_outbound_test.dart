@@ -6,6 +6,7 @@ import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/nikki/nikki_hero_medallion.dart';
 import 'package:fl_clash/providers/ip_quality.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -151,14 +152,14 @@ void _useTallView(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Finder _clover() => find.ancestor(
-  of: find.byType(ShapeBadge),
+Finder _seal() => find.ancestor(
+  of: find.byType(NikkiFloralSeal),
   matching: find.byWidgetPredicate((widget) => widget is PressRegion),
 );
 
-double _cloverTurn(WidgetTester tester) => tester
-    .widget<ShapeBadge>(
-      find.descendant(of: _clover(), matching: find.byType(ShapeBadge)),
+double _sealTurn(WidgetTester tester) => tester
+    .widget<NikkiFloralSeal>(
+      find.descendant(of: _seal(), matching: find.byType(NikkiFloralSeal)),
     )
     .rotation;
 
@@ -275,21 +276,21 @@ void main() {
 
       expect(find.byType(SkeletonPill), findsNWidgets(3));
       expect(find.byType(SkeletonText), findsOneWidget);
-      expect(tester.widget<PressRegion>(_clover()).onTap, isNull);
-      final turn = _cloverTurn(tester);
+      expect(tester.widget<PressRegion>(_seal()).onTap, isNull);
+      final turn = _sealTurn(tester);
       await tester.pump(const Duration(milliseconds: 300));
-      expect(_cloverTurn(tester), isNot(turn));
+      expect(_sealTurn(tester), isNot(turn));
 
       quality.complete(_residential);
       await tester.pumpAndSettle();
 
       expect(find.byType(SkeletonPill), findsNothing);
       expect(find.text('Residential'), findsOneWidget);
-      expect(_cloverTurn(tester) % (math.pi / 2), closeTo(0, 1e-9));
-      expect(tester.widget<PressRegion>(_clover()).onTap, isNotNull);
+      expect(_sealTurn(tester) % (math.pi / 2), closeTo(0, 1e-9));
+      expect(tester.widget<PressRegion>(_seal()).onTap, isNotNull);
     });
 
-    testWidgets('checks a failed quality again from its clover', (
+    testWidgets('checks a failed quality again from its seal', (
       tester,
     ) async {
       final core = _MockCore();
@@ -574,8 +575,10 @@ void main() {
       await tester.pump();
     }
 
-    Finder startButton() =>
-        find.byWidgetPredicate((widget) => widget is PressRegion).last;
+    Finder startButton() => find.descendant(
+      of: find.byType(NikkiHeroMedallion),
+      matching: find.byType(PressRegion),
+    );
 
     testWidgets('dispatches each toggle through the shared running state', (
       tester,
@@ -592,11 +595,15 @@ void main() {
       expect(container.read(isStartProvider), isFalse);
       await tester.pumpAndSettle();
       expect(find.byTooltip('Start'), findsOneWidget);
+      expect(find.byKey(const ValueKey(NikkiAssets.heroIdle)), findsOneWidget);
 
       await tester.tap(startButton());
       expect(action.requests, [false, true]);
       expect(container.read(isStartProvider), isTrue);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const ValueKey(NikkiAssets.heroRunning)), findsOneWidget);
+      expect(find.byKey(const ValueKey(NikkiAssets.heroIdle)), findsNothing);
       expect(find.byTooltip('Stop'), findsOneWidget);
     });
 
@@ -615,32 +622,29 @@ void main() {
       );
       expect(find.text(context.appLocalizations.suspended), findsOneWidget);
       expect(find.byGlyph(AppGlyphs.wifiOff), findsOneWidget);
+      expect(find.byKey(const ValueKey(NikkiAssets.heroError)), findsOneWidget);
     });
 
-    testWidgets('swells under a press and on glass bends within its shape', (
+    testWidgets('the running medallion swells on glass and releases on cancel', (
       tester,
     ) async {
       container = containerWith();
       container.read(runTimeProvider.notifier).value = 1;
       await pumpCard(tester, glass: true);
-      await tester.pumpAndSettle();
-      final glass = tester.widget<LiquidGlass>(
-        find.descendant(of: startButton(), matching: find.byType(LiquidGlass)),
-      );
-      expect(glass.clipper, isNotNull);
-
-      final press = find.descendant(
-        of: startButton(),
-        matching: find.byType(ElasticPress),
-      );
+      final portrait = find.byKey(const ValueKey(NikkiAssets.heroRunning));
+      final image = tester.renderObject<RenderBox>(portrait);
+      final rest = ElasticPress.paintBoundsOf(image);
       final gesture = await tester.startGesture(
         tester.getCenter(startButton()),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(tester.renderObject(press).debugLayer, isA<TransformLayer>());
+      expect(ElasticPress.paintBoundsOf(image).width, greaterThan(rest.width));
       await gesture.cancel();
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(ElasticPress.paintBoundsOf(image).width, closeTo(rest.width, 0.01));
+      expect(container.read(isStartProvider), isTrue);
     });
 
     testWidgets('is off without a profile', (tester) async {

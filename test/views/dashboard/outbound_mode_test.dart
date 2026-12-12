@@ -2,7 +2,6 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/widgets/outbound_mode.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -10,7 +9,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../helpers/glyph_finders.dart';
 import '../../helpers/test_app.dart';
 import '../../helpers/test_profiles.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -61,50 +59,62 @@ void main() {
       .ancestor(of: find.text(mode.label), matching: find.byType(PressRegion))
       .first;
 
-  ShapeDecoration decorationOf(WidgetTester tester, Mode mode) {
-    final container = find
-        .ancestor(of: buttonOf(mode), matching: find.byType(Container))
-        .first;
-    return tester.widget<Container>(container).decoration! as ShapeDecoration;
-  }
+  Finder pillOf(Mode mode) => find
+      .ancestor(
+        of: find.text(mode.label),
+        matching: find.byType(AnimatedContainer),
+      )
+      .first;
 
-  double startRadiusOf(WidgetTester tester, Mode mode) {
-    final shape = decorationOf(tester, mode).shape as RoundedSuperellipseBorder;
-    return (shape.borderRadius as BorderRadius).topLeft.x;
-  }
-
-  testWidgets('the card shows every mode with its own glyph', (tester) async {
-    await pump(tester, const OutboundModeCard());
-
-    for (final (mode, glyph) in [
-      (Mode.rule, AppGlyphs.rules),
-      (Mode.global, AppGlyphs.proxies),
-      (Mode.direct, AppGlyphs.target),
-    ]) {
-      expect(
-        find.descendant(of: buttonOf(mode), matching: find.byGlyph(glyph)),
-        findsOneWidget,
+  void expectSelected(WidgetTester tester, Mode selected) {
+    final palette = NikkiPalette.of(tester.element(buttonOf(selected)));
+    for (final mode in Mode.values) {
+      final pill = tester.widget<AnimatedContainer>(pillOf(mode));
+      final decoration = pill.decoration! as ShapeDecoration;
+      final shape = decoration.shape as RoundedSuperellipseBorder;
+      final radius = shape.borderRadius.resolve(TextDirection.ltr).topLeft.x;
+      expect(radius, closeTo(tester.getSize(pillOf(mode)).height / 2, 1));
+      final button = find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.button == true &&
+            widget.properties.label == mode.label,
       );
+      expect(
+        tester.widget<Semantics>(button).properties.selected,
+        mode == selected,
+      );
+      expect(
+        find.descendant(of: button, matching: find.text('✦')),
+        mode == selected ? findsOneWidget : findsNothing,
+      );
+      if (mode == selected) {
+        expect(decoration.gradient, palette.activePillGradient);
+      } else {
+        expect(decoration.gradient, isNull);
+        expect(decoration.color, isNotNull);
+      }
     }
-  });
+  }
 
-  testWidgets('tapping a mode selects it and turns it into the pill', (
+  testWidgets('the mode card names every choice and marks the selection', (
     tester,
   ) async {
     await pump(tester, const OutboundModeCard());
-    final colorScheme = Theme.of(
-      tester.element(find.byType(OutboundModeCard)),
-    ).colorScheme;
-    expect(decorationOf(tester, Mode.rule).color, colorScheme.primary);
-    final innerRadius = startRadiusOf(tester, Mode.direct);
+    expect(
+      tester.widget<NikkiMicroIcon>(find.byType(NikkiMicroIcon)).asset,
+      NikkiAssets.iconOutbound,
+    );
+    expectSelected(tester, Mode.rule);
+  });
 
+  testWidgets('tapping a mode moves the selected pill', (tester) async {
+    await pump(tester, const OutboundModeCard());
+    expectSelected(tester, Mode.rule);
     await tester.tap(buttonOf(Mode.direct));
     await tester.pumpAndSettle();
-
     expect(container.read(patchClashConfigProvider).mode, Mode.direct);
-    expect(decorationOf(tester, Mode.direct).color, colorScheme.primary);
-    expect(decorationOf(tester, Mode.rule).color, isNot(colorScheme.primary));
-    expect(startRadiusOf(tester, Mode.direct), greaterThan(innerRadius));
+    expectSelected(tester, Mode.direct);
   });
 
   testWidgets('the modes keep their fills with glass on', (tester) async {
@@ -112,23 +122,17 @@ void main() {
       tester,
       const LiquidGlassScope(enabled: true, child: OutboundModeCard()),
     );
-    final colorScheme = Theme.of(
-      tester.element(find.byType(OutboundModeCard)),
-    ).colorScheme;
-
     expect(find.byType(LiquidGlass), findsNothing);
-    expect(decorationOf(tester, Mode.rule).color, colorScheme.primary);
+    expectSelected(tester, Mode.rule);
   });
 
-  testWidgets('a pressed mode swells alone, over its neighbours', (
+  testWidgets('only the pressed mode swells and it releases in place', (
     tester,
   ) async {
     await pump(tester, const OutboundModeCard());
-    final colorScheme = Theme.of(
-      tester.element(find.byType(OutboundModeCard)),
-    ).colorScheme;
+    final start = tester.getRect(pillOf(Mode.rule));
     double swellOf(Mode mode) {
-      final box = tester.renderObject<RenderBox>(buttonOf(mode));
+      final box = tester.renderObject<RenderBox>(pillOf(mode));
       return ElasticPress.paintBoundsOf(box).width / box.size.width;
     }
 
@@ -141,26 +145,13 @@ void main() {
     expect(swellOf(Mode.rule), greaterThan(1));
     expect(swellOf(Mode.global), moreOrLessEquals(1));
     expect(swellOf(Mode.direct), moreOrLessEquals(1));
-    final row = find
-        .ancestor(
-          of: buttonOf(Mode.rule),
-          matching: find.byWidgetPredicate((widget) => widget is Flex),
-        )
-        .first;
-    expect(
-      tester.renderObject(row),
-      paints
-        ..rsuperellipse()
-        ..rsuperellipse()
-        ..rsuperellipse(color: colorScheme.primary),
-    );
-
     await gesture.up();
     await tester.pumpAndSettle();
     expect(swellOf(Mode.rule), moreOrLessEquals(1));
+    expect(tester.getRect(pillOf(Mode.rule)), start);
   });
 
-  testWidgets('the desktop bar fills its height and switches the mode', (
+  testWidgets('the desktop control is centered and switches the mode', (
     tester,
   ) async {
     await pump(
@@ -172,12 +163,16 @@ void main() {
       ),
       width: 600,
     );
-    expect(tester.getSize(buttonOf(Mode.rule)).height, 64 - 8 * 2);
+    final bar = tester.getRect(find.byType(OutboundModeBar));
+    final pill = tester.getRect(pillOf(Mode.rule));
+    expect(pill.center.dy, closeTo(bar.center.dy, 0.01));
+    expect(pill.height, closeTo(40, 2));
 
     await tester.tap(buttonOf(Mode.global));
     await tester.pumpAndSettle();
 
     expect(container.read(patchClashConfigProvider).mode, Mode.global);
+    expectSelected(tester, Mode.global);
   });
 
   testWidgets('large text on a narrow phone still fits', (tester) async {

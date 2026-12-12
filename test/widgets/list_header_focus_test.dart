@@ -2,6 +2,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/views/proxies/list.dart';
 import 'package:fl_clash/views/proxies/proxies.dart';
 import 'package:flutter/services.dart';
@@ -74,32 +75,38 @@ void main() {
     return container;
   }
 
+  Widget? headerAction(BuildContext context) =>
+      context.findAncestorWidgetOfExactType<NikkiJewelGroupItem>() ??
+      context.findAncestorWidgetOfExactType<IconButton>();
+
   bool focusInHeaderCard() {
     final ctx = FocusManager.instance.primaryFocus?.context;
     if (ctx == null) return false;
     return ctx.findAncestorWidgetOfExactType<ListHeader>() != null &&
         ctx.findAncestorWidgetOfExactType<Card>() != null &&
-        ctx.findAncestorWidgetOfExactType<IconButton>() == null;
+        headerAction(ctx) == null;
   }
 
   bool focusInHeaderAction() {
     final ctx = FocusManager.instance.primaryFocus?.context;
     if (ctx == null) return false;
     return ctx.findAncestorWidgetOfExactType<ListHeader>() != null &&
-        ctx.findAncestorWidgetOfExactType<IconButton>() != null;
+        headerAction(ctx) != null;
   }
 
   int? focusedHeaderActionIndex() {
     final context = FocusManager.instance.primaryFocus?.context;
     final header = context?.findAncestorWidgetOfExactType<ListHeader>();
-    final button = context?.findAncestorWidgetOfExactType<IconButton>();
+    final button = context == null ? null : headerAction(context);
     if (header == null || button == null) {
       return null;
     }
     final buttons = find
         .descendant(
           of: find.byWidget(header),
-          matching: find.byType(IconButton),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is NikkiJewelGroupItem || widget is IconButton,
+          ),
         )
         .evaluate()
         .map((element) => element.widget)

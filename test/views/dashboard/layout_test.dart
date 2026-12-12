@@ -344,7 +344,7 @@ void main() {
           textScale: textScale,
         );
         expect(clipped(), isEmpty, reason: '$size x$textScale');
-        expect(tester.takeException(), isNull);
+        expect(tester.takeException(), isNull, reason: '$size x$textScale');
       }
     }
 

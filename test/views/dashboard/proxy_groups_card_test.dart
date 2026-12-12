@@ -1,6 +1,7 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/nikki/nikki_group_badge.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
@@ -153,7 +154,15 @@ void main() {
       card: const ProxyGroupsSummaryCard(),
     );
 
-    expect(find.text('2 groups', findRichText: true), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byTooltip('2 groups'),
+        matching: find.widgetWithText(DashboardChip, '2'),
+      ),
+      findsOneWidget,
+    );
+    final badges = tester.widgetList<NikkiGroupBadge>(find.byType(NikkiGroupBadge));
+    expect(badges.map((badge) => badge.name), ['Auto', 'Media']);
     expect(name('Auto'), findsNothing);
     expect(name('HK-01'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -205,7 +214,7 @@ void main() {
     ];
     final inTiles = find.descendant(
       of: find.byType(DashboardBlock),
-      matching: find.byType(GroupMonogram),
+      matching: find.byType(NikkiGroupBadge),
     );
 
     for (final style in ProxiesIconStyle.values) {
@@ -217,7 +226,7 @@ void main() {
       expect(inTiles, findsNWidgets(2), reason: style.name);
 
       await pumpCard(tester, density: DashboardDensity.mobile);
-      expect(find.byType(GroupMonogram), findsNWidgets(2), reason: style.name);
+      expect(find.byType(NikkiGroupBadge), findsNWidgets(2), reason: style.name);
     }
     expect(tester.takeException(), isNull);
   });

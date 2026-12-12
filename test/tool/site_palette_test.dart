@@ -44,7 +44,9 @@ Map<String, Color> _fixedRoles(ColorScheme scheme) => {
 };
 
 ColorScheme _scheme(int index, Brightness brightness) => seededColorScheme(
-  seedColor: Color(defaultPrimaryColors[index]),
+  seedColor: index == 0
+      ? const Color(0xFF007AFF)
+      : Color(defaultPrimaryColors[index]),
   brightness: brightness,
   style: ColorStyle.vivid,
 );
@@ -93,7 +95,7 @@ void main() {
     }
   });
 
-  test('the site palette is the app scheme of every seed', () {
+  test('the upstream site keeps its blue default and other accent seeds', () {
     final css = _file.readAsStringSync();
     final start = css.indexOf(_marker);
     expect(start, isNot(-1), reason: 'the palette marker is missing');

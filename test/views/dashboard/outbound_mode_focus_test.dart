@@ -83,6 +83,7 @@ void main() {
         .evaluate()
         .map((element) => (element.widget as Text).data)
         .whereType<String>()
+        .where((text) => text != '✦')
         .toList();
     if (texts.isEmpty) {
       return '<unlabelled ${context.widget.runtimeType}>';

@@ -101,12 +101,13 @@ void main() {
   testWidgets('a phone tile keeps its ratio and charts under its title', (
     tester,
   ) async {
+    addTraffic(const Traffic(up: 2048, down: 4096));
     await pumpCard(tester, const NetworkSpeedCard());
 
     for (final label in ['Upload', 'Download']) {
       final tile = tileOf(label);
       final rect = tester.getRect(tile);
-      expect(rect.height, closeTo(rect.width / 1.45, 0.5));
+      expect(rect.height, closeTo(rect.width / 1.95, 0.5));
 
       final chart = tester.getRect(
         find.descendant(of: tile, matching: find.byType(LineChart)),
@@ -130,7 +131,7 @@ void main() {
     await pumpCard(tester, const NetworkSpeedCard());
 
     final rect = tester.getRect(tileOf('Upload'));
-    expect(rect.height, greaterThan(rect.width / 1.45 + 1));
+    expect(rect.height, greaterThan(rect.width / 1.95 + 1));
     final total = tester.getRect(find.textContaining('Total').first);
     expect(total.bottom, lessThanOrEqualTo(rect.bottom));
     expect(tester.takeException(), isNull);

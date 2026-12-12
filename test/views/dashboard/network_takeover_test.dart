@@ -196,10 +196,10 @@ void main() {
     }
 
     await pumpTile(400);
-    expect(find.byType(ShapeBadge), findsOneWidget);
+    expect(find.byType(NikkiStickerBadge), findsOneWidget);
 
     await pumpTile(160);
-    expect(find.byType(ShapeBadge), findsNothing);
+    expect(find.byType(NikkiStickerBadge), findsNothing);
     expect(find.byType(DashboardSwitch), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('System proxy')).dx,
@@ -208,6 +208,6 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await pumpTile(200, TakeoverSwitch.tun);
-    expect(find.byType(ShapeBadge), findsNothing);
+    expect(find.byType(NikkiStickerBadge), findsNothing);
   });
 }
