@@ -6,7 +6,7 @@
 
 ## 1. Windows 共存隔离矩阵（可与上游 FlClash / 341Clash 并存）
 
-所有 Windows 级系统标识已全部独立为 `NikkiClash` 命名空间，互不抢锁、不误杀进程、不覆盖配置与服务：
+Dart 的程序、核心、服务、管道前缀和锁文件名集中在 [`lib/nikki/identity.dart`](../../lib/nikki/identity.dart)。CMake 保留 Flutter 读取的 `BINARY_NAME`，据此派生核心、Helper 名称。Inno 模板使用 `APP_NAME`、`CORE_NAME` 和 `HELPER_NAME`，生成前核对应用名和可执行文件名，避免卸载目录指向错误位置。改标识时一起运行 [双端隔离测试](../../test/nikki/platform_contract_test.dart) 和 [打包测试](../../test/tool/package_test.dart)。
 
 | 隔离项 | 现行值 | 涉及源码位置 |
 | --- | --- | --- |
@@ -27,7 +27,7 @@
 
 ## 2. Windows 桌面端 UI 与资源改造要点
 
-1. **专属侧边导航栏**：[`lib/ui/nikki/nikki_sidebar.dart`](../../lib/ui/nikki/nikki_sidebar.dart) 实现 `NikkiNavigationSidebar`（收起 `72dp` / 展开 `204dp`），支持 `PageLabel.requests`（配新增矢量图标 `assets/images/nikki/icons/nav_requests.svg`），在 [`lib/manager/app_manager.dart`](../../lib/manager/app_manager.dart) 中替换原 `NavigationSidebar`。
+1. **专属侧边导航栏**：[`lib/nikki/nikki_sidebar.dart`](../../lib/nikki/nikki_sidebar.dart) 实现 `NikkiNavigationSidebar`（收起 `72dp` / 展开 `204dp`），支持 `PageLabel.requests`（配新增矢量图标 `assets/images/nikki/icons/nav_requests.svg`），在 [`lib/manager/app_manager.dart`](../../lib/manager/app_manager.dart) 中替换原 `NavigationSidebar`。
 2. **全窗横屏背景与毛玻璃协调**：
    - 当系统窗口模糊关闭（`windowBlurProvider == null`）时，由 `AppSidebarContainer` 在最底层渲染一张贯通侧边栏与内容区的横屏 `NikkiBackdropCanvas`（桌面 `cacheWidth = 1672`、`FilterQuality.high`），侧边栏盖半透明珠光层（浅色 `0.72` / 深色 `0.78`）。
    - 当系统窗口模糊开启时，由 [`lib/providers/state/theme.dart`](../../lib/providers/state/theme.dart) 提供 Nikki 主题 tint（浅色 `#FFF5FA` / 深色 `#211738` / 纯黑 `#120D1C`），内容区内部单独渲染背景。
@@ -40,8 +40,8 @@
    - 应用图标：`assets/images/icon.ico`、`windows/runner/resources/app_icon.ico`（约 183 KB 多分辨率 `.ico`）。
    - 4 态系统托盘图标：`assets/images/tray/windows/status_1.ico` ~ `status_4.ico`（约 25–27 KB 多分辨率 `.ico`）。
 6. **桌面端内存行为**：
-   - `configureNikkiImageCacheLimits()` 桌面端上限放宽至 **64 MB / 160 张**（见 [`lib/ui/nikki/nikki_memory_guard.dart`](../../lib/ui/nikki/nikki_memory_guard.dart)）。
-   - [`lib/pages/home.dart`](../../lib/pages/home.dart) 中 `_syncHibernate` 显式限制 `if (!system.isAndroid) return;`，Windows 切后台或最小化到托盘**不会**触发休眠或销毁 UI。
+   - `configureNikkiImageCacheLimits()` 桌面端上限放宽至 **64 MB / 160 张**（见 [`lib/nikki/nikki_memory_guard.dart`](../../lib/nikki/nikki_memory_guard.dart)）。
+   - [`lib/nikki/home_shell.dart`](../../lib/nikki/home_shell.dart) 中 `initState` 注册监听前显式限制 `if (!system.isAndroid) return;`，Windows 切后台或最小化到托盘**不会**触发休眠或销毁 UI。
 
 ---
 
@@ -55,13 +55,15 @@
 
 ## 4. TUN、系统代理与协议共存
 
+Windows 的 `Tun.device` 默认取 `appName`。修改网卡名时同步检查[内网地址和扫码选卡](02-android-memory-and-network.md)，避免把虚拟 IP 显示给局域网中的其他设备。
+
 - 当前锁定的 [Mihomo 解析器](https://github.com/chen08209/Clash.Meta/blob/fea29264f541cba170bb8b7dda84697aa1dbcc3b/config/config.go#L1688-L1708) 从 DNS Fake-IP 范围推导 IPv4 `/30`，忽略 YAML `tun.inet4-address`。Windows 在 [applyConfig](../../core/config.go) 解析后、应用前调用 [applyWindowsTunAddresses](../../core/nikki_tun.go)，常规加载、合并配置和回退路径均覆盖，后续开关 TUN 不改地址。保留原 Fake-IP 池、私网绕过、DNS 模式和路由排除项。
 - IPv4 使用 `192.168.174.101/30`。仅将单个上游默认 IPv6 地址替换为 `fd7a:3c91:e4b2::101/126`。IPv6 关闭、空列表和其他自定义地址不动。启用默认 DNS 时 [sing-tun](https://github.com/MetaCubeX/sing-tun/blob/v0.4.29/tun.go#L163-L193) 取相邻地址 `192.168.174.102` 和 `fd7a:3c91:e4b2::102`。Windows 通过虚拟网卡直连子网到达 DNS，不套用 Android 的 VPN 路由 API。
 - [协议注册](../../plugins/rust_api/rust/src/launch/windows.rs) 尊重已有 `clash`、`clashmeta`、`flclash` 处理程序，只注册空缺项或修复已失效的本程序路径。[系统代理](../../plugins/rust_api/rust/src/proxy/windows.rs) 按 LAN 和拨号连接分别记录写入成功的设置，退出及注销时核对模式、服务器及绕过列表或 PAC URL。两程序写入完全一致的值时无法区分所有者。安装器清理失效代理仍沿用上游逻辑。
 
 ## 5. Windows 真机待核验清单
 
-> 已检查 `v0.9.5.3` 便携 ZIP，`NikkiClashCore.exe` 包含两组新的地址前缀。单元测试不创建真实虚拟网卡，也不切换宿主机系统代理。以下场景需实机核验。
+> 已复核 `v0.9.5.5` 的 APK 和便携 ZIP。`classes.dex` 与 `NikkiClashCore.exe` 均含 `192.168.174.101/30` 和 `fd7a:3c91:e4b2::101/126`。Android 另含两个 DNS 地址，Windows 由 sing-tun 推导，Go 测试已验证。单元测试不创建真实虚拟网卡，也不切换宿主机系统代理。以下场景需实机核验。
 1. 安装版首次安装、卸载清理及与原版 `FlClash` / `341Clash` 同时运行是否完全独立无冲突。
 2. 开启 TUN 模式时 `NikkiClashHelperService` 的安装、提权启动、命名管道 `\\.\pipe\NikkiClashCore_*` 握手及卸载服务是否正常。
 3. 明暗切换、纯黑模式、开启/关闭「侧边栏模糊」以及 1280×720 / 高 DPI 缩放下侧边栏、标题栏、请求页与 4 态托盘图标显示是否清晰协调。

@@ -8,7 +8,7 @@ Android 与 Windows 共用同一套**绘本卡通珠宝琉璃风**，不退回�
 - **深色模式（Dark）**：暮光烟梅色半透明琉璃渐变底 + 玫瑰金/香槟金细描边 + 珠光象牙白文字（`#FAF4FF`）。
 - **纯黑暗色（Pure Black Dark）**：深邃底色（`#0A0712`）配收敛柔金描边。
 - **设计 Token 唯一源**：[`lib/ui/nikki/nikki_palette.dart`](../../lib/ui/nikki/nikki_palette.dart)（通过 `NikkiPalette.of(context)` 获取，所有新增组件优先复用这里的色板与渐变）。
-- **默认主题色迁移**：[`lib/common/constant.dart`](../../lib/common/constant.dart) 中 `defaultPrimaryColor = 0xFFE16A98`（樱花玫瑰粉），由 [`lib/common/migration.dart`](../../lib/common/migration.dart) 的 `upgradeVersion = 6` 自动将旧蓝默认迁移为玫瑰粉，同时保留用户自选的非蓝主色。
+- **默认主题色迁移**沿用樱花玫瑰粉 `0xFFE16A98`。色值由 [`lib/nikki/identity.dart`](../../lib/nikki/identity.dart) 提供，`defaultPrimaryColor` 保留原调用入口。[`lib/nikki/upgrades.dart`](../../lib/nikki/upgrades.dart) 的第 6 步只迁移已知旧版默认蓝，保留其他自选主色。
 
 ---
 
@@ -28,22 +28,23 @@ Android 与 Windows 共用同一套**绘本卡通珠宝琉璃风**，不退回�
 
 ---
 
-## 3. 核心 UI 组件库（`lib/ui/nikki/`，共 11 个文件）
+## 3. 核心 UI 组件与应用集成
 
-全部由 [`lib/ui/nikki/nikki.dart`](../../lib/ui/nikki/nikki.dart) 统一导出，并通过 `lib/ui/ui.dart` → `lib/widgets/widgets.dart` 在业务视图直接使用：
+[`lib/ui/nikki/nikki.dart`](../../lib/ui/nikki/nikki.dart) 只导出色板、素材路径、边框和纯展示控件。依赖平台、业务枚举、导航模型或状态的组件由调用方从 `lib/nikki/` 显式引入。卡片、胶囊和图表统一采用 `AppShape`、`AppRadius` 与超椭圆绘制和裁剪，色板、描边宽度和素材沿用原设计。
 
 | 文件 | 职责说明 |
 | --- | --- |
 | `lib/ui/nikki/nikki_palette.dart` | Light / Dark / PureBlack 三套色板、玻璃渐变、金边渐变、阴影与顶栏 `scrimBase` |
 | `lib/ui/nikki/nikki_ornate_frame.dart` | 核心卡通琉璃容器体系：`NikkiGlassSurface`、`NikkiOrnateFramePainter`、`NikkiJewelButton`、`NikkiJewelButtonGroup`、`NikkiWavyRibbon`、`NikkiFloralSeal`、`NikkiAppBarGlyph` |
-| `lib/ui/nikki/nikki_hero_medallion.dart` | 仪表盘顶部花仙暖暖三态徽章（手绘巴洛克金藤花环、流动星芒、底部启停珠宝扣） |
-| `lib/ui/nikki/nikki_backdrop_canvas.dart` | 全屏背景画布（根据横竖屏与明暗模式切换 4 张高清背景图；桌面端横屏 `cacheWidth = 1672` 配 `FilterQuality.high`，移动端横屏 `960` / 竖屏 `720`） |
-| `lib/ui/nikki/nikki_navigation_dock.dart` | 移动端悬浮底部导航 Dock（**移动端唯一允许使用 `BackdropFilter` 模糊的组件**）与底栏模式 |
-| `lib/ui/nikki/nikki_sidebar.dart` | **桌面端侧边导航栏** `NikkiNavigationSidebar`（收起 `72dp` / 展开 `204dp`，含珠光香槟高亮胶囊、SVG 导航图标与折叠按钮） |
-| `lib/ui/nikki/nikki_group_badge.dart` | 代理策略组自动语义匹配徽章（按组名匹配 SVG 与花瓣粉/薄荷/紫丁香/香槟底色） |
+| `lib/nikki/nikki_hero_medallion.dart` | 仪表盘顶部花仙暖暖三态徽章（手绘巴洛克金藤花环、流动星芒、底部启停珠宝扣） |
+| `lib/nikki/nikki_backdrop_canvas.dart` | 全屏背景画布（根据横竖屏与明暗模式切换 4 张高清背景图；桌面端横屏 `cacheWidth = 1672` 配 `FilterQuality.high`，移动端横屏 `960` / 竖屏 `720`） |
+| `lib/nikki/nikki_navigation_dock.dart` | 移动端悬浮底部导航 Dock（**移动端唯一允许使用 `BackdropFilter` 模糊的组件**）与底栏模式 |
+| `lib/nikki/nikki_sidebar.dart` | **桌面端侧边导航栏** `NikkiNavigationSidebar`（收起 `72dp` / 展开 `204dp`，含珠光香槟高亮胶囊、SVG 导航图标与折叠按钮） |
+| `lib/nikki/nikki_group_badge.dart` | 代理策略组自动语义匹配徽章（按组名匹配 SVG 与花瓣粉/薄荷/紫丁香/香槟底色） |
 | `lib/ui/nikki/nikki_widgets.dart` | `NikkiMicroIcon`（微缩 SVG）、`NikkiStickerBadge`（贴纸徽章）、`NikkiProfilesVignette`（配置页底部暖暖手账插画与铭牌） |
-| `lib/ui/nikki/nikki_assets.dart` | 所有 `assets/images/nikki/` 路径常量及 `navIconOf(PageLabel)` 映射（含 `nav_requests.svg`） |
-| `lib/ui/nikki/nikki_memory_guard.dart` | 图片缓存上限配置（**移动端 24 MB / 80 张，桌面端 64 MB / 160 张**）与后台清理非核心图片/图标缓存 |
+| `lib/ui/nikki/nikki_assets.dart` | `assets/images/nikki/` 的路径常量 |
+| `lib/nikki/icons.dart` | `NikkiIcons` 按 `PageLabel` 和 `DashboardWidget` 映射图标与徽章 |
+| `lib/nikki/nikki_memory_guard.dart` | 图片缓存上限配置（**移动端 24 MB / 80 张，桌面端 64 MB / 160 张**）与后台清理非核心图片/图标缓存 |
 
 ---
 
@@ -54,7 +55,7 @@ Android 与 Windows 共用同一套**绘本卡通珠宝琉璃风**，不退回�
   - [`lib/ui/scaffold/scaffold.dart`](../../lib/ui/scaffold/scaffold.dart)：向 `ScaffoldBar` 传 `palette.scrimBase`（`0x00FFF6FA` / `0x001B122E` / `0x000A0712`），`PrismScaffold` 背景保持 `Colors.transparent`（根治顶栏滚动发黑）。
   - [`lib/ui/scaffold/scaffold_actions.dart`](../../lib/ui/scaffold/scaffold_actions.dart)：顶栏图标按钮统一为 `NikkiJewelButton`（`data.isSelected ?? false` 判空）。
 - **主壳与背景分层**：
-  - [`lib/pages/home.dart`](../../lib/pages/home.dart)：首帧占位色按 `NikkiPalette` 渲染防止闪白/闪黑；移动端由 `_HomeShell` 渲染 `NikkiBackdropCanvas`，桌面端关闭窗口模糊时由 `AppSidebarContainer` 铺满全窗（避免侧边栏与内容区背景错位）。
+  - [`lib/pages/home.dart`](../../lib/pages/home.dart)：首帧占位色按 `NikkiPalette` 渲染防止闪白/闪黑；移动端由 [`lib/nikki/home_shell.dart`](../../lib/nikki/home_shell.dart) 中的 `NikkiHomeShell` 渲染 `NikkiBackdropCanvas`，桌面端关闭窗口模糊时由 `AppSidebarContainer` 铺满全窗（避免侧边栏与内容区背景错位）。
 - **仪表盘（`lib/views/dashboard/`）**：
   - `dashboard.dart`、`edit.dart`、`style.dart` 及 `widgets/` 下全部卡片统一接入 `NikkiGlassSurface`；`traffic.dart` 无流量时渲染柔和 `_IdleSpeedWave` 装饰曲线。
 - **代理页（`lib/views/proxies/`）**：
@@ -66,6 +67,8 @@ Android 与 Windows 共用同一套**绘本卡通珠宝琉璃风**，不退回�
   - [`lib/views/about.dart`](../../lib/views/about.dart)：`_AboutHero` Logo 改为 `104×104` 圆形香槟金外框 + 柔光晕 + `ClipOval` 全铺显示 `assets/images/icon.png`（保留连点 5 次开开发者模式）；移除了上游 Telegram 群与原图标贡献者。
 
 ### Windows / 桌面端专属视觉层
+- **尺寸切换**。`AppSidebarContainer` 和 `NikkiHomeShell` 在桌面、移动和窗口模糊模式下保持同一层级，切换背景时保留内容和导航状态。侧栏退场时宽度不超过 72 dp，图标须能放进扣除边框的空间。配置行高度包含加载指示器、标题间距和用量条。仪表盘状态徽章跟随 `DashboardDensityScope.scaleOf`，连接表内边距不能为负。出站模式选择器在窄屏大字号下换行，代理分组固定标题的背景单独切换，展开和收起后保留操作按钮焦点。
+- **回归入口**。[首页](../../test/pages/home_test.dart) 覆盖窗口恢复和连续缩放。[导航](../../test/widgets/navigation_dock_test.dart) 在真实首页检查暖暖底栏点击，原版镜片手势在独立的 `NavigationDock` 组件上验证。[仪表盘](../../test/views/dashboard/layout_test.dart) 用 `NikkiAssets.iconStatus` 核对列对齐，并检查字体放大后有无裁切。运行态花环持续转动，该状态的控件测试按指定时长推进帧，避免 `pumpAndSettle` 等待超时。
 - **桌面侧边栏与窗体背景**：[`lib/manager/app_manager.dart`](../../lib/manager/app_manager.dart) 接入 `NikkiNavigationSidebar`，并在无系统模糊时在最底层铺设贯穿侧边栏与内容区的 `NikkiBackdropCanvas`。
 - **窗口标题栏与品牌徽标**：[`lib/manager/window_manager.dart`](../../lib/manager/window_manager.dart) 新增 `_NikkiWindowBrand`（19×19 金边圆形暖暖头像 + `NikkiClash` 标题）及与琉璃风格协调的窗口栏装饰。
 - **桌面窗口模糊着色**：[`lib/providers/state/theme.dart`](../../lib/providers/state/theme.dart) 的 `windowBlurRequest` 改为 Nikki 浅粉/暮紫/纯黑染色。

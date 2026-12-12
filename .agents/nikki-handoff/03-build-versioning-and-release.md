@@ -11,14 +11,14 @@
    - `ReleaseVersion` 新增可选字段 `revision`（默认 `0`），正则支持 `(?:\.(\d+))?`。
    - 排序：`v0.9.5` < `v0.9.5.1` < `v0.9.5.2` < `v0.9.5.10` < `v0.9.6` < `v0.9.6.1`。
 2. [`lib/common/release_asset.dart`](../../lib/common/release_asset.dart)：
-   - `releaseFilePrefix = 'NikkiClash'`；`_version` 支持四段版本，同时用 `_stableRebuildTag` 保持拒绝 `v1.2.0+1`。
+   - `releaseFilePrefix = NikkiIdentity.name`（`NikkiClash`）；`_version` 支持四段版本，同时用 `_stableRebuildTag` 保持拒绝 `v1.2.0+1`。
    - 统一文件名规范（以 `v0.9.5.2` 为例）：
      - Android ARM64：`NikkiClash-0.9.5.2-android-arm64.apk`
      - Windows 安装版：`NikkiClash-0.9.5.2-windows-amd64-setup.exe`（支持应用内自动校验更新）
      - Windows 便携版：`NikkiClash-0.9.5.2-windows-amd64-portable.zip`（解压即用，更新时跳转 Release 页）
      - 统一校验文件：`NikkiClash-0.9.5.2-SHA256SUMS`（Android 与 Windows 所有产物哈希合并在同一文件中）
 3. [`lib/common/migration.dart`](../../lib/common/migration.dart)：
-   - `upgradeVersion = 7`，新增 `_migrateNikkiPreReleaseChannel`，首次升级与全新安装均一次性默认将 `updateChannel` 设为 `UpdateChannel.pre`，之后尊重用户手动修改。
+   - `currentVersion = 1` 管备份兼容，`upgradeVersion = 7` 管一次性设置。[`lib/nikki/upgrades.dart`](../../lib/nikki/upgrades.dart) 在原有 1–5 之后注册 6（旧默认蓝）和 7（切到预览通道）。首次安装先应用 `nikkiInstallDefaults` 再一次保存；升级保存失败不推进编号；已完成第 7 步的用户保留手动选择。
 4. [`tool/src/package/windows.dart`](../../tool/src/package/windows.dart)：
    - Inno Setup 的 `APP_VERSION` 使用 `context.version`（如 `0.9.5.2`）而非 `pubspecVersion`，与 Release 标签保持一致。
 
@@ -41,7 +41,7 @@
 
 ## 3. 双端统一自动化 Workflow（4-Job 流水线）
 
-核心文件：[`.github/workflows/build-android-arm64.yml`](../../.github/workflows/build-android-arm64.yml)（文件名沿用旧名以保持链接稳定，工作流显示名为 **`Build NikkiClash (Android + Windows)`**，默认 `contents: read`，仅发布任务使用 `contents: write`，并发组 `nikkiclash-release-${{ github.ref }}`，`cancel-in-progress: false`）。
+核心文件：[`.github/workflows/build-android-arm64.yml`](../../.github/workflows/build-android-arm64.yml)（文件名沿用旧名以保持链接稳定，工作流显示名为 **`Build NikkiClash (Android + Windows)`**，默认 `contents: read`，仅发布任务使用 `contents: write`，按分支分别排队执行测试和发版，`cancel-in-progress: false`）。
 
 ### 触发与忽略规则
 - **`push` 到 `codex/nikki-clash`**：
@@ -50,14 +50,23 @@
 - **`workflow_dispatch`（手动控制）**：
   - `source_tag` 留空自动递推。手填只接受当前基线的 `vX.Y.Z.N`，可省略 `v`，`N` 为不带前导零的正整数。发布时拒绝复用其他提交的标签。
   - `publish_release`：布尔值，默认 `true`（取消勾选可用于纯试编验证）。
-  - `platforms` 可选 `all`（默认）、`android`、`windows`。新标签只编一端时只留 Actions 产物。要补发单端，指定当前提交已经发布的预发布标签。
+  - `platforms` 可选 `all`（默认）、`android`、`windows`、`tests`。选 `tests` 只运行回归，不签名、不打包、不发版。新标签只编一端时只留 Actions 产物。要补发单端，指定当前提交已经发布的预发布标签。
 - **`push` 到 `main`**：仅编译产出 Artifact，`SHOULD_PUBLISH=false`，绝不误发 NikkiClash Pre-release。
 
 ### 4 个 Job 流程
-1. **`meta`（`ubuntu-latest`）**：读取 `pubspec.yaml` 前三位、拉取远端 tag 计算 `RELEASE_TAG`、决定 `should_publish` / `build_android` / `build_windows`。
-2. **`android-arm64`（`ubuntu-latest`）**：Flutter `3.50.1` + Go `1.27.1` + Java `17` + NDK `r28c` + 拉取固定 SHA-256 CA bundle → 临时关闭 Go/Rust 构建钩子，执行定向 Flutter 静态分析和 6 个测试文件 → 还原 `pubspec.yaml` 再解码 4 个 Android 签名 Secrets → `dart tool/package.dart android --targets apk --arch arm64 --env stable --tag ...` → 上传 `artifact-android-arm64`（含 `.apk`、`SHA256SUMS`、`manifest.json`）。
+1. **`meta`（`ubuntu-latest`）**：先执行 [发布脚本测试](../../.github/scripts/prepare-release.test.mjs)，再读取 `pubspec.yaml` 前三位、拉取远端 tag 计算 `RELEASE_TAG`、决定 `should_publish` / `build_android` / `build_windows`。
+2. **`android-arm64`（`ubuntu-latest`）**：Flutter `3.50.1` + Go `1.27.1` + Java `17` + NDK `r28c` + 拉取固定 SHA-256 CA bundle → 临时关闭 Go/Rust 构建钩子，执行定向 Flutter 静态分析和 29 个测试文件 → 还原 `pubspec.yaml` 再解码 4 个 Android 签名 Secrets → `dart tool/package.dart android --targets apk --arch arm64 --env stable --tag ...` → 上传 `artifact-android-arm64`（含 `.apk`、`SHA256SUMS`、`manifest.json`）。
 3. **`windows-amd64`（`windows-latest`）**：开启 `core.longpaths` + 安装 Inno Setup 6 + Rust cache + Go `1.27.1` + Flutter `3.50.1` + 固定 CA bundle → 对照 Android 校验 Windows 的 TUN 和 DNS，运行 Rust `windows::tests` 和 **`cargo test --manifest-path services/helper/Cargo.toml --features windows-service`** + `dart tool/package.dart windows --targets exe,zip --arch amd64 --env stable --tag ...` → 上传 `artifact-windows-amd64`（含 `setup.exe`、`portable.zip`、`SHA256SUMS`、`manifest.json`）。
 4. **`publish`（`ubuntu-latest`）** 使用 [prepare-release.mjs](../../.github/scripts/prepare-release.mjs) 检查两端清单的文件名、版本、提交、长度和 SHA-256。单端补发还要核对标签指向、预发布状态，从 GitHub API 读取留存产物的 `digest`。缺项即停。三份安装包的哈希合为一份 `SHA256SUMS`，补发时最后更新清单。
+
+签名前的 29 个定向测试文件覆盖安装隔离、更新、迁移、内网地址、主题分层、导航、窗口缩放、字体、出站状态、代理分组焦点、导出和打包。定向检查失败会阻止发版。仅手动编译 Windows 时不会运行 Android Job。
+
+**独立回归**。手动选 `platforms=tests`，或在推送的最后一条提交信息中写入 `[test only]`。此时仅运行 `meta`，临时关闭 Go 构建钩子，保留 Rust，跳过签名、打包和发布。与双端发布分开排队。发版时保持目标提交不变，发布结束后再推文档。
+
+- 默认运行 `dart run tool/test.dart -- --reporter expanded`，不采集用不到的覆盖率，30 分钟超时。初测失败时由上游工具单独重跑相关文件，[报告脚本](../../.github/scripts/flutter-failures.mjs) 分开标明初测和复测结果。以整体退出码判断是否通过。
+- 定向复测时，在带标记的提交末尾单独写一行 `Tests: test/pages/home_test.dart test/views/dashboard/layout_test.dart`。文件名用空格分隔，只接受已存在的 `test/**/…_test.dart` 路径。使用 `flutter test` 单独运行这些文件。提交信息会公开，只写仓库相对路径。
+
+本机可用 `node --test .github/scripts/prepare-release.test.mjs` 检查双端发布和两种补包。`tool/package.dart check` 检查合并目录下的暖暖版三份产物与校验清单。`test/tool/flutter_pin_test.dart` 读取现行工作流；Telegram、Homebrew 等上游检查读取 `upstream-build-reference.yaml.disabled`，不要恢复 `build.yaml` 来修测试。
 
 ---
 
@@ -69,13 +78,13 @@
 node .agents/nikki-handoff/preview-upstream.mjs v0.9.6-pre.3+1 86051228eff663700ad0bb88a5e30da493ab3e29
 ```
 
-脚本只读取已提交的 `HEAD`。在临时裸仓库获取上游最近 256 层历史，计算共同祖先，完成后清理。若找不到共同祖先，先核对浅克隆边界。`direct` 列出原始冲突，`mapped` 仅对上游基线与目标的 Android 源码模拟包名和目录替换。`review` 列出上游变动的关键文件，即使 Git 自动合并也要核对。脚本不会改工作树、引用或子模块。
+脚本只读取已提交的 `HEAD`。在临时裸仓库获取上游最近 256 层历史，计算共同祖先，完成后清理。若找不到共同祖先，先核对浅克隆边界。`direct` 列出原始冲突，`mapped` 仅对上游基线与目标的 Android 源码模拟包名和目录替换。`migrations` 对照共同祖先、上游与本地编号，`overlap` 列出本次上游新增范围与暖暖版重复的编号。未读出版本时按 `needsReview` 人工核对。`review` 列出上游变动的关键文件，即使 Git 自动合并也要核对。脚本不会改工作树、引用或子模块。
 
 1. 保持 `main`（原版 `341Clash`）不动。先核对上游提交 SHA 和共同祖先，用独立临时仓库预演合并，避免混用同名标签。若上游已切换到 Concord，先看 [04 §1 的同步预演记录](04-pitfalls-and-changelog.md)，单独验证新版核心和打包链路后再将结果合入 `codex/nikki-clash`。
 2. 重点核查以下定制冲突热点：
-   - **版本与更新**：`lib/common/constant.dart`、`release_version.dart`、`release_asset.dart`、`migration.dart`（确保 `upgradeVersion` 高于上游）、`test/common/app_update_test.dart`、`test/tool/package_test.dart`。
-   - **Android 定制**：`android/app/build.gradle.kts`、`MainActivity.kt`、`AppPlugin.kt`、`android/service/.../VpnService.kt`、`lib/pages/home.dart`、`lib/plugins/app.dart`。
+   - **版本与更新**：`lib/common/constant.dart`、`release_version.dart`、`release_asset.dart`、`migration.dart`、`network.dart`、`link_receiver.dart`、`lib/nikki/{identity,upgrades}.dart`（先核对 [04 §1](04-pitfalls-and-changelog.md) 的重号处理）、`test/common/app_update_test.dart`、`test/tool/package_test.dart`。
+   - **Android 定制**：`android/app/build.gradle.kts`、`MainActivity.kt`、`AppPlugin.kt`、`NikkiDefaults.kt`、`VpnService.kt`、`lib/nikki/home_shell.dart`、`lib/plugins/app.dart`。
    - **Windows 定制**：`core/{config,nikki_tun,nikki_tun_test}.go`、`plugins/rust_api/rust/src/{launch,proxy}/windows.rs`、`build_config.yaml`、`lib/common/path.dart`、`windows/{CMakeLists.txt,runner/*,packaging/exe/*}`、`services/helper/{build.rs,src/service/{hub,peer,windows}.rs}`、`tool/src/package/windows.dart`。
-   - **Nikki UI 与素材**：`lib/ui/nikki/*`、`lib/ui/scaffold/*`、`lib/manager/{app_manager,window_manager}.dart`、`lib/providers/state/theme.dart`、`lib/views/{about,tools,dashboard/*,proxies/*,profiles/profiles,connection/requests*}.dart`、`pubspec.yaml`。
+   - **Nikki UI 与素材**：`lib/nikki/*`、`lib/ui/nikki/*`、`lib/ui/scaffold/*`、`lib/manager/{app_manager,window_manager}.dart`、`lib/providers/state/theme.dart`、`lib/views/{about,tools,dashboard/*,proxies/*,profiles/profiles,connection/requests*}.dart`、`pubspec.yaml`。
    - **CI**：`.github/workflows/build-android-arm64.yml`（确认固定 `CA_BUNDLE`、Flutter/Go/NDK 版本与上游新要求一致）。
-3. 核对 `lib/views/about.dart` 未被恢复上游 TG 群与旧图标贡献者，然后推送 `codex/nikki-clash` 触发自动双端编译与 `v<新主线>.1` Pre-release。
+3. 先用独立回归验证同步结果。核对 `lib/views/about.dart` 未被恢复上游 TG 群与旧图标贡献者，然后推送 `codex/nikki-clash` 触发自动双端编译与 `v<新主线>.1` Pre-release。

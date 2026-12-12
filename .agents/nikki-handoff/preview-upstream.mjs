@@ -30,6 +30,23 @@ function preview(base, left, right) {
   return { total: files.length, android: files.filter(f => f.startsWith('android/')).length, files };
 }
 
+function migrationReview(base, head, target) {
+  const source = (rev, path) => git(['show', rev + ':' + path], null, [0, 128]).toString();
+  const version = rev => {
+    const match = /\bupgradeVersion\s*=\s*(\d+)\s*;/.exec(source(rev, 'lib/common/migration.dart'));
+    return match ? Number(match[1]) : null;
+  };
+  const previous = version(base);
+  const incoming = version(target);
+  const local = version(head);
+  const nikki = [...source(head, 'lib/nikki/upgrades.dart').matchAll(/^\s*(\d+):/gm)]
+    .map(m => Number(m[1]));
+  const overlap = previous === null || incoming === null ? null :
+    nikki.filter(id => previous < id && id <= incoming);
+  const needsReview = previous === null || incoming !== previous || local === null || !nikki.length;
+  return { previous, incoming, local, nikki, overlap, needsReview };
+}
+
 function mapAndroid(rev, branch) {
   const paths = read('ls-tree', '-r', rev, '--', 'android').split('\n')
     .map(line => /^(\d+) blob ([0-9a-f]+)\t(.+\.(?:kt|kts|pro|rs))$/.exec(line))
@@ -71,11 +88,12 @@ try {
   const head = read('rev-parse', 'FETCH_HEAD^{commit}');
   const base = read('merge-base', head, target);
   const changes = read('diff', '--name-only', base, target).split('\n').filter(Boolean);
-  const review = changes.filter(f => /^(build_config.yaml|pubspec.yaml|core\/(config|lifecycle)\.go|lib\/common\/(migration|release_asset)\.dart|lib\/pages\/home\.dart|plugins\/rust_api\/rust\/src\/(proxy|launch)\/windows\.rs)$/.test(f)
+  const review = changes.filter(f => /^(build_config.yaml|pubspec.yaml|core\/(config|lifecycle)\.go|lib\/common\/(constant|path|migration|network|link_receiver|release_asset|release_version)\.dart|lib\/pages\/home\.dart|lib\/manager\/app_manager\.dart|tool\/src\/package\/(windows|release_contract)\.dart|windows\/CMakeLists\.txt|plugins\/rust_api\/rust\/src\/(proxy|launch)\/windows\.rs)$/.test(f)
     || /\/(VpnService|ServiceStateMachine|State|AppPlugin|MainActivity)\.kt$/.test(f));
+  const migrations = migrationReview(base, head, target);
   const direct = preview(base, head, target);
   const mapped = preview(mapAndroid(base, 'mapped-base'), head, mapAndroid(target, 'mapped-target'));
-  console.log(JSON.stringify({ tag, target, head, base, changed: changes.length, review, direct, mapped }, null, 2));
+  console.log(JSON.stringify({ tag, target, head, base, changed: changes.length, migrations, review, direct, mapped }, null, 2));
 } finally {
   const resolved = realpathSync(scratch);
   if (dirname(resolved) !== parent || !basename(resolved).startsWith('nikki-merge-')) {
