@@ -3,7 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
@@ -13,7 +13,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../helpers/glyph_finders.dart';
 import '../../helpers/test_app.dart';
 import '../../helpers/test_profiles.dart';
 
@@ -162,10 +161,14 @@ void main() {
             )
             .first,
       );
+      final status = find.byWidgetPredicate(
+        (widget) =>
+            widget is NikkiMicroIcon && widget.asset == NikkiAssets.iconStatus,
+      );
       expect(tile.top, closeTo(head.top, 0.01));
       expect(
         tester.getTopLeft(find.text('Source')).dx,
-        closeTo(tester.getTopLeft(find.byGlyph(AppGlyphs.status)).dx, 0.01),
+        closeTo(tester.getTopLeft(status).dx, 0.01),
       );
 
       await teardown(tester);

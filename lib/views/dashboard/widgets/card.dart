@@ -298,7 +298,7 @@ class DashboardChip extends StatelessWidget {
       ),
     };
     return Container(
-      height: large ? 24 : 22,
+      height: (large ? 24.0 : 22.0) * DashboardDensityScope.scaleOf(context),
       padding: EdgeInsets.symmetric(horizontal: large ? 10 : 8),
       decoration: ShapeDecoration(
         color: background,
