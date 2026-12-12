@@ -1,11 +1,15 @@
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/app_ports.dart';
+import 'package:fl_clash/common/l10n_labels.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/manager/theme_manager.dart';
 import 'package:fl_clash/manager/window_manager.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/nikki/nikki_backdrop_canvas.dart';
+import 'package:fl_clash/nikki/nikki_navigation_dock.dart';
+import 'package:fl_clash/nikki/nikki_sidebar.dart';
 import 'package:fl_clash/pages/home.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -28,7 +32,22 @@ import '../helpers/test_app.dart';
 import '../helpers/host_scaffold.dart';
 import '../helpers/test_profiles.dart';
 
-Finder _glyph(Glyph glyph) => find.byGlyph(glyph);
+Finder _glyph(Glyph glyph) {
+  final page = <Glyph, PageLabel>{
+    AppGlyphs.dashboard: PageLabel.dashboard,
+    AppGlyphs.tools: PageLabel.tools,
+    AppGlyphs.profiles: PageLabel.profiles,
+    AppGlyphs.proxies: PageLabel.proxies,
+  }[glyph];
+  if (page == null) return find.byGlyph(glyph);
+  return find.byWidgetPredicate(
+    (widget) =>
+        widget is Semantics &&
+        widget.properties.label == page.label &&
+        widget.properties.selected != null,
+    description: 'navigation button for $page',
+  );
+}
 
 void main() {
   setUp(() {
@@ -77,20 +96,20 @@ void main() {
 
     expect(globalState.navigatorKey.currentContext, isNotNull);
     expect(container.read(viewSizeProvider), const Size(1200, 800));
-    expect(find.byType(FloatingNavigationBar), findsNothing);
+    expect(find.byType(NikkiNavigationDock), findsNothing);
 
     await tester.pump();
 
-    expect(find.byType(NavigationSidebar), findsOneWidget);
-    expect(find.byType(FloatingNavigationBar), findsNothing);
+    expect(find.byType(NikkiNavigationSidebar), findsOneWidget);
+    expect(find.byType(NikkiNavigationDock), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 150));
 
-    expect(find.byType(FloatingNavigationBar), findsNothing);
+    expect(find.byType(NikkiNavigationDock), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the frame before the view size is known paints the page', (
+  testWidgets('the first frame uses the Nikki backdrop color', (
     tester,
   ) async {
     final container = ProviderContainer();
@@ -108,9 +127,14 @@ void main() {
     final fill = tester.widget<ColoredBox>(
       find.descendant(of: home, matching: find.byType(ColoredBox)).first,
     );
+    final palette = NikkiPalette.of(tester.element(home));
     expect(
       fill.color,
-      SurfaceLevel.page.colorOf(tester.element(home).colorScheme),
+      palette.isDark
+          ? (palette.isPureBlack
+                ? const Color(0xFF0A0712)
+                : const Color(0xFF171126))
+          : const Color(0xFFFFF6FA),
     );
   });
 
@@ -154,41 +178,32 @@ void main() {
       );
       await tester.pump();
 
-      final sidebarBackground = find.descendant(
-        of: find.byType(AppSidebarContainer),
-        matching: find.byWidgetPredicate(
-          (widget) => widget is Container && widget.child is Row,
-        ),
-      );
-      final sidebarContainer = tester.widget<Container>(
-        sidebarBackground.first,
-      );
-      final colorScheme = Theme.of(
+      expect(find.byType(NikkiBackdropCanvas), findsOneWidget);
+      final palette = NikkiPalette.of(
         tester.element(find.byType(AppSidebarContainer)),
-      ).colorScheme;
-      expect(sidebarContainer.color, SurfaceLevel.page.colorOf(colorScheme));
+      );
       final sidebarSurface = tester.widget<Surface>(
         find
             .ancestor(
-              of: find.byType(NavigationSidebar),
+              of: find.byType(NikkiNavigationSidebar),
               matching: find.byType(Surface),
             )
             .first,
       );
-      expect(sidebarSurface.color, colorScheme.chromeSurface);
-      expect(sidebarSurface.color, isNot(sidebarContainer.color));
+      expect(
+        sidebarSurface.color,
+        palette.dockFill.withValues(alpha: palette.isDark ? 0.78 : 0.72),
+      );
       expect(
         (sidebarSurface.shape! as BorderDirectional).end,
-        Divider.createBorderSide(
-          tester.element(find.byType(NavigationSidebar)),
-        ),
+        BorderSide(color: palette.dockRim, width: 0.9),
       );
 
       await tester.tap(find.text('count: 0'));
       await tester.pump();
       expect(find.text('count: 1'), findsOneWidget);
-      expect(find.byType(NavigationSidebar), findsOneWidget);
-      expect(find.byType(FloatingNavigationBar), findsNothing);
+      expect(find.byType(NikkiNavigationSidebar), findsOneWidget);
+      expect(find.byType(NikkiNavigationDock), findsNothing);
 
       for (var width = 1180.0; width >= 500; width -= 20) {
         tester.view.physicalSize = Size(width, 800);
@@ -198,13 +213,13 @@ void main() {
       }
 
       expect(find.text('count: 1'), findsOneWidget);
-      expect(find.byType(NavigationSidebar), findsOneWidget);
-      expect(find.byType(FloatingNavigationBar), findsOneWidget);
+      expect(find.byType(NikkiNavigationSidebar), findsOneWidget);
+      expect(find.byType(NikkiNavigationDock), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 150));
       expect(tester.takeException(), isNull);
 
       final outgoingTools = find.descendant(
-        of: find.byType(NavigationSidebar),
+        of: find.byType(NikkiNavigationSidebar),
         matching: _glyph(AppGlyphs.tools),
       );
       await tester.tap(outgoingTools, warnIfMissed: false);
@@ -212,20 +227,20 @@ void main() {
       expect(container.read(currentPageLabelProvider), PageLabel.dashboard);
 
       await tester.pump(const Duration(milliseconds: 301));
-      expect(find.byType(NavigationSidebar), findsNothing);
-      expect(find.byType(FloatingNavigationBar), findsOneWidget);
+      expect(find.byType(NikkiNavigationSidebar), findsNothing);
+      expect(find.byType(NikkiNavigationDock), findsOneWidget);
 
       tester.view.physicalSize = const Size(1200, 800);
       container.read(viewSizeProvider.notifier).value = const Size(1200, 800);
       await tester.pump();
 
       expect(find.text('count: 1'), findsOneWidget);
-      expect(find.byType(NavigationSidebar), findsOneWidget);
-      expect(find.byType(FloatingNavigationBar), findsOneWidget);
+      expect(find.byType(NikkiNavigationSidebar), findsOneWidget);
+      expect(find.byType(NikkiNavigationDock), findsOneWidget);
 
       await tester.pump(const Duration(milliseconds: 301));
-      expect(find.byType(NavigationSidebar), findsOneWidget);
-      expect(find.byType(FloatingNavigationBar), findsNothing);
+      expect(find.byType(NikkiNavigationSidebar), findsOneWidget);
+      expect(find.byType(NikkiNavigationDock), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -270,31 +285,29 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    final sidebar = find.byType(NavigationSidebar);
-    expect(tester.getSize(sidebar).width, 220);
+    final sidebar = find.byType(NikkiNavigationSidebar);
+    expect(tester.getSize(sidebar).width, 204);
 
     await tester.tap(find.byTooltip('Collapse'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(container.read(appSettingProvider).sidebarExpanded, isFalse);
-    expect(tester.getSize(sidebar).width, 48);
+    expect(tester.getSize(sidebar).width, 72);
 
     await tester.tap(find.byTooltip('Expand'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(tester.getSize(sidebar).width, 220);
+    expect(tester.getSize(sidebar).width, 204);
 
     tester.view.physicalSize = const Size(800, 800);
     container.read(viewSizeProvider.notifier).value = const Size(800, 800);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(tester.getSize(sidebar).width, 48);
+    expect(tester.getSize(sidebar).width, 72);
 
-    await tester.tap(find.byTooltip('Expand'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(tester.getSize(sidebar).width, 48);
-    expect(find.text('Tools'), findsNWidgets(2));
+    expect(find.byTooltip('Expand'), findsNothing);
+    expect(find.byTooltip('Collapse'), findsNothing);
+    expect(find.byTooltip('Tools'), findsOneWidget);
     expect(container.read(appSettingProvider).sidebarExpanded, isTrue);
     expect(tester.takeException(), isNull);
   });
@@ -407,7 +420,7 @@ void main() {
       );
       await tester.pump();
       expect(find.byType(ToolsView), findsOneWidget);
-      expect(find.byType(FloatingNavigationBar), findsOneWidget);
+      expect(find.byType(NikkiNavigationDock), findsOneWidget);
 
       for (var width = 520.0; width <= 1200; width += 20) {
         tester.view.physicalSize = Size(width, 800);
@@ -418,7 +431,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 301));
       expect(tester.takeException(), isNull);
       expect(find.byType(ToolsView), findsOneWidget);
-      expect(find.byType(NavigationSidebar), findsOneWidget);
+      expect(find.byType(NikkiNavigationSidebar), findsOneWidget);
       expect(container.read(currentPageLabelProvider), PageLabel.tools);
 
       for (var width = 1180.0; width >= 500; width -= 20) {
@@ -582,11 +595,11 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.byType(NavigationSidebar), findsOneWidget);
+      expect(find.byType(NikkiNavigationSidebar), findsOneWidget);
 
       bool focusInSidebar() {
         final context = FocusManager.instance.primaryFocus?.context;
-        return context?.findAncestorWidgetOfExactType<NavigationSidebar>() !=
+        return context?.findAncestorWidgetOfExactType<NikkiNavigationSidebar>() !=
             null;
       }
 
@@ -616,8 +629,8 @@ void main() {
       await tester.pump();
 
       expect(container.read(currentPageLabelProvider), PageLabel.proxies);
-      final sidebar = tester.widget<NavigationSidebar>(
-        find.byType(NavigationSidebar),
+      final sidebar = tester.widget<NikkiNavigationSidebar>(
+        find.byType(NikkiNavigationSidebar),
       );
       expect(sidebar.selectedIndex, 1);
       expect(focusedSidebarIcon(), AppGlyphs.proxies);
@@ -711,10 +724,10 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.byType(FloatingNavigationBar), findsOneWidget);
+    expect(find.byType(NikkiNavigationDock), findsOneWidget);
 
-    FloatingNavigationBar navBar() => tester.widget<FloatingNavigationBar>(
-      find.byType(FloatingNavigationBar),
+    NikkiNavigationDock navBar() => tester.widget<NikkiNavigationDock>(
+      find.byType(NikkiNavigationDock),
     );
 
     await tester.tap(_glyph(AppGlyphs.tools));
@@ -725,7 +738,7 @@ void main() {
 
     bool focusInNav() {
       final context = FocusManager.instance.primaryFocus?.context;
-      return context?.findAncestorWidgetOfExactType<FloatingNavigationBar>() !=
+      return context?.findAncestorWidgetOfExactType<NikkiNavigationDock>() !=
           null;
     }
 
@@ -810,7 +823,7 @@ void main() {
     await tester.pumpAndSettle();
 
     int selectedIndex() => tester
-        .widget<FloatingNavigationBar>(find.byType(FloatingNavigationBar))
+        .widget<NikkiNavigationDock>(find.byType(NikkiNavigationDock))
         .selectedIndex;
 
     expect(selectedIndex(), 1);
@@ -940,15 +953,15 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.byType(FloatingNavigationBar), findsNothing);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NikkiNavigationDock), findsNothing);
+    expect(find.byType(NikkiNavigationBar), findsOneWidget);
     expect(find.text('page:dashboard inset:0.0'), findsOneWidget);
 
     await tester.tap(_glyph(AppGlyphs.tools));
     await tester.pumpAndSettle();
     expect(container.read(currentPageLabelProvider), PageLabel.tools);
     expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      tester.widget<NikkiNavigationBar>(find.byType(NikkiNavigationBar)).selectedIndex,
       1,
     );
 
@@ -956,8 +969,8 @@ void main() {
         .read(appSettingProvider.notifier)
         .update((state) => state.copyWith(floatingNavigationBar: true));
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsNothing);
-    expect(find.byType(FloatingNavigationBar), findsOneWidget);
+    expect(find.byType(NikkiNavigationBar), findsNothing);
+    expect(find.byType(NikkiNavigationDock), findsOneWidget);
     expect(find.textContaining('page:tools inset:'), findsOneWidget);
     expect(find.text('page:tools inset:0.0'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -1013,7 +1026,7 @@ void main() {
     await tester.pump();
 
     final dockInset = NavigationDock.insetOf(
-      tester.element(find.byType(NavigationDock)),
+      tester.element(find.byType(NikkiNavigationDock)),
     );
     final bodyBottom = tester
         .getRect(find.byKey(const ValueKey('body')))
@@ -1462,7 +1475,7 @@ void main() {
     await tester.pump();
 
     Finder railIcon(Glyph glyph) => find.descendant(
-      of: find.byType(NavigationSidebar),
+      of: find.byType(NikkiNavigationSidebar),
       matching: _glyph(glyph),
     );
 
@@ -1530,7 +1543,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'needle');
     expect(query, 'needle');
 
-    final navigationRail = find.byType(NavigationSidebar);
+    final navigationRail = find.byType(NikkiNavigationSidebar);
     await tester.tap(
       find.descendant(of: navigationRail, matching: _glyph(AppGlyphs.tools)),
     );
@@ -1666,10 +1679,10 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.byType(NavigationSidebar), findsOneWidget);
+      expect(find.byType(NikkiNavigationSidebar), findsOneWidget);
 
       Finder railIcon(Glyph glyph) => find.descendant(
-        of: find.byType(NavigationSidebar),
+        of: find.byType(NikkiNavigationSidebar),
         matching: _glyph(glyph),
       );
 
@@ -1683,7 +1696,7 @@ void main() {
 
       bool focusInSidebar() {
         final context = FocusManager.instance.primaryFocus?.context;
-        return context?.findAncestorWidgetOfExactType<NavigationSidebar>() !=
+        return context?.findAncestorWidgetOfExactType<NikkiNavigationSidebar>() !=
             null;
       }
 

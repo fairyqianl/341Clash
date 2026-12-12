@@ -271,9 +271,11 @@ class _NikkiModeSegment extends StatelessWidget {
                       if (selected)
                         Text(
                           '✦',
-                          style: TextStyle(
-                            fontSize: 9,
-                            height: 1.0,
+                          style: AppTextStyle.custom(
+                            context,
+                            size: 9,
+                            leading: 9,
+                          ).copyWith(
                             color: palette.isDark
                                 ? palette.champagneLight
                                 : const Color(0xFFFFF8E6),

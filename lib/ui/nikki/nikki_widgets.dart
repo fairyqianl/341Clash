@@ -179,10 +179,11 @@ class NikkiProfilesVignette extends StatelessWidget {
                   children: [
                     Text(
                       '✦',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: palette.champagne,
-                      ),
+                      style: AppTextStyle.custom(
+                        context,
+                        size: 10,
+                        leading: 10,
+                      ).copyWith(color: palette.champagne),
                     ),
                     Text(
                       text,
@@ -194,10 +195,11 @@ class NikkiProfilesVignette extends StatelessWidget {
                     ),
                     Text(
                       '✦',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: palette.champagne,
-                      ),
+                      style: AppTextStyle.custom(
+                        context,
+                        size: 10,
+                        leading: 10,
+                      ).copyWith(color: palette.champagne),
                     ),
                   ],
                 ),

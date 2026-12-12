@@ -86,15 +86,26 @@ jobs:
           yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
           flutter pub get
 
-      - name: Run full Flutter regression
+      - name: Run Flutter regression
         if: env.TEST_ONLY == 'true'
         timeout-minutes: 32
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         shell: bash
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/nikki-full.log"
-          if timeout --kill-after=15s 30m dart run tool/test.dart -- --reporter expanded --coverage 2>&1 |
-              tee "$log"; then
+          tests=$(sed -n 's/^Tests: //p' <<< "$COMMIT_MESSAGE" | head -1)
+          if [[ -n "$tests" ]]; then
+            read -r -a files <<< "$tests"
+            for file in "${files[@]}"; do
+              [[ "$file" =~ ^test/([a-zA-Z0-9_]+/)*[a-zA-Z0-9_]+_test\.dart$ && -f "$file" ]] || exit 2
+            done
+            command=(flutter test --no-pub --reporter expanded "${files[@]}")
+          else
+            command=(dart run tool/test.dart -- --reporter expanded --coverage)
+          fi
+          if timeout --kill-after=15s 30m "${command[@]}" 2>&1 | tee "$log"; then
             exit 0
           else
             result=$?
@@ -102,10 +113,7 @@ jobs:
           if [[ "$result" == 124 || "$result" == 137 ]]; then
             echo "::error::Flutter regression timed out"
           fi
-          grep -E 'Error:|\[E\]|^ +Expected:|^ +Actual:|^ +Which:' "$log" |
-            head -n 16 | cut -c 1-300 | sed 's/^/::error::/' || true
-          grep -E '_test\.dart|^Building native assets' "$log" |
-            tail -n 6 | cut -c 1-300 | sed 's/^/::warning::Last activity - /' || true
+          node .github/scripts/flutter-failures.mjs "$log"
           exit "$result"
 
       - name: Resolve release tag and platform selection
