@@ -34,7 +34,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nikkiclash-release-${{ github.ref }}
+  group: nikkiclash-${{ github.ref }}-${{ (inputs.platforms == 'tests' || contains(github.event.head_commit.message, '[test only]')) && 'tests' || 'release' }}
   cancel-in-progress: false
 
 env:
@@ -444,6 +444,8 @@ jobs:
           VERSION_NO_V: ${{ needs.meta.outputs.version_no_v }}
         run: |
           set -euo pipefail
+          phase='check tag and build selection'
+          trap 'echo "::error::Release failed at $phase (line $LINENO)"' ERR
           if [ "$REPAIR" = true ]; then
             git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG"
             test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
@@ -451,7 +453,9 @@ jobs:
           else
             test "$BUILD_ANDROID" = true && test "$BUILD_WINDOWS" = true || exit 1
           fi
+          phase='verify manifests and file digests'
           node .github/scripts/prepare-release.mjs
+          phase='assemble checksums and release notes'
           SUMS_NAME="NikkiClash-${VERSION_NO_V}-SHA256SUMS"
           SUMS_PATH="release_dist/${SUMS_NAME}"
           cat "$SUMS_PATH"
@@ -478,16 +482,29 @@ jobs:
             if [ "$f" != "$SUMS_PATH" ]; then FILES+=("$f"); fi
           done
 
+          publish_release() {
+            local log="$RUNNER_TEMP/nikki-publish-error.log"
+            if gh release "$@" 2>"$log"; then
+              return 0
+            fi
+            cat "$log" >&2
+            local status
+            status=$(grep -Eo 'HTTP [0-9]{3}' "$log" | head -1 || true)
+            echo "::error::GitHub release $1 failed ${status:-without HTTP status}"
+            return 1
+          }
+
+          phase='upload release files'
           if [ "$REPAIR" = true ]; then
-            gh release upload "$RELEASE_TAG" "${FILES[@]}" --repo "$REPO" --clobber
-            gh release upload "$RELEASE_TAG" "$SUMS_PATH" --repo "$REPO" --clobber
-            gh release edit "$RELEASE_TAG" \
+            publish_release upload "$RELEASE_TAG" "${FILES[@]}" --repo "$REPO" --clobber
+            publish_release upload "$RELEASE_TAG" "$SUMS_PATH" --repo "$REPO" --clobber
+            publish_release edit "$RELEASE_TAG" \
               --repo "$REPO" \
               --prerelease \
               --title "NikkiClash ${RELEASE_TAG} (Android & Windows)" \
               --notes-file release-notes.md
           else
-            gh release create "$RELEASE_TAG" "${FILES[@]}" "$SUMS_PATH" \
+            publish_release create "$RELEASE_TAG" "${FILES[@]}" "$SUMS_PATH" \
               --repo "$REPO" \
               --target "$GITHUB_SHA" \
               --prerelease \
