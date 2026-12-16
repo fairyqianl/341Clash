@@ -19,12 +19,14 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    outputs:
+      app: ${{ steps.pin.outputs.app }}
     env:
       CARGO_PROFILE_TEST_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
       CARGO_TERM_COLOR: never
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -35,14 +37,14 @@ jobs:
           node --test .agents/nikki-handoff/upstream/*.test.mjs
           node .agents/nikki-handoff/preview-upstream.mjs --ci
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: concord-net/FlClash
           ref: ${{ steps.pin.outputs.app }}
           path: upstream
           persist-credentials: false
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: concord-net/concord
           ref: ${{ steps.pin.outputs.concord }}
@@ -86,3 +88,45 @@ jobs:
           grep -q '^test auth::tests::.* ok$' "$log"
           grep -q '^test tests::a_callback_session_answers.* ok$' "$log"
           grep '^test result:' "$log" | tee -a "$GITHUB_STEP_SUMMARY" | sed 's/^/::notice::/'
+
+  windows-helper:
+    needs: probe
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .agents/nikki-handoff/upstream
+            lib/common
+
+      - uses: actions/checkout@v6
+        with:
+          repository: concord-net/FlClash
+          ref: ${{ needs.probe.outputs.app }}
+          path: upstream
+          persist-credentials: false
+          sparse-checkout: |
+            services/helper
+            lib/common
+
+      - name: Map service, registry key and Core pipe in the temporary copy
+        run: node .agents/nikki-handoff/upstream/helper.mjs upstream
+
+      - name: Test Windows Helper isolation without installing a service
+        working-directory: upstream/services/helper
+        shell: bash
+        env:
+          CARGO_TERM_COLOR: never
+          CORE_LIBRARY: concord_tsnet.dll
+        run: |
+          set -euo pipefail
+          log=helper-tests.log
+          if ! cargo test --locked --features windows-service -- service::protocol:: \
+            core_path_is_fixed_beside_the_helper registers_under_the_name_the_app_looks_for 2>&1 | tee "$log"; then
+            grep -E '^(error|test .*FAILED|.*panicked at)' "$log" | head -10 | sed 's/^/::error::/' || true
+            exit 1
+          fi
+          grep -Fq 'nikki_windows_identity ... ok' "$log"
+          grep '^test result:' "$log" | sed 's/^/::notice::/'
