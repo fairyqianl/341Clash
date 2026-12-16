@@ -45,7 +45,7 @@
 
 ### 触发与忽略规则
 - **`push` 到 `codex/nikki-clash`**：
-  - 已配置 `paths-ignore: ['**.md', '.agents/**']` —— **纯文档或本交接目录的修改推送不会触发构建与发版**。
+  - 发布流程忽略 `**.md`、`.agents/**` 和 `.github/workflows/verify-flclash.yml`。单独修改验证工具只触发 [§4](#4-未来合并上游-flclash-主线的参考步骤) 的兼容检查。
   - 代码/素材改动推送后自动同时编译 Android ARM64 与 Windows AMD64，递推下一版 `v<base>.<N>` 并发布 Pre-release。
 - **`workflow_dispatch`（手动控制）**：
   - `source_tag` 留空自动递推。手填只接受当前基线的 `vX.Y.Z.N`，可省略 `v`，`N` 为不带前导零的正整数。发布时拒绝复用其他提交的标签。
@@ -72,13 +72,19 @@
 
 ## 4. 未来合并上游 FlClash 主线的参考步骤
 
-在开发分支根目录运行 [预演脚本](preview-upstream.mjs)（Node.js 及支持 `merge-tree --merge-base` 的 Git）。以下命令固定了已审查的目标，换版本时一起更换标签和 SHA。
+当前验证目标是 [FlClash v0.9.6](https://github.com/concord-net/FlClash/releases/tag/v0.9.6)。在开发分支根目录使用 Node.js 和支持 `merge-tree --merge-base` 的 Git。[预演脚本](preview-upstream.mjs) 默认读取 [pin.json](upstream/pin.json)，核对标签指向的完整提交及其 `concord` 子模块提交。
 
 ```powershell
-node .agents/nikki-handoff/preview-upstream.mjs v0.9.6-pre.3+1 86051228eff663700ad0bb88a5e30da493ab3e29
+node .agents/nikki-handoff/preview-upstream.mjs
 ```
 
-脚本只读取已提交的 `HEAD`。在临时裸仓库获取上游最近 256 层历史，计算共同祖先，完成后清理。若找不到共同祖先，先核对浅克隆边界。`direct` 列出原始冲突，`mapped` 仅对上游基线与目标的 Android 源码模拟包名和目录替换。`migrations` 对照共同祖先、上游与本地编号，`overlap` 列出本次上游新增范围与暖暖版重复的编号。未读出版本时按 `needsReview` 人工核对。`review` 列出上游变动的关键文件，即使 Git 自动合并也要核对。脚本不会改工作树、引用或子模块。
+脚本只读取已提交的 `HEAD`，在临时裸仓库获取上游最近 256 层历史，完成后清理。若找不到共同祖先，先核对浅克隆边界。它不会改工作树、引用或子模块。
+
+- `direct` 列出原始冲突，`mapped` 对上游基线与目标的 Android 源码模拟包名和目录替换。`review` 收集上游变动的关键文件。`identityReview` 单列未报映射冲突、但含原版标识或打包与协议常量的候选文件。按内容筛查会有误报，仍需核对打包脚本和卸载路径。
+- `migrations` 在 `lib/common` 和 `lib/database` 查找迁移表，`overlap` 给出上游新增范围内的重号，`conflicts` 列出双方函数名。未识别时检查 `needsReview`，不能把 `null` 当作无冲突。
+- 换目标先用 `node .agents/nikki-handoff/preview-upstream.mjs <tag> <完整提交SHA>` 只读预演。核对发布来源、返回的 `target` 和 `concord` 以及新版本的构建脚本后，再更新 `pin.json` 的三个字段并单独推送。不要跟踪浮动分支。
+
+[Verify FlClash compatibility](../../.github/workflows/verify-flclash.yml) 只在开发分支推送上述脚本、`upstream/**` 验证文件或该工作流时运行。它读取仓库，不使用签名凭据，不写标签。Linux 在独立副本核对 JNI、FFI 与 IPC，检查 Android ARM64 JNI，运行会话、TUN 选项与 Windows 路由规划测试。Windows 编译上游 Helper，在临时副本中验证服务名、注册表键、管道前缀和协议号，不安装服务。摘要和日志给出预演结果。测试通过只表明这些接口与拟议适配可行，仍需解决合并冲突并验证完整双端包。
 
 1. 保持 `main`（原版 `341Clash`）不动。先核对上游提交 SHA 和共同祖先，用独立临时仓库预演合并，避免混用同名标签。若上游已切换到 Concord，先看 [04 §1 的同步预演记录](04-pitfalls-and-changelog.md)，单独验证新版核心和打包链路后再将结果合入 `codex/nikki-clash`。
 2. 重点核查以下定制冲突热点：

@@ -61,6 +61,12 @@ Windows 的 `Tun.device` 默认取 `appName`。修改网卡名时同步检查[�
 - IPv4 使用 `192.168.174.101/30`。仅将单个上游默认 IPv6 地址替换为 `fd7a:3c91:e4b2::101/126`。IPv6 关闭、空列表和其他自定义地址不动。启用默认 DNS 时 [sing-tun](https://github.com/MetaCubeX/sing-tun/blob/v0.4.29/tun.go#L163-L193) 取相邻地址 `192.168.174.102` 和 `fd7a:3c91:e4b2::102`。Windows 通过虚拟网卡直连子网到达 DNS，不套用 Android 的 VPN 路由 API。
 - [协议注册](../../plugins/rust_api/rust/src/launch/windows.rs) 尊重已有 `clash`、`clashmeta`、`flclash` 处理程序，只注册空缺项或修复已失效的本程序路径。[系统代理](../../plugins/rust_api/rust/src/proxy/windows.rs) 按 LAN 和拨号连接分别记录写入成功的设置，退出及注销时核对模式、服务器及绕过列表或 PAC URL。两程序写入完全一致的值时无法区分所有者。安装器清理失效代理仍沿用上游逻辑。
 
+### 同步 FlClash v0.9.6 时复核
+
+- Windows Helper 协议由 8 升到 10，Dart 客户端和服务要同版。上游将管道校验从 `hub.rs` 移至 `services/helper/src/service/protocol.rs`，服务名和注册表键来自 `services/helper/names.txt`。还要核对 `artifact_set.dart`、`coreFileName`、CMake 和 Inno 的服务、进程及卸载目录。保留暖暖版独立标识，不能让安装器清理原版数据。
+- 已在上游正式便携包内核对 `concord_tsnet.dll` 的 SHA-256 嵌入 Core，Core 的 SHA-256 嵌入 Helper。按 DLL → Core → Helper 的顺序固定最终字节，签名后重核摘要，检查 `tool/src/package/tsnet_pin.dart` 和构建参数 `CORE_LIBRARY`。
+- Concord 的 `crates/engine/src/apply.rs` 用 `inet4_of(profile.dns.fake_ip_range)` 推导 IPv4，单改默认值无法覆盖自定义地址池。[临时测试](upstream/nikki_probe.rs) 在 `options_of` 之后模拟覆盖 Windows 地址，调用 `plan_desktop(Os::Windows, ...)` 核验网关。启用自动路由时，`crates/tun/src/device/windows.rs` 取 `next_host()` 配置 DNS。此适配尚未进应用，需在真正移植时检查 `reconcile_tun` 的调用位置。
+
 ## 5. Windows 真机待核验清单
 
 > 已复核 `v0.9.5.5` 的 APK 和便携 ZIP。`classes.dex` 与 `NikkiClashCore.exe` 均含 `192.168.174.101/30` 和 `fd7a:3c91:e4b2::101/126`。Android 另含两个 DNS 地址，Windows 由 sing-tun 推导，Go 测试已验证。单元测试不创建真实虚拟网卡，也不切换宿主机系统代理。以下场景需实机核验。

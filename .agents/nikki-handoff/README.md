@@ -28,7 +28,7 @@
 | --- | --- |
 | 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，应用内更新免 Token 开箱即用） |
 | 上游主线基线 | `FlClash v0.9.5`（`pubspec.yaml`: `0.9.5+2026110401`，基线提交 `deba70d`） |
-| 上游同步预演 | 先运行 [03 §4](03-build-versioning-and-release.md) 的 `preview-upstream.mjs`，检查原始冲突、包名映射后的冲突、配置迁移重号及关键接口。未合入 Concord 预发布版。 |
+| 上游同步预演 | 先运行 [03 §4](03-build-versioning-and-release.md) 的 `preview-upstream.mjs`，默认对照 FlClash `v0.9.6`。检查包名映射后的冲突、迁移重号及可能自动合入的原版标识。Concord 仅在独立工作流中验证，尚未合入应用。 |
 | 定制入口 | [品牌与隔离标识](../../lib/nikki/identity.dart)、[一次性配置迁移](../../lib/nikki/upgrades.dart)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络默认值](../../android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt)。纯展示组件保留在 `lib/ui/nikki/`。 |
 | 原版备用分支 | `main`（`603aa66`）/ `codex/341clash-v0.9.5` —— 原版 `341Clash`（Android `com.sqlpxc.clash341`）；平时保持冻结，仅在原版出问题需重编时使用 |
 | 当前活跃分支 | **`codex/nikki-clash`** —— Android + Windows 双端持续更新线（小范围自用） |
@@ -36,7 +36,7 @@
 | 已发布 Pre-release | `v0.9.5`（`43f8b0f`，Android）→ `v0.9.5.1`（`8f683d8`，Android）→ `v0.9.5.2`（`7c18f03`，开始双端统一发布）→ `v0.9.5.3`（`f38a0cf`）→ `v0.9.5.4`（`de1ffe5`）→ **`v0.9.5.5`**（`44cd3ac`，Android ARM64 + Windows AMD64，三份产物 SHA-256 已独立复算） |
 | Android 标识 | `applicationId = "com.sqlpxc.nikkiclash"`；Kotlin `namespace` 与 MethodChannel 保持 `com.sqlpxc.clash341` |
 | Windows 标识 | `NikkiClash.exe` / `NikkiClashCore.exe` / `NikkiClashHelperService` / `\\.\pipe\NikkiClashCore_*` / `com.sqlpxc\NikkiClash` / Inno `app_id = 9E4A2D18-7B3F-4C6E-A195-3D8F6B2E40C7` |
-| 统一 CI 文件 | [`.github/workflows/build-android-arm64.yml`](../../.github/workflows/build-android-arm64.yml)（[独立全量或定向复测](03-build-versioning-and-release.md) 用 `[test only]` 或 `platforms=tests`；已配置 `paths-ignore: ['**.md', '.agents/**']`） |
+| 统一 CI 文件 | [`.github/workflows/build-android-arm64.yml`](../../.github/workflows/build-android-arm64.yml)。回归用 `[test only]` 或 `platforms=tests`，详见 [03 §3](03-build-versioning-and-release.md)。 |
 
 ---
 
@@ -53,7 +53,7 @@
   1. 任何新增或引用的 Dart / Kotlin / Rust / Go / Inno Setup 符号、参数名、可空性与返回值类型，**必须先读真实源码确认，绝不凭记忆猜测**。
   2. 推送前做括号配平检查（`{}` / `()` / `[]`）与 `git diff` 逐行复核。
   3. **严禁直接增删 `@freezed` / `@riverpod` 模型字段**（本机无 `build_runner`）；新增一次性设置在 `lib/nikki/upgrades.dart` 追加空闲编号，并在 [`lib/common/migration.dart`](../../lib/common/migration.dart) 同步 `upgradeVersion`。同步上游时先看 [重号记录](04-pitfalls-and-changelog.md)，保留已发布的 6 和 7。
-  4. **纯文档推送不会触发构建**：workflow 已设 `paths-ignore: ['**.md', '.agents/**']`；仅运行测试时，在推送的最后一条提交信息中添加 `[test only]`，详见 [03 §3](03-build-versioning-and-release.md)。手动编译可取消勾选 `publish_release`。
+  4. **发布流程**忽略 Markdown、`.agents/**` 和独立验证工作流。仅运行测试时，在推送的最后一条提交信息中添加 `[test only]`，详见 [03 §3](03-build-versioning-and-release.md)。手动编译可取消勾选 `publish_release`。
 
 ---
 

@@ -34,6 +34,9 @@
 ### 上游同步与回归检查
 
 - **同名标签指向不同提交。** 上游 FlClash 的 `v0.9.5` 是 `deba70d`，本仓库远端的 `v0.9.5` 是 `43f8b0f`。用完整 SHA 或独立命名空间保存上游引用，避免强制覆盖同名标签。
+- **第三阶段正式版预演。** `3087c90` 对照 [v0.9.6](https://github.com/concord-net/FlClash/tree/dc3f620159197a3bfeb99f6d70185266d314de42)，共同祖先 `deba70d`。上游改动 1,187 个路径，直接冲突 116 个，模拟映射后 71 个，Android 从 60 个降至 15 个。另有 15 个标识复核候选文件未出现在映射冲突列表。上游 `lib/database/migration.dart` 仍使用第 6、7 步，`lib/pages/home.dart` 在正式版再次冲突。合入时保留暖暖版已发布的迁移步骤和 `NikkiHomeShell`。
+- **独立验证范围。** [Concord 固定提交](https://github.com/concord-net/concord/tree/1a5fa60285bc2a864a5cd539c55a81f13b31eba0) 仅用于临时验证。上游正式版 ARM64 APK、Windows 便携 ZIP 的 SHA-256 均与发布清单和 GitHub 摘要一致。APK 含 5 个 JNI 方法名和 8 个 Concord C 接口名。Windows 包内 DLL、Core、Helper 的摘要依赖见 [05 §4](05-windows-desktop.md)。没有安装或启动上游软件。
+- **Windows 本地测试的换行差异。** `.github/scripts/issue-gate.js` 按 LF 拆分 Issue 表单，CRLF 工作树下原有 7 项测试失败。同一提交用 `git -c core.autocrlf=false archive` 导出表单和脚本到临时目录后全部通过。无需改全局 Git 配置。
 - **配置迁移存在重号。** 固定目标 `8605122` 把上游版本从 5 提到 7。其第 6 步 `_followDefaultColor` 处理未改过的配色和色板，第 7 步 `_adoptBloomStatusCard` 写入 `StatusCardStyle.bloom`。暖暖版已发布的 6 和 7 分别迁移主色与更新通道。合入时保留暖暖版编号和用户选择，先判断是否需要上游行为。需要的部分使用后续空号，不能复用 6/7 或只抬高版本。用 `test/common/migration_test.dart` 回归已有 5、6、7、新装和重试。
 - **上游预发布已换核心。** 以 `deba70d` 为共同祖先，在临时裸仓库用 `git merge-tree` 对照 [FlClash v0.9.6-pre.3+1](https://github.com/concord-net/FlClash/tree/86051228eff663700ad0bb88a5e30da493ab3e29)。`f38a0cf` 直接合并有 97 个冲突路径。仅在实验副本中对上游基线和目标同时映射 Android 包名与目录后剩 56 个，Android 从 55 个降至 14 个。这只衡量文本和路径冲突。正式同步需按实际目标重新预演。
 - **第二阶段预演对照。** 同一目标 `8605122` 下，`a1e3021` → `88e98e5` 的直接冲突为 97 → 100，模拟映射后为 56 → 60，其中 Android 为 14 → 15。两种预演均消除了 `lib/pages/home.dart` 冲突，新增 `test/common/migration_test.dart` 和 `test/tool/{flutter_pin,publish,release_contract}_test.dart` 四处测试冲突。保留原版独立检查和暖暖版双端用例。模拟映射还新增 `VpnService.kt` 冲突，整合新服务时检查 `NikkiDefaults`、地址、DNS 主机路由和虚拟网卡实际生效值。
@@ -65,6 +68,7 @@
 | `f38a0cf` | **`v0.9.5.3`** | Android + Windows | `46ffee5` 后台释放保护，`70394e5` 协议及代理共存，`e6d75a3` 重复背景去重，`549753a` 三份产物校验，`a2d7c77` Windows TUN 与 Android 对齐，云端 Flutter、Go、Rust 定向检查及双端打包通过 |
 | `de1ffe5` | **`v0.9.5.4`** | Android + Windows | `8d775c3` 品牌与平台参数、`25cfa70` 新装一次写入、`befd714` 组件分层、`ace324d` 上游与双端发布检查分离。Run #19 的 4 个任务、15 个定向测试文件及 Go、Rust、Node 检查通过。独立复算 APK、安装版与便携版的 SHA-256，均与清单和 GitHub 摘要相符。APK 含 ARM64 核心，便携包含主程序、核心和 Helper，均含 55 项主题引用 |
 | `44cd3ac` | **`v0.9.5.5`** | Android + Windows | 修复窗口切换、代理分组焦点、配置与仪表盘溢出、局域网选卡。Run #26 四个任务通过，签名前定向检查 29 个测试文件。APK、安装版、便携包的 SHA-256 与统一清单及 GitHub 摘要相符。APK 和便携包均含 55 项主题资源。双端地址前缀见 [05 §4](05-windows-desktop.md) |
+| `2eb9ceb` ~ `3087c90` | 仅验证 | Android + Windows | Run #27 暖暖版 25 项定向测试通过，未打包或发版。独立兼容验证 #2 和 #3 均通过 Android ARM64 JNI 检查、28 项 Concord 测试、7 项 Windows Helper 测试。预演报告增列无冲突的标识复核候选文件 |
 
 ---
 

@@ -61,3 +61,9 @@ Windows 默认地址与下文一致，入口在 [05 §4](05-windows-desktop.md)�
   - `VpnService.kt` 的 `addDnsServers()` 中显式补加 `addRoute(DNS, 32)` 与 `runCatching { addRoute(DNS6, 128) }`，为虚拟 DNS 地址添加精确路由，其余局域网私网照常直连。
 - **严禁事项**：**绝不可改用公网 IP（如 `12.6.12.6`）**，否则检测站会直接报「严重 WebRTC 公网 IP 泄露 / 与代理出口不一致」。
 - **彻底零泄露补充**：若个别严格检测站连普通 `192.168.x.x` 也标本地泄露，需在浏览器侧禁用或 mDNS 匿名化 WebRTC。
+
+### 同步 FlClash v0.9.6 时复核
+
+上游 `ServiceController` 不再持有 `runtime`。实际状态在 `ServiceState.machine.runtime`，`isRunRequested` 表示运行意图。移植延迟释放时须保留前后台、页面许可和实际运行状态检查。Dart 释放内存的入口已变成 `coreHandlerProvider` 返回对象的 `api.releaseMemory()`。
+
+新链路由 `Mobile.kt`、`libcore_jni.so` 与 `libconcord.so` 组成，正式 APK 还带 `libconcord_tsnet.so`。映射命名空间时同步检查 `glue.rs` 的 JNI 类名、回调接口和 `consumer-rules.pro`。上游 `VpnService` 通过 `tunAddress` 和 `tunDns` 把参数交给 Concord。保留现有双栈地址和精确 DNS 路由，实机测试 IPv6 开关、绕过私网及 VPN 重启。独立测试仅覆盖核心解析传入参数和 JNI 检查。
