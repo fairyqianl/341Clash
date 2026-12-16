@@ -43,7 +43,7 @@ function migrationAt(rev) {
   return migrationInfo(path => git(['show', rev + ':' + path], null, [0, 128]).toString());
 }
 
-function reportToActions({ tag, target, concord, direct, mapped, migrations }) {
+function reportToActions({ tag, target, concord, direct, mapped, migrations, identityReview }) {
   if (!migrations.incomingPath || migrations.local === null || migrations.overlap === null ||
       !migrations.nikki.length || migrations.conflicts.some(item => !item.incoming)) {
     throw Error('Unable to identify configuration migrations, check the preview report');
@@ -55,9 +55,23 @@ function reportToActions({ tag, target, concord, direct, mapped, migrations }) {
     'Conflict paths after Android mapping: ' + direct.total + ' → ' + mapped.total +
       ' (Android ' + direct.android + ' → ' + mapped.android + ').',
     'Upgrade steps in conflict: ' + (migrations.overlap.join(', ') || 'none') + '.',
+    'Identity paths outside the mapped conflict list: ' + identityReview.length + ' (see identityReview).',
     'The probe tests interfaces in isolation. Merge conflicts still need manual review.',
   ];
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n\n') + '\n');
+}
+
+function identityPaths(rev) {
+  const names = [
+    'FlClash(Core|HelperService|[.]exe)', 'com[./]follow[./]clash', 'coreFileName',
+    'core_bundle_id', 'CORE_(NAME|LIBRARY|PIPE_PREFIX)', 'helperProtocolVersion',
+  ];
+  const matches = git(['grep', '-l', '-I', '-E', names.join('|'), rev, '--',
+    'build_config.yaml', 'lib/common', 'lib/core', 'windows', 'services/helper',
+    'plugins/setup/setup_hooks/lib', 'plugins/rust_api/rust/src', 'tool/src/package',
+    'android/core/jni'], null, [0, 1]);
+  return new Set(matches.toString().trimEnd().split('\n').filter(Boolean)
+    .map(line => line.slice(line.indexOf(':') + 1)));
 }
 
 function mapAndroid(rev, branch) {
@@ -103,15 +117,19 @@ try {
   const head = read('rev-parse', 'FETCH_HEAD^{commit}');
   const base = read('merge-base', head, target);
   const changes = read('diff', '--name-only', base, target).split('\n').filter(Boolean);
-  const review = changes.filter(f => /^(build_config.yaml|pubspec.yaml|core\/(config|lifecycle)\.go|lib\/common\/(constant|path|migration|network|link_receiver|release_asset|release_version)\.dart|lib\/pages\/home\.dart|lib\/manager\/app_manager\.dart|tool\/src\/package\/(windows|release_contract)\.dart|windows\/CMakeLists\.txt|plugins\/rust_api\/rust\/src\/(proxy|launch)\/windows\.rs)$/.test(f)
+  const identity = identityPaths(target);
+  const review = changes.filter(f => identity.has(f)
+    || /^(build_config.yaml|pubspec.yaml|core\/(config|lifecycle)\.go|lib\/common\/(constant|path|migration|network|link_receiver|release_asset|release_version)\.dart|lib\/pages\/home\.dart|lib\/manager\/app_manager\.dart|tool\/src\/package\/(windows|release_contract)\.dart|windows\/CMakeLists\.txt|plugins\/rust_api\/rust\/src\/(proxy|launch)\/windows\.rs)$/.test(f)
     || /^(concord|lib\/database\/migration\.dart|lib\/core\/(desktop\/ipc_auth|api\/channels\/ffi_channel)\.dart|android\/core\/jni\/src\/(glue|concord)\.rs|plugins\/setup\/setup_hooks\/lib\/src\/(core_builder|rust_builder)\.dart)$/.test(f)
     || /^(services\/helper\/(build\.rs|names\.txt|src\/service\/(core|protocol|windows)\.rs)|tool\/src\/package\/tsnet_pin\.dart|android\/core\/(build\.gradle\.kts|consumer-rules\.pro))$/.test(f)
-    || /\/(ServiceController|ServiceStateHost|VpnService|NativeCore|Mobile|CoreClient|ServiceStateMachine|State|AppPlugin|MainActivity)\.kt$/.test(f));
+    || /\/(ServiceController|ServiceState|ServiceStateHost|VpnService|NativeCore|Mobile|CoreClient|ServiceStateMachine|State|AppPlugin|MainActivity)\.kt$/.test(f));
   const migrations = migrationReview(migrationAt(base), migrationAt(head), migrationAt(target),
     git(['show', head + ':lib/nikki/upgrades.dart'], null, [0, 128]).toString());
   const direct = preview(base, head, target);
   const mapped = preview(mapAndroid(base, 'mapped-base'), head, mapAndroid(target, 'mapped-target'));
-  const report = { tag, target, concord, head, base, changed: changes.length, migrations, review, direct, mapped };
+  const conflicts = new Set(mapped.files);
+  const identityReview = review.filter(f => identity.has(f) && !conflicts.has(f));
+  const report = { tag, target, concord, head, base, changed: changes.length, migrations, review, identityReview, direct, mapped };
   console.log(JSON.stringify(report, null, 2));
   if (ci) reportToActions(report);
 } finally {
