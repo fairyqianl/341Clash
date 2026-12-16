@@ -1,0 +1,88 @@
+name: Verify FlClash compatibility
+
+on:
+  push:
+    branches: [codex/nikki-clash]
+    paths:
+      - '.github/workflows/verify-flclash.yml'
+      - '.agents/nikki-handoff/preview-upstream.mjs'
+      - '.agents/nikki-handoff/upstream/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-flclash-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify tag, gitlink and migration report
+        id: pin
+        run: |
+          node --test .agents/nikki-handoff/upstream/*.test.mjs
+          node .agents/nikki-handoff/preview-upstream.mjs --ci
+
+      - uses: actions/checkout@v4
+        with:
+          repository: concord-net/FlClash
+          ref: ${{ steps.pin.outputs.app }}
+          path: upstream
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: concord-net/concord
+          ref: ${{ steps.pin.outputs.concord }}
+          path: upstream/concord
+          persist-credentials: false
+
+      - name: Check interfaces and prepare temporary Rust tests
+        run: |
+          node .agents/nikki-handoff/upstream/prepare.mjs upstream
+          release=.github/workflows/build-android-arm64.yml
+          ca=$(yq -r '.env.CA_BUNDLE' "$release")
+          digest=$(yq -r '.env.CA_BUNDLE_SHA256' "$release")
+          cd upstream/concord
+          bundle=assets/ca-certificates.crt
+          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$ca"
+          echo "$digest  $bundle" | sha256sum -c -
+          version=$(sed -n 's/^channel = "\([0-9.]*\)"$/\1/p' rust-toolchain.toml)
+          test -n "$version"
+          rustup toolchain install "$version" --profile minimal --target aarch64-linux-android
+          echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
+
+      - name: Check mapped Android ARM64 JNI and test session opening
+        working-directory: upstream/android/core/jni
+        run: |
+          cargo check --locked --target aarch64-linux-android --lib
+          cargo test --locked --lib
+
+      - name: Test Android VPN inputs, Windows route plans, IPC and FFI
+        working-directory: upstream/concord
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/concord-tests.log"
+          if ! cargo test --locked -p concord-engine -p concord-ipc -p concord-ffi --lib -- \
+            tun::tests:: tun::nikki_probe:: auth::tests:: a_session_answers_hello \
+            a_callback_session_answers 2>&1 | tee "$log"; then
+            grep -E '^(error|test .*FAILED|.*panicked at|  (left|right):)' "$log" | head -12 | sed 's/^/::error::/' || true
+            exit 1
+          fi
+          test "$(grep -cE '^test tun::nikki_probe::.* \.\.\. ok$' "$log")" -eq 3
+          grep -q '^test auth::tests::.* ok$' "$log"
+          grep -q '^test tests::a_callback_session_answers.* ok$' "$log"
+          grep '^test result:' "$log" | tee -a "$GITHUB_STEP_SUMMARY" | sed 's/^/::notice::/'

@@ -1,15 +1,24 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { migrationInfo, migrationReview } from './upstream/migrations.mjs';
+
 const repo = fileURLToPath(new URL('../../', import.meta.url));
 const upstream = 'https://github.com/concord-net/FlClash.git';
-const [tag, expected] = process.argv.slice(2);
-if (!/^v\d+\.\d+\.\d+[-+.\w]*$/.test(tag ?? '') ||
+const args = process.argv.slice(2);
+const ci = args.length === 1 && args[0] === '--ci';
+const pin = ci || !args.length ?
+  JSON.parse(readFileSync(new URL('./upstream/pin.json', import.meta.url))) : null;
+const [tag, expected] = pin ? [pin.tag, pin.commit] : args;
+if (pin && (!/^[a-f0-9]{40}$/.test(expected) || !/^[a-f0-9]{40}$/.test(pin.concord))) {
+  throw Error('Missing pinned FlClash or Concord commit');
+}
+if (args.length > 2 || !/^v\d+\.\d+\.\d+[-+.\w]*$/.test(tag ?? '') ||
     (expected && !/^[a-f0-9]{40}$/.test(expected))) {
-  throw Error('Usage: node .agents/nikki-handoff/preview-upstream.mjs <tag> [expected SHA]');
+  throw Error('Usage: node .agents/nikki-handoff/preview-upstream.mjs [<tag> [expected SHA]]');
 }
 
 const parent = realpathSync(tmpdir());
@@ -30,21 +39,25 @@ function preview(base, left, right) {
   return { total: files.length, android: files.filter(f => f.startsWith('android/')).length, files };
 }
 
-function migrationReview(base, head, target) {
-  const source = (rev, path) => git(['show', rev + ':' + path], null, [0, 128]).toString();
-  const version = rev => {
-    const match = /\bupgradeVersion\s*=\s*(\d+)\s*;/.exec(source(rev, 'lib/common/migration.dart'));
-    return match ? Number(match[1]) : null;
-  };
-  const previous = version(base);
-  const incoming = version(target);
-  const local = version(head);
-  const nikki = [...source(head, 'lib/nikki/upgrades.dart').matchAll(/^\s*(\d+):/gm)]
-    .map(m => Number(m[1]));
-  const overlap = previous === null || incoming === null ? null :
-    nikki.filter(id => previous < id && id <= incoming);
-  const needsReview = previous === null || incoming !== previous || local === null || !nikki.length;
-  return { previous, incoming, local, nikki, overlap, needsReview };
+function migrationAt(rev) {
+  return migrationInfo(path => git(['show', rev + ':' + path], null, [0, 128]).toString());
+}
+
+function reportToActions({ tag, target, concord, direct, mapped, migrations }) {
+  if (!migrations.incomingPath || migrations.local === null || migrations.overlap === null ||
+      !migrations.nikki.length || migrations.conflicts.some(item => !item.incoming)) {
+    throw Error('Unable to identify configuration migrations, check the preview report');
+  }
+  appendFileSync(process.env.GITHUB_OUTPUT, 'app=' + target + '\nconcord=' + concord + '\n');
+  const summary = [
+    '## FlClash ' + tag + ' (' + target + ')',
+    'Concord ' + concord,
+    'Conflict paths after Android mapping: ' + direct.total + ' → ' + mapped.total +
+      ' (Android ' + direct.android + ' → ' + mapped.android + ').',
+    'Upgrade steps in conflict: ' + (migrations.overlap.join(', ') || 'none') + '.',
+    'The probe tests interfaces in isolation. Merge conflicts still need manual review.',
+  ];
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n\n') + '\n');
 }
 
 function mapAndroid(rev, branch) {
@@ -85,15 +98,21 @@ try {
   const target = read('rev-parse', 'FETCH_HEAD^{commit}');
   if (expected && expected !== target) throw Error('Unexpected upstream commit: ' + target);
   git(['fetch', '-q', '--no-tags', '--no-recurse-submodules', '--update-shallow', repo, 'HEAD']);
+  const concord = read('ls-tree', target, 'concord').match(/^160000 commit ([a-f0-9]{40})\tconcord$/)?.[1] ?? null;
+  if (pin && concord !== pin.concord) throw Error('Unexpected Concord gitlink: ' + concord);
   const head = read('rev-parse', 'FETCH_HEAD^{commit}');
   const base = read('merge-base', head, target);
   const changes = read('diff', '--name-only', base, target).split('\n').filter(Boolean);
   const review = changes.filter(f => /^(build_config.yaml|pubspec.yaml|core\/(config|lifecycle)\.go|lib\/common\/(constant|path|migration|network|link_receiver|release_asset|release_version)\.dart|lib\/pages\/home\.dart|lib\/manager\/app_manager\.dart|tool\/src\/package\/(windows|release_contract)\.dart|windows\/CMakeLists\.txt|plugins\/rust_api\/rust\/src\/(proxy|launch)\/windows\.rs)$/.test(f)
-    || /\/(VpnService|ServiceStateMachine|State|AppPlugin|MainActivity)\.kt$/.test(f));
-  const migrations = migrationReview(base, head, target);
+    || /^(concord|lib\/database\/migration\.dart|lib\/core\/(desktop\/ipc_auth|api\/channels\/ffi_channel)\.dart|android\/core\/jni\/src\/(glue|concord)\.rs|plugins\/setup\/setup_hooks\/lib\/src\/core_builder\.dart)$/.test(f)
+    || /\/(VpnService|NativeCore|Mobile|CoreClient|ServiceStateMachine|State|AppPlugin|MainActivity)\.kt$/.test(f));
+  const migrations = migrationReview(migrationAt(base), migrationAt(head), migrationAt(target),
+    git(['show', head + ':lib/nikki/upgrades.dart'], null, [0, 128]).toString());
   const direct = preview(base, head, target);
   const mapped = preview(mapAndroid(base, 'mapped-base'), head, mapAndroid(target, 'mapped-target'));
-  console.log(JSON.stringify({ tag, target, head, base, changed: changes.length, migrations, review, direct, mapped }, null, 2));
+  const report = { tag, target, concord, head, base, changed: changes.length, migrations, review, direct, mapped };
+  console.log(JSON.stringify(report, null, 2));
+  if (ci) reportToActions(report);
 } finally {
   const resolved = realpathSync(scratch);
   if (dirname(resolved) !== parent || !basename(resolved).startsWith('nikki-merge-')) {

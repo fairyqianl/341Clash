@@ -8,6 +8,7 @@ on:
     paths-ignore:
       - '**.md'
       - '.agents/**'
+      - '.github/workflows/verify-flclash.yml'
   workflow_dispatch:
     inputs:
       source_tag:
