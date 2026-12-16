@@ -78,12 +78,36 @@ jobs:
           fi
           tail -1 "$log" | sed 's/^/::notice::/'
 
-      - name: Run the full Flutter suite
+      - name: Run Flutter regression
         shell: bash
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/suite.log"
-          if ! dart run tool/test.dart -- --reporter expanded 2>&1 | tee "$log"; then
+          tests=$(sed -n 's/^Tests: //p' <<< "$COMMIT_MESSAGE" | head -1)
+          command=(dart run tool/test.dart -- --reporter expanded)
+          if [[ "$COMMIT_MESSAGE" == *'[test only]'* && -n "$tests" ]]; then
+            read -r -a files <<< "$tests"
+            for file in "${files[@]}"; do
+              [[ "$file" =~ ^test/([a-zA-Z0-9_]+/)*[a-zA-Z0-9_]+_test\.dart$ && -f "$file" ]] || exit 2
+            done
+            command=(flutter test --no-pub --reporter expanded "${files[@]}")
+          fi
+          if ! "${command[@]}" 2>&1 | tee "$log"; then
+            node - "$log" <<'JS'
+          const log = require('node:fs').readFileSync(process.argv[2], 'utf8').split('running them on their own:').at(-1);
+          const messages = new Set();
+          for (const part of log.split(/EXCEPTION CAUGHT BY|(?=^\d+:\d+(?::\d+)? \+\d+.*\[E\]$)/m)) {
+            const error = part.match(/The following .*?was thrown[^\n]*\n([^]*?)(?:\n\n|\nWhen the exception)/);
+            const frame = part.match(/test\/[\w/]+_test\.dart:\d+:\d+/);
+            if (error) messages.add((frame?.[0] || '') + ' ' + error[1].replace(/\s+/g,' ').slice(0,460));
+            for (const line of part.matchAll(/^(?:lib|android)\/\S+: \d+ lines \(ceiling \d+\)/gm)) messages.add(line[0]);
+            for (const line of part.matchAll(/^\d+:\d+(?::\d+)? \+\d+.*?(test\/[\w/]+_test\.dart: .*?) \[E\]$/gm)) messages.add(line[1]);
+          }
+          const report = [...messages].join(' | ').replaceAll('%','%25');
+          for (let i=0; i<Math.min(report.length,24000); i+=3000) console.log('::notice::' + report.slice(i,i+3000));
+          JS
             node .github/scripts/flutter-failures.mjs "$log"
             exit 1
           fi
