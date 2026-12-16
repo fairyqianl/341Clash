@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -17,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'card.dart';
 import 'current_outbound.dart';
 import 'dashboard_feed.dart';
+import 'status_metrics.dart';
 
 export 'dashboard_feed.dart';
 
@@ -261,7 +261,7 @@ class _ConnectionsTableCardState extends ConsumerState<ConnectionsTableCard>
     final appLocalizations = context.appLocalizations;
     final headerHeight = _tabHeightOf(density) * scale;
     final tabInset = _tabInsetOf(density);
-    final cellStart = dashboardCardPadding(density).left - _cellInset;
+    final cellStart = statusMetricsOf(density).padding.start - _cellInset;
     Widget segment(DashboardFeed feed, Widget count) => ConnectedButton(
       selected: _feed == feed,
       first: feed == DashboardFeed.values.first,
@@ -284,9 +284,8 @@ class _ConnectionsTableCardState extends ConsumerState<ConnectionsTableCard>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
+          SizedBox(
             height: headerHeight,
-            padding: EdgeInsets.symmetric(horizontal: math.max(0.0, tabInset - cellStart)),
             child: LayoutBuilder(
               builder: (context, constraints) => DashboardCappedRow(
                 share: 0.45,

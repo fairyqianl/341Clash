@@ -307,7 +307,7 @@ void main() {
 
       container.read(runTimeProvider.notifier).value = 61000;
       await tester.pumpAndSettle();
-      expect(figureColor('00:01:01'), context.colorScheme.onSurface);
+      expect(figureColor('00:01:01'), NikkiPalette.of(context).inkPrimary);
       expect(find.text('Running'), findsOneWidget);
     });
 

@@ -316,7 +316,7 @@ void main() {
     var rebuilds = 0;
     final previous = debugOnRebuildDirtyWidget;
     debugOnRebuildDirtyWidget = (element, _) {
-      if (element.widget is GridView ||
+      if (element.widget.key == profilesStoreKey ||
           element.widget is ProfileItem ||
           element.widget is ChipTitle) {
         rebuilds++;

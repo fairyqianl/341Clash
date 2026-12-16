@@ -25,7 +25,11 @@ const clean = text => text.replaceAll('\\', '/').replaceAll(process.cwd() + '/',
 
 for (const [i, line] of lines.entries()) {
   if (/EXCEPTION CAUGHT BY/.test(line)) {
-    messages.add(clean(lines.slice(i + 1, i + 7).join(' ')));
+    const frame = lines.slice(i + 1, i + 30).join(' ').match(/test\/[\w/]+_test\.dart:\d+:\d+/);
+    const reason = lines.slice(i + 1, i + 7).join(' ');
+    messages.add(clean([frame?.[0], reason].join(' ')));
+  } else if (/^ *(?:lib|android)\/\S+: \d+ lines \(ceiling \d+\)/.test(line)) {
+    messages.add(clean(line));
   } else if (/^ +Expected:|_test\.dart:\d+:\d+: Error:/.test(line)) {
     messages.add(clean(lines.slice(i, i + 4).join(' ')));
   }

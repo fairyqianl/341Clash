@@ -30,13 +30,11 @@ class _NoProfileNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: AlignmentDirectional.centerStart,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          context.appLocalizations.noProfileDirect,
-          maxLines: maxLines,
-          style: style.copyWith(color: context.colorScheme.onSurfaceVariant),
-        ),
+      child: Text(
+        context.appLocalizations.noProfileDirect,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        style: style.copyWith(color: context.colorScheme.onSurfaceVariant),
       ),
     );
   }
@@ -130,9 +128,13 @@ class OutboundModeBar extends ConsumerWidget {
     if (_hasNoProfile(ref)) {
       return DashboardCard(
         semanticLabel: appLocalizations.outboundMode,
+        padding: dashboardCardPadding(density).copyWith(
+          top: _inset,
+          bottom: _inset,
+        ),
         child: _NoProfileNote(
           style: AppTextStyle.subheadline.of(context),
-          maxLines: 2,
+          maxLines: 1,
         ),
       );
     }

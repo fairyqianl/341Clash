@@ -194,7 +194,14 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
     if (pixels >= atBottom && pixels <= atTop) {
       return null;
     }
-    return ((atTop + atBottom) / 2).clamp(0.0, maxScrollExtent);
+    final center = (atTop + atBottom) / 2;
+    final stride = height + widget.spacing;
+    final start = center - _padding.top;
+    final startsInGap = start > 0 && start % stride >= height;
+    final offset = startsInGap
+        ? _padding.top + (start / stride).ceil() * stride
+        : center;
+    return offset.clamp(0.0, maxScrollExtent);
   }
 
   /// A tab switch draws the page it brings in from a snapshot of its first
@@ -245,8 +252,7 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
         profile: profile,
         groupValue: widget.currentProfileId,
         onChanged: (profileId) {
-          ref.read(currentProfileIdProvider.notifier).value =
-              profileId;
+          ref.read(currentProfileIdProvider.notifier).value = profileId;
         },
       );
     }, childCount: profiles.length);
