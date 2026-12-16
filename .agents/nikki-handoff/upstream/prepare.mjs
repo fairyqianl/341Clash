@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -28,13 +29,16 @@ const label = read('lib/core/desktop/ipc_auth.dart').match(/const _label = '([^'
 assert.ok(core('crates/ipc/src/auth.rs').includes('b"' + label + '"'));
 
 const defaults = readFileSync('android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt', 'utf8');
-const go = readFileSync('core/nikki_tun.go', 'utf8');
+const patch = readFileSync('tool/nikki/windows-tun.patch', 'utf8');
+execFileSync('git', ['apply', '--check', '--ignore-space-change', '-'], {
+  cwd: join(app, 'concord'), input: patch,
+});
 const vpn = read('android/service/src/main/java/com/follow/clash/service/VpnService.kt');
 const tun = 'concord/crates/engine/src/tun.rs';
 let probe = readFileSync(new URL('nikki_probe.rs', import.meta.url), 'utf8');
 for (const key of ['IPV4_ADDRESS', 'IPV6_ADDRESS', 'DNS', 'DNS6']) {
   const value = defaults.match(new RegExp('const val ' + key + ' = "([a-fA-F0-9.:/]+)"'))[1];
-  if (key.endsWith('_ADDRESS')) assert.ok(go.includes('"' + value + '"'), key);
+  if (key.endsWith('_ADDRESS')) assert.ok(patch.includes('"' + value + '"'), key);
   assert.ok(vpn.includes('add(' + key + ')'), key);
   probe = probe.replaceAll('@' + key + '@', value);
 }

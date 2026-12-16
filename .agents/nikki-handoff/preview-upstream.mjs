@@ -87,8 +87,7 @@ function mapAndroid(rev, branch) {
     const length = Number(blobs.toString('ascii', offset, end).split(' ').at(-1));
     const source = blobs.toString('utf8', end + 1, end + 1 + length);
     offset = end + length + 2;
-    const dest = src.replace('android/core/src/main/java/com/follow/clash/core/',
-      'android/core/src/main/java/com/sqlpxc/clash341/').replace('/com/follow/clash/', '/com/sqlpxc/clash341/');
+    const dest = src.replace('/com/follow/clash/', '/com/sqlpxc/clash341/');
     const mapped = source.replaceAll('com.follow.clash', 'com.sqlpxc.clash341')
       .replaceAll('com/follow/clash', 'com/sqlpxc/clash341');
     if (dest === src && source === mapped) continue;
@@ -106,7 +105,9 @@ function mapAndroid(rev, branch) {
 
 try {
   const branch = git(['branch', '--show-current'], null, [0], repo).toString().trim();
-  if (branch !== 'codex/nikki-clash') throw Error('Run on codex/nikki-clash');
+  if (!['codex/nikki-clash', 'codex/nikki-concord-096'].includes(branch)) {
+    throw Error('Run on a NikkiClash development or trial branch');
+  }
   git(['init', '-q', '--bare']);
   git(['fetch', '-q', '--no-tags', '--no-recurse-submodules', '--depth=256', upstream, 'refs/tags/' + tag]);
   const target = read('rev-parse', 'FETCH_HEAD^{commit}');
@@ -120,7 +121,7 @@ try {
   const identity = identityPaths(target);
   const review = changes.filter(f => identity.has(f)
     || /^(build_config.yaml|pubspec.yaml|core\/(config|lifecycle)\.go|lib\/common\/(constant|path|migration|network|link_receiver|release_asset|release_version)\.dart|lib\/pages\/home\.dart|lib\/manager\/app_manager\.dart|tool\/src\/package\/(windows|release_contract)\.dart|windows\/CMakeLists\.txt|plugins\/rust_api\/rust\/src\/(proxy|launch)\/windows\.rs)$/.test(f)
-    || /^(concord|lib\/database\/migration\.dart|lib\/core\/(desktop\/ipc_auth|api\/channels\/ffi_channel)\.dart|android\/core\/jni\/src\/(glue|concord)\.rs|plugins\/setup\/setup_hooks\/lib\/src\/(core_builder|rust_builder)\.dart)$/.test(f)
+    || /^(concord|lib\/database\/migration\.dart|lib\/core\/(desktop\/ipc_auth|api\/channels\/ffi_channel)\.dart|android\/core\/jni\/src\/(glue|concord)\.rs|plugins\/setup\/setup_hooks\/lib\/src\/(artifact_set|core_builder|rust_builder)\.dart)$/.test(f)
     || /^(services\/helper\/(build\.rs|names\.txt|src\/service\/(core|protocol|windows)\.rs)|tool\/src\/package\/tsnet_pin\.dart|android\/core\/(build\.gradle\.kts|consumer-rules\.pro))$/.test(f)
     || /\/(ServiceController|ServiceState|ServiceStateHost|VpnService|NativeCore|Mobile|CoreClient|ServiceStateMachine|State|AppPlugin|MainActivity)\.kt$/.test(f));
   const migrations = migrationReview(migrationAt(base), migrationAt(head), migrationAt(target),
