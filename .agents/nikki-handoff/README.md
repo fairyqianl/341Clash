@@ -1,6 +1,6 @@
 # NikkiClash 长期维护与助手无损交接入口（Start Here）
 
-本目录是 **NikkiClash（Android + Windows 双端个人定制版，基于 `FlClash v0.9.5` / `341Clash`）** 的唯一权威上下文与长期维护手册。根目录 [`AGENTS.md`](../../AGENTS.md) 已将本页设为 `codex/nikki-clash` 分支的首选入口。
+本目录是 **NikkiClash（Android + Windows 双端个人定制版，正式开发线基于 `FlClash v0.9.5`，隔离试编线基于 `v0.9.6`）** 的唯一权威上下文与长期维护手册。根目录 [`AGENTS.md`](../../AGENTS.md) 已将本页设为 `codex/nikki-clash` 分支的首选入口。
 
 **任何新接手的 AI 助手（Claude Code、Codex、Antigravity、Cursor、OpenCode 等），先读本页再按任务阅读对应专题文档，即可在零历史对话依赖下无损继续开发、排查与发版。**
 
@@ -27,9 +27,10 @@
 | 项目 | 当前状态 |
 | --- | --- |
 | 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，应用内更新免 Token 开箱即用） |
-| 上游主线基线 | `FlClash v0.9.5`（`pubspec.yaml`: `0.9.5+2026110401`，基线提交 `deba70d`） |
-| 上游同步预演 | 先运行 [03 §4](03-build-versioning-and-release.md) 的 `preview-upstream.mjs`，默认对照 FlClash `v0.9.6`。检查包名映射后的冲突、迁移重号及可能自动合入的原版标识。Concord 仅在独立工作流中验证，尚未合入应用。 |
-| 定制入口 | [品牌与隔离标识](../../lib/nikki/identity.dart)、[一次性配置迁移](../../lib/nikki/upgrades.dart)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络默认值](../../android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt)。纯展示组件保留在 `lib/ui/nikki/`。 |
+| 上游主线基线 | 开发线为 FlClash `v0.9.5`（`deba70d`），试编线的 `pubspec.yaml` 为 `0.9.6+2026110401`。同步下一版前先执行 [预演](03-build-versioning-and-release.md)。 |
+| 隔离试编 | **`codex/nikki-concord-096`** 在 `d09c9b2` 上合入 FlClash `v0.9.6`（`dc3f620`），Concord 固定在 `1a5fa60`，Flutter 固定在 `3.50.2`。只推送此分支，见 [03 §5](03-build-versioning-and-release.md)。未合回开发线，未发版。 |
+| 试编结果 | `29891f8` 在试编 #9 通过 Android ARM64、Windows AMD64 及回归。仅更新测试摘要后，`47256ed` 在 #10 通过 58 项定向检查，完整回归一次通过 6,852 项，跳过 8 项。接下来迁移打包和发布流程，见 [03 §5](03-build-versioning-and-release.md)。 |
+| 定制入口 | [品牌与隔离标识](../../lib/common/nikki_identity.dart)、[一次性配置迁移](../../lib/nikki/upgrades.dart)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络默认值](../../android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt)。纯展示组件保留在 `lib/ui/nikki/`。 |
 | 原版备用分支 | `main`（`603aa66`）/ `codex/341clash-v0.9.5` —— 原版 `341Clash`（Android `com.sqlpxc.clash341`）；平时保持冻结，仅在原版出问题需重编时使用 |
 | 当前活跃分支 | **`codex/nikki-clash`** —— Android + Windows 双端持续更新线（小范围自用） |
 | 最新功能提交 | `1162efa` 排除虚拟网卡，`99e3bdd` 保留代理分组焦点，`4ea405b` 适配大字号。`4c066e9` 全量回归通过，`44cd3ac` 将签名前检查扩至 29 个文件并发布。详见 [验证记录](04-pitfalls-and-changelog.md) |
@@ -47,12 +48,12 @@
   - **全部编译、Rust Helper 单测、签名与 Pre-release 发布均由 GitHub Actions 云端执行**（`ubuntu-latest` 编 Android ARM64、`windows-latest` 编 Windows AMD64 `setup.exe` + `portable.zip`、末尾合并统一 `SHA256SUMS` 发版）。
 - **本机 Git**：
   - Windows PowerShell 下若 `git` 不在默认 `PATH`，可在 `$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/git/cmd/git.exe` 查找。
-  - 本地分支默认未设 upstream tracking，推送需显式写明：`git push origin codex/nikki-clash`。
+  - 本地分支默认未设 upstream tracking，发布和试编要分开。先核对当前分支，试编使用 `git push origin codex/nikki-concord-096`，开发线使用 `git push origin codex/nikki-clash`。
   - 认证走 HTTPS + Git Credential Manager，**严禁读取、打印或导出任何凭据或仓库 Secrets**。
 - **无本地编译器时的防错铁律**：
   1. 任何新增或引用的 Dart / Kotlin / Rust / Go / Inno Setup 符号、参数名、可空性与返回值类型，**必须先读真实源码确认，绝不凭记忆猜测**。
   2. 推送前做括号配平检查（`{}` / `()` / `[]`）与 `git diff` 逐行复核。
-  3. **严禁直接增删 `@freezed` / `@riverpod` 模型字段**（本机无 `build_runner`）；新增一次性设置在 `lib/nikki/upgrades.dart` 追加空闲编号，并在 [`lib/common/migration.dart`](../../lib/common/migration.dart) 同步 `upgradeVersion`。同步上游时先看 [重号记录](04-pitfalls-and-changelog.md)，保留已发布的 6 和 7。
+  3. **严禁直接增删 `@freezed` / `@riverpod` 模型字段**（本机无 `build_runner`）；新增一次性设置在 `lib/nikki/upgrades.dart` 追加空闲编号，并在 [`lib/database/migration.dart`](../../lib/database/migration.dart) 同步 `upgradeVersion`。同步上游时先看 [重号记录](04-pitfalls-and-changelog.md)，保留已发布的 6 和 7。
   4. **发布流程**忽略 Markdown、`.agents/**` 和独立验证工作流。仅运行测试时，在推送的最后一条提交信息中添加 `[test only]`，详见 [03 §3](03-build-versioning-and-release.md)。手动编译可取消勾选 `publish_release`。
 
 ---
@@ -70,7 +71,7 @@
    - 除非明确要求，不改设置菜单翻译（`lib/l10n/`、`arb/`）与 `core/` 代理核心逻辑。
    - 遵守 `AGENTS.md` 脱敏要求：**严禁向仓库文件写入本机用户名、本机绝对路径、主机名或个人邮箱**。
 4. **版本与发布红线**：
-   - 前三位严格对齐 `pubspec.yaml` 主线版本号（当前 `0.9.5`），NikkiClash 修订只递增第 4 位（`v0.9.5.x`）。
+   - 前三位严格对齐 `pubspec.yaml` 主线版本号（开发线 `0.9.5`，试编线 `0.9.6`），NikkiClash 修订只递增第 4 位（`vX.Y.Z.N`）。
    - NikkiClash **永远发布为 Pre-release（绝不设为 Latest）**，且必须附带合并后的 `NikkiClash-<version>-SHA256SUMS`。
 
 ---

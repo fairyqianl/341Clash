@@ -60,6 +60,6 @@
 
 目标：将上游 FlClash 的新稳定版本（例如 `v0.9.6`）安全合并到 `codex/nikki-clash`（保持 `main` 原版 341Clash 冻结不动）：
 1. 按冲突热点清单逐项核对，保留 NikkiClash 双端品牌隔离、UI 主题与花仙暖暖素材、「关于」页精简项、Android 后台释放引擎与冷门私网 TUN、Windows Helper 隔离、以及 `vX.Y.Z.N` 四段版本号支持。
-2. 确认 `lib/common/migration.dart` 的 `upgradeVersion` 严格高于上游值，且 `pubspec.yaml` 更新为新主线版本号后，CI 会自动产出 `v<新主线>.1` 双端 Pre-release。
+2. 核对 `lib/database/migration.dart` 与 `lib/nikki/upgrades.dart`，保留暖暖版的 6、7 步。重号时先评估是否需要用新编号移植上游动作。完成独立试编和发版工作流适配后再推送开发线。
 3. 合并前先列出冲突清单和方案给我确认，确认后再提交推送并跟踪云端双端构建。
 ```

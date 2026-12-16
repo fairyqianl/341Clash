@@ -6,16 +6,16 @@
 
 ## 1. Windows 共存隔离矩阵（可与上游 FlClash / 341Clash 并存）
 
-Dart 的程序、核心、服务、管道前缀和锁文件名集中在 [`lib/nikki/identity.dart`](../../lib/nikki/identity.dart)。CMake 保留 Flutter 读取的 `BINARY_NAME`，据此派生核心、Helper 名称。Inno 模板使用 `APP_NAME`、`CORE_NAME` 和 `HELPER_NAME`，生成前核对应用名和可执行文件名，避免卸载目录指向错误位置。改标识时一起运行 [双端隔离测试](../../test/nikki/platform_contract_test.dart) 和 [打包测试](../../test/tool/package_test.dart)。
+Dart 的程序、核心、服务、管道前缀和锁文件名集中在 [`lib/common/nikki_identity.dart`](../../lib/common/nikki_identity.dart)。CMake 保留 Flutter 读取的 `BINARY_NAME`，据此派生核心、Helper 名称。Inno 模板使用 `APP_NAME`、`CORE_NAME` 和 `HELPER_NAME`，生成前核对应用名和可执行文件名，避免卸载目录指向错误位置。改标识时一起运行 [双端隔离测试](../../test/nikki/platform_contract_test.dart) 和 [打包测试](../../test/tool/package_test.dart)。
 
 | 隔离项 | 现行值 | 涉及源码位置 |
 | --- | --- | --- |
 | 主程序可执行文件 | `NikkiClash.exe` | [`windows/CMakeLists.txt`](../../windows/CMakeLists.txt)、[`windows/runner/Runner.rc`](../../windows/runner/Runner.rc)、[`windows/packaging/exe/make_config.yaml`](../../windows/packaging/exe/make_config.yaml) |
 | 窗口标题 | `NikkiClash` | [`windows/runner/main.cpp`](../../windows/runner/main.cpp) |
 | 代理核心可执行文件 | `NikkiClashCore.exe` | [`build_config.yaml`](../../build_config.yaml)、[`lib/common/path.dart`](../../lib/common/path.dart)、[`services/helper/build.rs`](../../services/helper/build.rs)、[`windows/CMakeLists.txt`](../../windows/CMakeLists.txt) |
-| Windows Helper 服务名 | `NikkiClashHelperService` | [`build_config.yaml`](../../build_config.yaml)、[`lib/common/constant.dart`](../../lib/common/constant.dart)、[`services/helper/src/service/windows.rs`](../../services/helper/src/service/windows.rs)、[`hub.rs`](../../services/helper/src/service/hub.rs)、[`windows/packaging/exe/inno_setup.iss`](../../windows/packaging/exe/inno_setup.iss) |
-| Helper 运行时端口注册表键 | `SYSTEM\CurrentControlSet\Services\NikkiClashHelperService\Runtime`（值 `Port`） | [`lib/common/constant.dart`](../../lib/common/constant.dart)、[`services/helper/src/service/peer.rs`](../../services/helper/src/service/peer.rs) |
-| Core 命名管道前缀 | `\\.\pipe\NikkiClashCore_` | [`lib/common/constant.dart`](../../lib/common/constant.dart)、[`services/helper/src/service/hub.rs`](../../services/helper/src/service/hub.rs) |
+| Windows Helper 服务名 | `NikkiClashHelperService` | [`build_config.yaml`](../../build_config.yaml)、[`lib/common/constant.dart`](../../lib/common/constant.dart)、[`services/helper/src/service/windows.rs`](../../services/helper/src/service/windows.rs)、[`names.txt`](../../services/helper/names.txt)、[`windows/packaging/exe/inno_setup.iss`](../../windows/packaging/exe/inno_setup.iss) |
+| Helper 运行时端口注册表键 | `SYSTEM\CurrentControlSet\Services\NikkiClashHelperService\Runtime`（值 `Port`） | [`names.txt`](../../services/helper/names.txt)、[`services/helper/src/service/peer.rs`](../../services/helper/src/service/peer.rs) |
+| Core 命名管道前缀 | `\\.\pipe\NikkiClashCore_` | [`lib/common/constant.dart`](../../lib/common/constant.dart)、[`services/helper/src/service/protocol.rs`](../../services/helper/src/service/protocol.rs) |
 | 单实例锁文件 | `<homeDir>/NikkiClash.lock` | [`lib/common/path.dart`](../../lib/common/path.dart) |
 | 用户数据与卸载清理目录 | `%APPDATA%\com.sqlpxc\NikkiClash` & `%LOCALAPPDATA%\com.sqlpxc\NikkiClash` | [`windows/runner/Runner.rc`](../../windows/runner/Runner.rc)（`CompanyName=com.sqlpxc`, `ProductName=NikkiClash`）、[`windows/packaging/exe/inno_setup.iss`](../../windows/packaging/exe/inno_setup.iss) |
 | Inno Setup `app_id` | `9E4A2D18-7B3F-4C6E-A195-3D8F6B2E40C7` | [`windows/packaging/exe/make_config.yaml`](../../windows/packaging/exe/make_config.yaml) |
@@ -57,15 +57,17 @@ Dart 的程序、核心、服务、管道前缀和锁文件名集中在 [`lib/ni
 
 Windows 的 `Tun.device` 默认取 `appName`。修改网卡名时同步检查[内网地址和扫码选卡](02-android-memory-and-network.md)，避免把虚拟 IP 显示给局域网中的其他设备。
 
-- 当前锁定的 [Mihomo 解析器](https://github.com/chen08209/Clash.Meta/blob/fea29264f541cba170bb8b7dda84697aa1dbcc3b/config/config.go#L1688-L1708) 从 DNS Fake-IP 范围推导 IPv4 `/30`，忽略 YAML `tun.inet4-address`。Windows 在 [applyConfig](../../core/config.go) 解析后、应用前调用 [applyWindowsTunAddresses](../../core/nikki_tun.go)，常规加载、合并配置和回退路径均覆盖，后续开关 TUN 不改地址。保留原 Fake-IP 池、私网绕过、DNS 模式和路由排除项。
-- IPv4 使用 `192.168.174.101/30`。仅将单个上游默认 IPv6 地址替换为 `fd7a:3c91:e4b2::101/126`。IPv6 关闭、空列表和其他自定义地址不动。启用默认 DNS 时 [sing-tun](https://github.com/MetaCubeX/sing-tun/blob/v0.4.29/tun.go#L163-L193) 取相邻地址 `192.168.174.102` 和 `fd7a:3c91:e4b2::102`。Windows 通过虚拟网卡直连子网到达 DNS，不套用 Android 的 VPN 路由 API。
+- 已发布的 v0.9.5.5 在 Go 层覆盖 Windows 网卡地址。v0.9.6 试编改用下面的 Concord 补丁，保留原 Fake-IP 池和路由排除项。
+- IPv4 使用 `192.168.174.101/30`。仅将单个上游默认 IPv6 地址替换为 `fd7a:3c91:e4b2::101/126`。IPv6 关闭、空列表和其他自定义地址不动。v0.9.5.5 启用默认 DNS 时 [sing-tun](https://github.com/MetaCubeX/sing-tun/blob/v0.4.29/tun.go#L163-L193) 取相邻地址 `192.168.174.102` 和 `fd7a:3c91:e4b2::102`。Windows 通过虚拟网卡直连子网到达 DNS，不套用 Android 的 VPN 路由 API。
 - [协议注册](../../plugins/rust_api/rust/src/launch/windows.rs) 尊重已有 `clash`、`clashmeta`、`flclash` 处理程序，只注册空缺项或修复已失效的本程序路径。[系统代理](../../plugins/rust_api/rust/src/proxy/windows.rs) 按 LAN 和拨号连接分别记录写入成功的设置，退出及注销时核对模式、服务器及绕过列表或 PAC URL。两程序写入完全一致的值时无法区分所有者。安装器清理失效代理仍沿用上游逻辑。
 
-### 同步 FlClash v0.9.6 时复核
+### FlClash v0.9.6 隔离试编
 
-- Windows Helper 协议由 8 升到 10，Dart 客户端和服务要同版。上游将管道校验从 `hub.rs` 移至 `services/helper/src/service/protocol.rs`，服务名和注册表键来自 `services/helper/names.txt`。还要核对 `artifact_set.dart`、`coreFileName`、CMake 和 Inno 的服务、进程及卸载目录。保留暖暖版独立标识，不能让安装器清理原版数据。
+试编 #9 在 Release 目录验证了主程序、核心、Helper 和 `concord_tsnet.dll`，并核对两层 SHA-256 和核心内双栈网卡地址。尚未制作新安装包或便携包，未在用户机器安装服务、创建网卡或接管系统代理。
+
+- Windows Helper 协议由 8 升到 10，Dart 客户端和服务要同版。上游将管道校验从 `hub.rs` 移至 `services/helper/src/service/protocol.rs`，服务名和注册表键来自 `services/helper/names.txt`。试编只构建 Windows Release 目录。打包前还要核对 `artifact_set.dart`、`coreFileName`、CMake 和 Inno 的服务、进程及卸载目录。保留暖暖版独立标识，不能让安装器清理原版数据。
 - 已在上游正式便携包内核对 `concord_tsnet.dll` 的 SHA-256 嵌入 Core，Core 的 SHA-256 嵌入 Helper。按 DLL → Core → Helper 的顺序固定最终字节，签名后重核摘要，检查 `tool/src/package/tsnet_pin.dart` 和构建参数 `CORE_LIBRARY`。
-- Concord 的 `crates/engine/src/apply.rs` 用 `inet4_of(profile.dns.fake_ip_range)` 推导 IPv4，单改默认值无法覆盖自定义地址池。[临时测试](upstream/nikki_probe.rs) 在 `options_of` 之后模拟覆盖 Windows 地址，调用 `plan_desktop(Os::Windows, ...)` 核验网关。启用自动路由时，`crates/tun/src/device/windows.rs` 取 `next_host()` 配置 DNS。此适配尚未进应用，需在真正移植时检查 `reconcile_tun` 的调用位置。
+- Concord 的 `crates/engine/src/apply.rs` 用 `inet4_of(profile.dns.fake_ip_range)` 推导 IPv4，单改默认值无法覆盖自定义地址池。[临时测试](upstream/nikki_probe.rs) 在 `options_of` 之后模拟覆盖 Windows 地址，调用 `plan_desktop(Os::Windows, ...)` 核验网关。启用自动路由时，`crates/tun/src/device/windows.rs` 取 `next_host()` 配置 DNS。[试编补丁](../../tool/nikki/windows-tun.patch) 在 `crates/engine/src/engine/tun.rs` 的 `reconcile_tun` 中仅对 Windows 生效。直接构建未打补丁的子模块会用上游默认地址。更换核心版本时先确认补丁仍可应用，再检查成品地址与真实路由。
 
 ## 5. Windows 真机待核验清单
 

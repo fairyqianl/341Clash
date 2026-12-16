@@ -2,6 +2,12 @@
 
 ## 1. 已踩过的坑点与铁律（切勿复犯）
 
+### v0.9.6 隔离试编
+- `codex/nikki-concord-096` 的 #6 和 #9 都曾单独重跑 `test/providers/setup_action_test.dart`。#9 单跑 290 项通过，#10 首轮未复现。该文件在当前分组中独占入口，首次失败原因未确定。复发时查看摘要中的 `Before retry` 和 `First failure`。
+- 上游第 6、7 步迁移与暖暖版重号。保留暖暖版玫瑰粉和更新通道迁移，不重跑上游重号迁移。第 7 步完成后保留手动选择的更新通道。
+- 资源目录按文件保留暖暖素材。整目录覆盖会丢掉上游新增的 `backup_rules.xml` 与 `data_extraction_rules.xml`。Android release 编译让 Flutter 刷新插件注册，避免残留 `integration_test` 引用。
+- 两端试编都检查成品内的网卡地址。Android 另查 DNS、5 个 JNI 和 8 个 C 接口，Windows 核对 DLL → Core → Helper 摘要。安装、升级和真实路由留给后续验收。
+
 ### Android & UI 视觉/性能
 1. **顶栏大片黑幕**：向 `ScaffoldBar` 传 `Colors.transparent`（`0x00000000`，RGB 为纯黑）会导致滚动顶栏渐隐发黑 → 必须传 `palette.scrimBase`（[`lib/ui/scaffold/scaffold.dart`](../../lib/ui/scaffold/scaffold.dart)），`PrismScaffold` 保持透明。
 2. **前台显存飙到 643.9 MB**：4 个 `KeepScope` 标签页叠加 20+ 个 `BackdropFilter` 导致 Impeller 分配海量离屏纹理 → 仅在移动端底部悬浮 Dock 保留模糊，所有卡片/按钮用 `NikkiGlassSurface` 渐变+描边；所有图片设 `cacheWidth`。
@@ -11,7 +17,7 @@
 4. **改 Android TUN 为私网地址必须补 DNS 路由**：`privateRouteAddress` 排除 `192.168.0.0/16` 与 `fc00::/7`，因此 [`VpnService.kt`](../../android/service/src/main/java/com/sqlpxc/clash341/service/VpnService.kt) 的 `addDnsServers()` 必须保留 `addRoute(DNS, 32)` 和 `runCatching { addRoute(DNS6, 128) }`；**严禁用公网 IP（如 `12.6.12.6`）做 TUN**，否则 WebRTC 会报严重公网泄露。
 
 ### Windows 桌面端
-5. **Windows 共存隔离 8 处标识必须同步**：一旦改动 `NikkiClash` / `NikkiClashCore` / `NikkiClashHelperService` 中任何一项，必须同步检查 `build_config.yaml`、`lib/common/{constant,path}.dart`、`services/helper/{build.rs,src/service/{hub,peer,windows}.rs}`、`windows/{CMakeLists.txt,runner/*,packaging/exe/*}`，否则 Helper 权限鉴权、命名管道通信或安装覆盖杀进程会直接失败。
+5. **Windows 共存隔离 8 处标识必须同步**：一旦改动 `NikkiClash` / `NikkiClashCore` / `NikkiClashHelperService` 中任何一项，必须同步检查 `build_config.yaml`、`lib/common/{constant,path}.dart`、`services/helper/{build.rs,names.txt,src/service/{hub,protocol,peer,windows}.rs}`、`windows/{CMakeLists.txt,runner/*,packaging/exe/*}`，否则 Helper 权限鉴权、命名管道通信或安装覆盖杀进程会直接失败。
 6. **Windows 桌面端首帧与全窗背景分层**：`AppSidebarContainer` 在无系统模糊（`backdropOpacity == null`）时由外层铺整窗 `NikkiBackdropCanvas`，`NikkiHomeShell` 只在 `isMobile || backdropOpacity != null` 时渲染背景，避免侧边栏和内容区出现两层错位背景。
 7. **`windows-latest` 长路径问题**：CI 在 Windows checkout 前必须保留 `git config --global core.longpaths true`，否则嵌套子模块可能检出失败。
 
@@ -35,9 +41,9 @@
 
 - **同名标签指向不同提交。** 上游 FlClash 的 `v0.9.5` 是 `deba70d`，本仓库远端的 `v0.9.5` 是 `43f8b0f`。用完整 SHA 或独立命名空间保存上游引用，避免强制覆盖同名标签。
 - **第三阶段正式版预演。** `3087c90` 对照 [v0.9.6](https://github.com/concord-net/FlClash/tree/dc3f620159197a3bfeb99f6d70185266d314de42)，共同祖先 `deba70d`。上游改动 1,187 个路径，直接冲突 116 个，模拟映射后 71 个，Android 从 60 个降至 15 个。另有 15 个标识复核候选文件未出现在映射冲突列表。上游 `lib/database/migration.dart` 仍使用第 6、7 步，`lib/pages/home.dart` 在正式版再次冲突。合入时保留暖暖版已发布的迁移步骤和 `NikkiHomeShell`。
-- **独立验证范围。** [Concord 固定提交](https://github.com/concord-net/concord/tree/1a5fa60285bc2a864a5cd539c55a81f13b31eba0) 仅用于临时验证。上游正式版 ARM64 APK、Windows 便携 ZIP 的 SHA-256 均与发布清单和 GitHub 摘要一致。APK 含 5 个 JNI 方法名和 8 个 Concord C 接口名。Windows 包内 DLL、Core、Helper 的摘要依赖见 [05 §4](05-windows-desktop.md)。没有安装或启动上游软件。
+- **独立验证范围。** [Concord 固定提交](https://github.com/concord-net/concord/tree/1a5fa60285bc2a864a5cd539c55a81f13b31eba0) 在第三阶段仅用于临时验证，第四阶段已用于隔离试编。上游正式版 ARM64 APK、Windows 便携 ZIP 的 SHA-256 均与发布清单和 GitHub 摘要一致。APK 含 5 个 JNI 方法名和 8 个 Concord C 接口名。Windows 包内 DLL、Core、Helper 的摘要依赖见 [05 §4](05-windows-desktop.md)。没有安装或启动上游软件。
 - **Windows 本地测试的换行差异。** `.github/scripts/issue-gate.js` 按 LF 拆分 Issue 表单，CRLF 工作树下原有 7 项测试失败。同一提交用 `git -c core.autocrlf=false archive` 导出表单和脚本到临时目录后全部通过。无需改全局 Git 配置。
-- **配置迁移存在重号。** 固定目标 `8605122` 把上游版本从 5 提到 7。其第 6 步 `_followDefaultColor` 处理未改过的配色和色板，第 7 步 `_adoptBloomStatusCard` 写入 `StatusCardStyle.bloom`。暖暖版已发布的 6 和 7 分别迁移主色与更新通道。合入时保留暖暖版编号和用户选择，先判断是否需要上游行为。需要的部分使用后续空号，不能复用 6/7 或只抬高版本。用 `test/common/migration_test.dart` 回归已有 5、6、7、新装和重试。
+- **配置迁移存在重号。** 固定目标 `8605122` 把上游版本从 5 提到 7。其第 6 步 `_followDefaultColor` 处理未改过的配色和色板，第 7 步 `_adoptBloomStatusCard` 写入 `StatusCardStyle.bloom`。暖暖版已发布的 6 和 7 分别迁移主色与更新通道。合入时保留暖暖版编号和用户选择，先判断是否需要上游行为。需要的部分使用后续空号，不能复用 6/7 或只抬高版本。试编线用 `test/database/migration_test.dart` 回归已有 5、6、7、新装和重试。
 - **上游预发布已换核心。** 以 `deba70d` 为共同祖先，在临时裸仓库用 `git merge-tree` 对照 [FlClash v0.9.6-pre.3+1](https://github.com/concord-net/FlClash/tree/86051228eff663700ad0bb88a5e30da493ab3e29)。`f38a0cf` 直接合并有 97 个冲突路径。仅在实验副本中对上游基线和目标同时映射 Android 包名与目录后剩 56 个，Android 从 55 个降至 14 个。这只衡量文本和路径冲突。正式同步需按实际目标重新预演。
 - **第二阶段预演对照。** 同一目标 `8605122` 下，`a1e3021` → `88e98e5` 的直接冲突为 97 → 100，模拟映射后为 56 → 60，其中 Android 为 14 → 15。两种预演均消除了 `lib/pages/home.dart` 冲突，新增 `test/common/migration_test.dart` 和 `test/tool/{flutter_pin,publish,release_contract}_test.dart` 四处测试冲突。保留原版独立检查和暖暖版双端用例。模拟映射还新增 `VpnService.kt` 冲突，整合新服务时检查 `NikkiDefaults`、地址、DNS 主机路由和虚拟网卡实际生效值。
 - `44cd3ac` 针对同一目标再次预演。上游变动 1,049 个路径，直接冲突 102 个，模拟映射后 62 个，其中 Android 55 → 15。相对 `88e98e5` 新增两个测试冲突，分别在 `test/common/mitm_export_test.dart` 和 `test/views/dashboard/current_outbound_test.dart`。已确认 `migrations.overlap` 输出 `[6, 7]`。这些数字仅用于估算复核工作量，尚未合并上游。
@@ -47,12 +53,12 @@
 - **全量回归单独判断。** Run #17 的额外步骤允许失败，耗时 20 分 13 秒，无法仅凭步骤成功确定测试通过。页面中 `step-icon-timed_out` 是通用模板。自 `94d6a46` 起使用 [03 §3 的独立复测](03-build-versioning-and-release.md)，失败不再被忽略。Run #17 双端编译成功，发布步骤退出且未创建公开标签。公开日志不足以确定原因。后续按标签检查、产物校验、发布说明和上传阶段分别报告错误。
 - **全量验证记录**。Run #23 单独复跑仍有 13 个文件的 29 项失败。修复后 Run #25（`4c066e9`）全量覆盖 417 个文件，初测 5,487 项通过、9 项跳过、1 项失败。仅 `test/plugins/code_forge/caret_scroll_test.dart` 单独复跑，4 项全部通过，全量任务通过。若再次出现同一问题，检查共享测试环境和异步时序。未确认原因。`44cd3ac` 只增加签名前检查，与 Run #25 的应用和测试代码相同。
 - **从失败日志区分用例过时和实际回归**。旧用例查找原版图标、更新包名和导出标识，暖暖版改查导航语义、实际 SVG 和本分支名称。配置卡溢出、侧栏跨断点丢状态、连接表负内边距和放大字体裁切均修正布局，保留溢出与对齐断言。相关测试见 [01](01-design-system-and-assets.md)。
-- **应用与上游网站的颜色分开核对**。`site/assets/style.css` 保留上游蓝色默认值。应用主色通过 `NikkiIdentity.primaryColor` 和迁移用例验证。不要为通过上游网站调色板测试重写站点样式。
+- **应用与上游网站的颜色分开核对**。`site/assets/style.css` 保留上游站点色（v0.9.6 为 `0xFFF04D13`）。应用主色通过 `NikkiIdentity.primaryColor` 和迁移用例验证。不要为通过上游网站调色板测试重写站点样式。
 - **Cargo 测试筛选**。`cargo test` 在 `--` 前只传一个测试过滤串。两个独立筛选参数会在编译前退出，Windows 任务用 `--lib windows::tests` 同时覆盖协议和代理测试。
 
 ---
 
-## 2. 完整里程碑演进表（`codex/nikki-clash`）
+## 2. 完整里程碑演进表（开发线与隔离试编线）
 
 | 提交 SHA | 标签 / 构建 | 平台 | 里程碑内容 |
 | --- | --- | --- | --- |
@@ -69,13 +75,15 @@
 | `de1ffe5` | **`v0.9.5.4`** | Android + Windows | `8d775c3` 品牌与平台参数、`25cfa70` 新装一次写入、`befd714` 组件分层、`ace324d` 上游与双端发布检查分离。Run #19 的 4 个任务、15 个定向测试文件及 Go、Rust、Node 检查通过。独立复算 APK、安装版与便携版的 SHA-256，均与清单和 GitHub 摘要相符。APK 含 ARM64 核心，便携包含主程序、核心和 Helper，均含 55 项主题引用 |
 | `44cd3ac` | **`v0.9.5.5`** | Android + Windows | 修复窗口切换、代理分组焦点、配置与仪表盘溢出、局域网选卡。Run #26 四个任务通过，签名前定向检查 29 个测试文件。APK、安装版、便携包的 SHA-256 与统一清单及 GitHub 摘要相符。APK 和便携包均含 55 项主题资源。双端地址前缀见 [05 §4](05-windows-desktop.md) |
 | `2eb9ceb` ~ `3087c90` | 仅验证 | Android + Windows | Run #27 暖暖版 25 项定向测试通过，未打包或发版。独立兼容验证 #2 和 #3 均通过 Android ARM64 JNI 检查、28 项 Concord 测试、7 项 Windows Helper 测试。预演报告增列无冲突的标识复核候选文件 |
+| `5c3ed83` ~ `29891f8` | 试编 #9 | Android + Windows | 以 `d09c9b2` 与 FlClash `dc3f620` 为父提交，处理 116 个冲突路径。双端编译、成品检查、原生测试和 Flutter 回归均通过。未签发正式包 |
+| `47256ed` | 试编 #10 | Flutter | 仅改测试摘要。58 项定向检查通过，完整回归 6,852 项通过、8 项跳过，无重跑。未更改应用代码 |
 
 ---
 
 ## 3. 本分支相对 `main` 的关键代码改动总索引
 
 - **交接与维护入口**：`AGENTS.md`、`341CLASH_BUILD.md`、`.agents/nikki-handoff/*`
-- **发布、版本与测试**：`.github/workflows/build-android-arm64.yml`、`lib/common/{constant,migration,path,release_asset,release_version}.dart`、`lib/nikki/{identity,upgrades}.dart`、`tool/src/package/{windows,release_contract}.dart`、`test/nikki/platform_contract_test.dart`、`test/common/{app_update,migration}_test.dart`、`test/tool/{package,release_contract}_test.dart`
+- **发布、版本与测试**：`.github/workflows/build-android-arm64.yml`、`lib/common/{constant,path,release_asset,release_version}.dart`、`lib/database/migration.dart`、`lib/common/nikki_identity.dart`、`lib/nikki/upgrades.dart`、`tool/src/package/{windows,release_contract}.dart`、`test/nikki/platform_contract_test.dart`、`test/common/app_update_test.dart`、`test/database/migration_test.dart`、`test/tool/{package,release_contract}_test.dart`
 - **Android 原生与内存/网络**：
   - `android/app/build.gradle.kts`、`android/app/src/main/AndroidManifest.xml`
   - `android/app/src/main/kotlin/com/sqlpxc/clash341/{MainActivity,plugins/AppPlugin}.kt`
@@ -83,10 +91,10 @@
   - `lib/plugins/app.dart`、`lib/nikki/home_shell.dart`、`lib/pages/home.dart`、`lib/manager/app_manager.dart`
   - `lib/common/background_ui_release.dart`、`lib/providers/actions/common.dart`、`test/common/background_ui_release_test.dart`
 - **Windows 原生、Helper 与打包**：
-  - `core/config.go`、`core/nikki_tun.go`、`core/nikki_tun_test.go`、`plugins/rust_api/rust/src/{launch,proxy}/windows.rs`
+  - `tool/nikki/windows-tun.patch`、`plugins/rust_api/rust/src/{launch,proxy}/windows.rs`
   - `build_config.yaml`、`windows/{CMakeLists.txt,runner/Runner.rc,runner/main.cpp,runner/resources/app_icon.ico}`
   - `windows/packaging/exe/{make_config.yaml,inno_setup.iss}`
-  - `services/helper/{build.rs,src/service/{hub,peer,windows}.rs}`
+  - `services/helper/{build.rs,names.txt,src/service/{hub,protocol,peer,windows}.rs}`
   - `assets/images/icon.ico`、`assets/images/tray/windows/status_{1..4}.ico`
 - **双端 Nikki UI 体系**：
   - `lib/ui/nikki/*`（纯展示层）、`lib/nikki/*`（业务接入）、`lib/ui/ui.dart`
