@@ -239,28 +239,6 @@ class _Sidebar extends ConsumerWidget {
   }
 }
 
-class _SidePaddingRemoved extends StatelessWidget {
-  const _SidePaddingRemoved({
-    required this.left,
-    required this.right,
-    required this.child,
-  });
-
-  final bool left;
-  final bool right;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return MediaQuery.removePadding(
-      context: context,
-      removeLeft: left,
-      removeRight: right,
-      child: child,
-    );
-  }
-}
-
 class AppSidebarContainer extends ConsumerWidget {
   final Widget child;
 

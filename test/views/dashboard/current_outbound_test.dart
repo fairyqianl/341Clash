@@ -7,6 +7,8 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/features/ip_quality/labels.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/nikki/nikki_hero_medallion.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/providers/ip_quality.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -560,6 +562,7 @@ void main() {
       expect(find.byType(SkeletonText), findsOneWidget);
       expect(tester.widget<PressRegion>(_badge()).onTap, isNull);
       expect(_checkingRing(), findsOneWidget);
+      expect(find.byType(NikkiFloralSeal), findsOneWidget);
       final flagSize = tester.getSize(_flag('GB'));
       expect(
         tester.getSize(_checkingRing()).width,
@@ -932,7 +935,8 @@ void main() {
 
       failing = false;
       await tester.pump(probeConfirmDelay);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pump(const Duration(milliseconds: 700));
       expect(find.text(_ip), findsOneWidget);
       expect(find.byType(SkeletonText), findsNothing);
@@ -958,7 +962,8 @@ void main() {
 
       await startProxy(tester);
       await tester.pump(probeConfirmDelay);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Check failed'), findsOneWidget);
       expect(find.text('Tap the icon to retry'), findsOneWidget);
       expect(asked, [directOutbound, routedOutbound, routedOutbound]);
@@ -966,7 +971,8 @@ void main() {
       await tester.tap(find.byTooltip('Retry'));
       await tester.pump();
       expect(asked, hasLength(4));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Check failed'), findsOneWidget);
 
       await tester.pump(const Duration(minutes: 1));
@@ -1033,8 +1039,10 @@ void main() {
       await tester.pump();
     }
 
-    Finder startButton() =>
-        find.byWidgetPredicate((widget) => widget is PressRegion).last;
+    Finder startButton() => find.descendant(
+      of: find.byType(NikkiHeroMedallion),
+      matching: find.byType(PressRegion),
+    );
 
     testWidgets('dispatches each toggle through the shared running state', (
       tester,
@@ -1051,11 +1059,15 @@ void main() {
       expect(container.read(isStartProvider), isFalse);
       await tester.pumpAndSettle();
       expect(find.byTooltip('Start'), findsOneWidget);
+      expect(find.byKey(const ValueKey(NikkiAssets.heroIdle)), findsOneWidget);
 
       await tester.tap(startButton());
       expect(action.requests, [false, true]);
       expect(container.read(isStartProvider), isTrue);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const ValueKey(NikkiAssets.heroRunning)), findsOneWidget);
+      expect(find.byKey(const ValueKey(NikkiAssets.heroIdle)), findsNothing);
       expect(find.byTooltip('Stop'), findsOneWidget);
     });
 
@@ -1074,6 +1086,7 @@ void main() {
       );
       expect(find.text(context.appLocalizations.suspended), findsOneWidget);
       expect(find.byGlyph(AppGlyphs.wifiOff), findsOneWidget);
+      expect(find.byKey(const ValueKey(NikkiAssets.heroError)), findsOneWidget);
     });
 
     testWidgets('on glass stays a solid fill that adds no pane to capture', (
@@ -1083,7 +1096,7 @@ void main() {
       container.read(runTimeProvider.notifier).value = 1;
       container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
       await pumpCard(tester, glass: true);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(LiquidGlass), findsNothing);
 
       var frames = 0;
@@ -1091,7 +1104,8 @@ void main() {
       var panes = 0;
       for (var i = 0; i < 2; i++) {
         await tester.tap(startButton());
-        while (tester.binding.hasScheduledFrame) {
+        for (var frame = 0; frame < 36; frame++) {
+          if (!tester.binding.hasScheduledFrame) break;
           LiquidGlassDebug.lastCapture = null;
           await tester.pump(const Duration(milliseconds: 16));
           frames++;
@@ -1104,27 +1118,28 @@ void main() {
       expect((snapshots: snapshots, panes: panes), (snapshots: 0, panes: 0));
     });
 
-    testWidgets('swells under a press', (tester) async {
+    testWidgets('the running medallion swells on glass and releases on cancel', (
+      tester,
+    ) async {
       container = containerWith();
       container.read(runTimeProvider.notifier).value = 1;
-      await pumpCard(tester);
-      await tester.pumpAndSettle();
-
-      final press = find.descendant(
-        of: startButton(),
-        matching: find.byType(ElasticPress),
-      );
+      await pumpCard(tester, glass: true);
+      expect(find.byType(LiquidGlass), findsNothing);
+      final portrait = find.byKey(const ValueKey(NikkiAssets.heroRunning));
+      final image = tester.renderObject<RenderBox>(portrait);
+      final rest = ElasticPress.paintBoundsOf(image);
       final gesture = await tester.startGesture(
         tester.getCenter(startButton()),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      final shape = tester.renderObject<RenderBox>(
-        find.descendant(of: press, matching: find.byType(CustomPaint)).first,
-      );
-      expect(ElasticPress.liftOf(shape), greaterThan(0.5));
+      expect(ElasticPress.paintBoundsOf(image).width, greaterThan(rest.width));
       await gesture.cancel();
-      await tester.pumpAndSettle();
+      for (var frame = 0; frame < 12; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(ElasticPress.paintBoundsOf(image).width, closeTo(rest.width, 0.01));
+      expect(container.read(isStartProvider), isTrue);
     });
 
     testWidgets('starts without a profile, which runs everything direct', (

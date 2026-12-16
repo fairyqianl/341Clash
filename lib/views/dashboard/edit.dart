@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/nikki/icons.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
@@ -187,13 +189,14 @@ class DashboardEditRow extends StatelessWidget {
               height: 40,
               decoration: ShapeDecoration(
                 color: colors.tone,
-                shape: AppShape.all(DashboardCorner.badge),
+                shape: AppShape.all(
+                  DashboardCorner.badge,
+                ).copyWith(side: NikkiPalette.of(context).subtleBorderSide),
               ),
               child: Center(
-                child: GlyphIcon(
-                  item.glyph,
-                  size: 20,
-                  color: colorScheme.onSurfaceVariant,
+                child: NikkiMicroIcon(
+                  NikkiIcons.widgetIconOf(item),
+                  size: 22,
                 ),
               ),
             ),

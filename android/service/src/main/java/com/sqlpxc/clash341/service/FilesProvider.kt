@@ -6,6 +6,7 @@ import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
+import com.sqlpxc.clash341.common.NikkiDefaults
 import com.sqlpxc.clash341.common.R as CommonR
 import java.io.File
 import java.io.FileNotFoundException
@@ -150,5 +151,6 @@ internal fun isProtectedFilesProviderPath(root: File, file: File): Boolean {
     }
     return firstSegment.startsWith("database.sqlite") ||
         firstSegment == "shared_preferences.json" ||
+        firstSegment == "${NikkiDefaults.APP_NAME}.lock" ||
         firstSegment == "FlClash.lock"
 }

@@ -7,6 +7,7 @@ import 'package:fl_clash/features/ip_quality/labels.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -285,7 +286,8 @@ class _CountryBadgeState extends State<_CountryBadge> {
     final size = widget.size;
     final flag = widget.flag;
     final tooltip = context.appLocalizations.retry;
-    final unknown = _UnknownCountry(size: size, color: foreground);
+    final markSize = size * 0.64;
+    final unknown = _UnknownCountry(size: markSize, color: foreground);
     // ActivityIndicator's 4 wide ring fills 20/24 of it; the 2 clears the flag.
     final ringSize = (size / 2 + 2 + 4) * 2 * 24 / 20;
     return Tooltip(
@@ -313,16 +315,20 @@ class _CountryBadgeState extends State<_CountryBadge> {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  switch (flag) {
-                    AwaitedFlag() => SkeletonPill(width: size, height: size),
-                    CountryFlag(:final code) => _CircleFlag(
-                      key: ValueKey(code),
-                      code: code,
-                      size: size,
-                      fallback: unknown,
-                    ),
-                    UnknownFlag() => _MarkShadow(child: unknown),
-                  },
+                  NikkiFloralSeal(
+                    size: size,
+                    focused: _focused,
+                    child: switch (flag) {
+                      AwaitedFlag() => SkeletonPill(width: markSize, height: markSize),
+                      CountryFlag(:final code) => _CircleFlag(
+                        key: ValueKey(code),
+                        code: code,
+                        size: markSize,
+                        fallback: unknown,
+                      ),
+                      UnknownFlag() => _MarkShadow(child: unknown),
+                    },
+                  ),
                   Positioned.fill(
                     child: OverflowBox(
                       maxWidth: ringSize,

@@ -10,7 +10,8 @@ YamlMap _yaml(String path) => loadYaml(_read(path)) as YamlMap;
 
 void main() {
   test('the app keeps its name', () {
-    expect(appName, 'FlClash');
+    expect(appName, 'NikkiClash');
+    expect(_yaml('build_config.yaml')['core_bundle_id'], '$packageName.core');
     final installer = _yaml('windows/packaging/exe/make_config.yaml');
     expect(
       installer['display_name'],
@@ -20,31 +21,32 @@ void main() {
   });
 
   test('macOS names and labels the bundle as the package', () {
+    const upstreamName = 'FlClash';
+    const upstreamId = 'com.follow.clash';
     expect(
       _read('macos/Runner/Configs/AppInfo.xcconfig'),
-      contains('PRODUCT_NAME = $appName\n'),
+      contains('PRODUCT_NAME = $upstreamName\n'),
     );
     expect(
       _read('macos/Runner/Configs/AppInfo.xcconfig'),
-      contains('PRODUCT_BUNDLE_IDENTIFIER = $packageName\n'),
+      contains('PRODUCT_BUNDLE_IDENTIFIER = $upstreamId\n'),
     );
     expect(
-      'INFOPLIST_KEY_CFBundleDisplayName = $appName;'
+      'INFOPLIST_KEY_CFBundleDisplayName = $upstreamName;'
           .allMatches(_read('macos/Runner.xcodeproj/project.pbxproj'))
           .length,
       3,
     );
-    expect(_yaml('build_config.yaml')['core_bundle_id'], '$packageName.core');
     final dmg = _yaml('macos/packaging/dmg/make_config.yaml');
-    expect(dmg['title'], appName);
+    expect(dmg['title'], upstreamName);
     expect(
       (dmg['contents'] as YamlList).map((item) => item['path']),
-      contains('$appName.app'),
+      contains('$upstreamName.app'),
     );
   });
 
   test('Windows names the installer, folders and data directory', () {
-    const productDirectory = 'clash';
+    const productDirectory = appName;
     const binary = appName;
     expect(
       _read('windows/CMakeLists.txt'),
@@ -54,7 +56,7 @@ void main() {
     expect(runner, contains('"FileDescription", "$appName"'));
     expect(runner, contains('"ProductName", "$productDirectory"'));
     expect(runner, contains('"OriginalFilename", "$binary.exe"'));
-    expect(runner, contains('"InternalName", "clash"'));
+    expect(runner, contains('"InternalName", "$binary"'));
     expect(
       _read('windows/runner/main.cpp'),
       contains('window.Create(L"$appName"'),
@@ -64,38 +66,37 @@ void main() {
     expect(installer['app_name'], appName);
     expect(installer['display_name'], appName);
     expect(installer['executable_name'], '$binary.exe');
-    expect(installer['app_id'], '728B3532-C74B-4870-9068-BE70FE12A3E6');
+    expect(installer['app_id'], '9E4A2D18-7B3F-4C6E-A195-3D8F6B2E40C7');
     expect(installer['install_dir_name'], isNull);
     expect(
       _read('windows/packaging/exe/inno_setup.iss'),
-      contains(
-        r'{userappdata}\com.follow\'
-        '$productDirectory',
-      ),
+      contains(r'{userappdata}\com.sqlpxc\{{APP_NAME}}'),
     );
   });
 
   test('Linux installs under the app binary and package names', () {
+    const upstreamName = 'FlClash';
+    const upstreamId = 'com.follow.clash';
     expect(
       _read('linux/CMakeLists.txt'),
-      contains('set(BINARY_NAME "$appName")'),
+      contains('set(BINARY_NAME "$upstreamName")'),
     );
     expect(
       _read('linux/CMakeLists.txt'),
-      contains('set(APPLICATION_ID "$packageName")'),
+      contains('set(APPLICATION_ID "$upstreamId")'),
     );
     expect(
-      '"$appName"'.allMatches(_read('linux/runner/my_application.cc')).length,
+      '"$upstreamName"'.allMatches(_read('linux/runner/my_application.cc')).length,
       2,
     );
     for (final format in ['deb', 'rpm', 'appimage']) {
       final config = _yaml('linux/packaging/$format/make_config.yaml');
-      expect(config['display_name'], appName, reason: format);
-      expect(config['generic_name'], appName, reason: format);
+      expect(config['display_name'], upstreamName, reason: format);
+      expect(config['generic_name'], upstreamName, reason: format);
     }
     expect(
       _yaml('linux/packaging/deb/make_config.yaml')['package_name'],
-      appName,
+      upstreamName,
     );
     expect(
       _yaml('linux/packaging/rpm/make_config.yaml')['package_name'],
@@ -110,7 +111,7 @@ void main() {
     );
     expect(
       _read('android/app/build.gradle.kts'),
-      contains('applicationId = "$packageName"'),
+      contains('applicationId = "com.sqlpxc.nikkiclash"'),
     );
   });
 }

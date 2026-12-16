@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FilesProviderTest {
-    private val root = File("/data/user/0/com.sqlpxc.clash341/files")
+    private val root = File("/data/user/0/com.sqlpxc.nikkiclash/files")
 
     @Test
     fun `hides host state and MITM CA files`() {
@@ -14,6 +14,7 @@ class FilesProviderTest {
         assertTrue(isProtectedFilesProviderPath(root, File(root, "database.sqlite-wal")))
         assertTrue(isProtectedFilesProviderPath(root, File(root, "shared_preferences.json")))
         assertTrue(isProtectedFilesProviderPath(root, File(root, "FlClash.lock")))
+        assertTrue(isProtectedFilesProviderPath(root, File(root, "NikkiClash.lock")))
         assertTrue(isProtectedFilesProviderPath(root, File(root, "mitm/ca.key")))
         assertTrue(isProtectedFilesProviderPath(root, File(root, "mitm/ca.crt")))
         assertTrue(isProtectedFilesProviderPath(root, File(root, "mitm/.ca.key.123.tmp")))
