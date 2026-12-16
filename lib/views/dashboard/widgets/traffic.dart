@@ -122,7 +122,7 @@ class SpeedCard extends ConsumerWidget {
     );
     final speed = current.traffic;
     final palette = NikkiPalette.of(context);
-    final hasTraffic = traffics.list.any((t) => direction.of(t) > 0);
+    final hasTraffic = peak > 0;
     return DashboardCard(
       padding: EdgeInsets.zero,
       semanticLabel: direction.labelOf(context),
@@ -138,17 +138,12 @@ class SpeedCard extends ConsumerWidget {
             bottom: -_chartBleed,
             height: compact ? 62 : 88,
             child: RepaintBoundary(
-              child: hasTraffic
-                  ? _SpeedChart(context, direction, traffics)
-                  : _IdleSpeedWave(
-                      color: direction.colorOf(context),
-                      secondary: direction == TrafficDirection.upload
-                          ? palette.lilac
-                          : palette.mint,
-                      isDark: palette.isDark,
-                      phaseShift:
-                          direction == TrafficDirection.upload ? 0.0 : 1.4,
-                    ),
+              child: _speedPlot(
+                context,
+                direction,
+                traffics,
+                idle: !hasTraffic,
+              ),
             ),
           ),
           Padding(
@@ -307,17 +302,12 @@ class _SpeedTile extends StatelessWidget {
                     top: chartTop,
                     bottom: -_bleed,
                     child: RepaintBoundary(
-                      child: hasTraffic
-                          ? _SpeedChart(context, direction, traffics)
-                          : _IdleSpeedWave(
-                              color: direction.colorOf(context),
-                              secondary: direction == TrafficDirection.upload
-                                  ? palette.lilac
-                                  : palette.mint,
-                              isDark: palette.isDark,
-                              phaseShift:
-                                  direction == TrafficDirection.upload ? 0.0 : 1.4,
-                            ),
+                      child: _speedPlot(
+                        context,
+                        direction,
+                        traffics,
+                        idle: !hasTraffic,
+                      ),
                     ),
                   ),
                   Padding(
@@ -369,32 +359,25 @@ class _SpeedTile extends StatelessWidget {
   }
 }
 
-/// Serene pastel silk wave painted inside idle speed windows so `0 B/s` still
-/// echoes the dreamy wave curves from the Miraland Glass Conservatory theme.
-class _IdleSpeedWave extends StatelessWidget {
-  const _IdleSpeedWave({
-    required this.color,
-    required this.secondary,
-    required this.isDark,
-    required this.phaseShift,
-  });
-
-  final Color color;
-  final Color secondary;
-  final bool isDark;
-  final double phaseShift;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _IdleSpeedWavePainter(
-        color: color,
-        secondary: secondary,
-        isDark: isDark,
-        phaseShift: phaseShift,
-      ),
-    );
-  }
+Widget _speedPlot(
+  BuildContext context,
+  TrafficDirection direction,
+  FixedList<Traffic> traffics, {
+  required bool idle,
+}) {
+  final palette = NikkiPalette.of(context);
+  final upload = direction == TrafficDirection.upload;
+  return CustomPaint(
+    painter: idle
+        ? _IdleSpeedWavePainter(
+            color: direction.colorOf(context),
+            secondary: upload ? palette.lilac : palette.mint,
+            isDark: palette.isDark,
+            phaseShift: upload ? 0.0 : 1.4,
+          )
+        : null,
+    child: _SpeedChart(context, direction, traffics),
+  );
 }
 
 class _IdleSpeedWavePainter extends CustomPainter {

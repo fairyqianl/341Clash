@@ -47,6 +47,10 @@ jobs:
           echo "a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505  $bundle" | sha256sum -c -
           flutter pub get
           flutter gen-l10n
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: plugins/rust_api/rust
+          cache-directories: .dart_tool/hooks_runner
       - name: Analyze merged sources
         shell: bash
         run: |
@@ -80,11 +84,10 @@ jobs:
           set -euo pipefail
           log="$RUNNER_TEMP/suite.log"
           if ! dart run tool/test.dart -- --reporter expanded 2>&1 | tee "$log"; then
-            grep -E '(\[E\]|^  test/.*dart$|^  .+\.dart [0-9]+:|^ *Expected:|^ *Actual:|^ *Which:|^The following|^  Error:|Exception|pumpAndSettle timed out|overflowed)' "$log" | cut -c1-280 | tail -160 | paste -d' ' - - - - | sed 's/^/::error::/' || true
-            tail -8 "$log" | cut -c1-400 | sed 's/^/::error::/'
+            node .github/scripts/flutter-failures.mjs "$log"
             exit 1
           fi
-          tail -1 "$log" | sed 's/^/::notice::/'
+          node .github/scripts/flutter-failures.mjs "$log" --passed
 
   build:
     if: ${{ !contains(github.event.head_commit.message, '[test only]') }}
