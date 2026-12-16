@@ -1,0 +1,18 @@
+diff --git a/crates/engine/src/engine/tun.rs b/crates/engine/src/engine/tun.rs
+--- a/crates/engine/src/engine/tun.rs
++++ b/crates/engine/src/engine/tun.rs
+@@ -96,2 +96,14 @@
+         let options = options_of(&applied.tun, applied.tun_inet4, ipv6);
++        #[cfg(windows)]
++        let options = {
++            use concord_tun::Prefix;
++            let mut options = options;
++            options.inet4_address = Prefix::parse("192.168.174.101/30").into_iter().collect();
++            if let [v6] = options.inet6_address.as_slice()
++                && Some(*v6) == Prefix::parse("fdfe:dcba:9876::1/126")
++            {
++                options.inet6_address = Prefix::parse("fd7a:3c91:e4b2::101/126").into_iter().collect();
++            }
++            options
++        };
+         let congestion = congestion_of(&applied.tun.congestion_controller);

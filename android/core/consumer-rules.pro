@@ -1,2 +1,3 @@
--keep class go.** { *; }
 -keep class com.sqlpxc.clash341.core.mobile.** { *; }
+-keep class com.sqlpxc.clash341.core.FrameReceiver { *; }
+-keep class com.sqlpxc.clash341.core.PlatformHost { *; }

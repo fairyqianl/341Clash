@@ -5,6 +5,7 @@ import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -79,25 +80,22 @@ class _ConnectionStatsCardState extends ConsumerState<ConnectionStatsCard>
 
   @override
   Widget build(BuildContext context) {
-    final shape = AppShape.all(
-      dashboardCardRadius(DashboardDensityScope.of(context)) - _inset,
+    final appLocalizations = context.appLocalizations;
+    final radius =
+        dashboardCardRadius(DashboardDensityScope.of(context)) - _inset;
+    Widget stat(DashboardFeed feed, int count) => MemoBuilder(
+      inputs: [feed, radius, count, appLocalizations],
+      builder: (_) =>
+          _Stat(feed: feed, shape: AppShape.all(radius), count: _Count(count)),
     );
     return DashboardCard(
-      semanticLabel: context.appLocalizations.connectionStats,
+      semanticLabel: appLocalizations.connectionStats,
       padding: const EdgeInsets.all(_inset),
       child: Row(
         children: [
-          _Stat(
-            feed: DashboardFeed.connections,
-            shape: shape,
-            count: _Count(_connections),
-          ),
-          _Stat(
-            feed: DashboardFeed.requests,
-            shape: shape,
-            count: _Count(_requests),
-          ),
-          _Stat(feed: DashboardFeed.dns, shape: shape, count: _Count(_dns)),
+          stat(DashboardFeed.connections, _connections),
+          stat(DashboardFeed.requests, _requests),
+          stat(DashboardFeed.dns, _dns),
         ],
       ),
     );

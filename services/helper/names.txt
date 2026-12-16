@@ -1,0 +1,5 @@
+HELPER_SERVICE_NAME=NikkiClashHelperService
+HELPER_PORT_KEY=SYSTEM\CurrentControlSet\Services\NikkiClashHelperService\Runtime
+HELPER_PORT_VALUE=Port
+HELPER_UNIT_PATH=/etc/systemd/system/flclash-helper.service
+HELPER_SOCKET_PATH=/run/flclash/helper.sock

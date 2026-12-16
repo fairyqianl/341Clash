@@ -9,7 +9,37 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
 
-void _changeMode(WidgetRef ref, Mode mode) {
+Glyph outboundModeGlyphOf(Mode mode) => switch (mode) {
+  Mode.rule => AppGlyphs.rules,
+  Mode.global => AppGlyphs.proxies,
+  Mode.direct => AppGlyphs.target,
+};
+
+bool _hasNoProfile(WidgetRef ref) =>
+    ref.watch(currentProfileProvider.select((profile) => profile == null));
+
+/// With no profile there are no rules or proxies, so every mode goes direct.
+class _NoProfileNote extends StatelessWidget {
+  const _NoProfileNote({required this.style, required this.maxLines});
+
+  final TextStyle style;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(
+        context.appLocalizations.noProfileDirect,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        style: style.copyWith(color: context.colorScheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+void changeOutboundMode(WidgetRef ref, Mode mode) {
   if (ref.read(patchClashConfigProvider).mode == mode) return;
   ref.read(setupActionProvider.notifier).changeMode(mode);
 }
@@ -26,6 +56,15 @@ class OutboundModeCard extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.mode),
     );
     final appLocalizations = context.appLocalizations;
+    if (_hasNoProfile(ref)) {
+      return DashboardCard(
+        semanticLabel: appLocalizations.outboundMode,
+        child: _NoProfileNote(
+          style: AppTextStyle.subheadline.of(context),
+          maxLines: 2,
+        ),
+      );
+    }
     return DashboardCard(
       semanticLabel: appLocalizations.outboundMode,
       ornateCorners: false,
@@ -43,7 +82,7 @@ class OutboundModeCard extends ConsumerWidget {
           final track = _NikkiModeTrack(
             current: mode,
             compact: true,
-            onSelect: (item) => _changeMode(ref, item),
+            onSelect: (item) => changeOutboundMode(ref, item),
           );
           final row = Row(
             spacing: 10,
@@ -85,6 +124,15 @@ class OutboundModeBar extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.mode),
     );
     final appLocalizations = context.appLocalizations;
+    if (_hasNoProfile(ref)) {
+      return DashboardCard(
+        semanticLabel: appLocalizations.outboundMode,
+        child: _NoProfileNote(
+          style: AppTextStyle.subheadline.of(context),
+          maxLines: 2,
+        ),
+      );
+    }
     return DashboardCard(
       semanticLabel: appLocalizations.outboundMode,
       ornateCorners: false,
@@ -112,7 +160,7 @@ class OutboundModeBar extends ConsumerWidget {
               child: _NikkiModeTrack(
                 current: mode,
                 compact: false,
-                onSelect: (item) => _changeMode(ref, item),
+                onSelect: (item) => changeOutboundMode(ref, item),
               ),
             ),
           ],

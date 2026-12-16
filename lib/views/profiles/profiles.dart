@@ -10,6 +10,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/custom/custom.dart';
 import 'package:fl_clash/views/profiles/extend/extend.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +23,11 @@ const _profileTitleGap = 2.0;
 const _profileRibbonGap = 3.0;
 const _profileRibbonHeight = 13.0;
 const _profileSpinnerSize = 24.0;
+Future<void> syncProfile(WidgetRef ref, Profile profile) async {
+  await globalState.loadingRun(() async {
+    await ref.read(profilesActionProvider.notifier).updateProfile(profile);
+  }, tag: LoadingTag.profiles);
+}
 
 double get _profileItemHeight {
   final measure = globalState.measure;
@@ -48,42 +54,14 @@ class ProfilesView extends ConsumerStatefulWidget {
 }
 
 class _ProfilesViewState extends ConsumerState<ProfilesView> {
-  bool _isUpdating = false;
-
-  Future<void> _updateProfiles(List<Profile> profiles) async {
-    if (_isUpdating == true) {
-      return;
-    }
-    _isUpdating = true;
-    final appLocalizations = context.appLocalizations;
-    final profilesAction = ref.read(profilesActionProvider.notifier);
-    final List<UpdatingMessage> messages = [];
-    final updateProfiles = profiles.map<Future>((profile) async {
-      if (profile.type != ProfileType.url) return;
-      try {
-        await profilesAction.updateProfile(profile, showLoading: true);
-      } catch (e) {
-        messages.add(
-          UpdatingMessage(
-            label: profile.realLabel,
-            message: userFacingErrorMessage(e, appLocalizations),
-          ),
-        );
-      }
-    });
-    await Future.wait(updateProfiles);
-    dialogs.showFailures(messages);
-    _isUpdating = false;
-  }
-
   List<IconButtonData> _buildActions(List<Profile> profiles) {
     return profiles.isNotEmpty
         ? [
             IconButtonData(
               glyph: AppGlyphs.sync,
-              onPressed: () {
-                _updateProfiles(profiles);
-              },
+              onPressed: () => unawaited(
+                ref.read(profilesActionProvider.notifier).updateProfiles(),
+              ),
               tooltip: context.appLocalizations.update,
             ),
             IconButtonData(
@@ -175,18 +153,6 @@ class _ProfilesGrid extends ConsumerStatefulWidget {
 class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
   ScrollController? _controller;
   var _revealed = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_revealed ||
-        !widget.revealsSelected ||
-        !PageActivityScope.isActiveOf(context)) {
-      return;
-    }
-    _revealed = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _revealSelected());
-  }
 
   @override
   void dispose() {
@@ -322,6 +288,14 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (!_revealed &&
+            widget.revealsSelected &&
+            PageActivityScope.isActiveOf(context)) {
+          _revealed = true;
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _revealSelected(),
+          );
+        }
         _controller ??= sheetScrollController(
           context,
           initialScrollOffset: _initialOffset(constraints.biggest),
@@ -370,22 +344,6 @@ class ProfileItem extends ConsumerWidget {
   Future<void> _handlePreview(BuildContext context) async {
     unawaited(
       pushNestedPage<void>(context, PreviewProfileView(profile: profile)),
-    );
-  }
-
-  Future updateProfile(WidgetRef ref) async {
-    if (profile.type != ProfileType.url) return;
-    await globalState.loadingRun(() async {
-      await ref
-          .read(profilesActionProvider.notifier)
-          .updateProfile(profile, showLoading: true);
-    }, tag: LoadingTag.profiles);
-  }
-
-  void _handleShowEditExtendPage(BuildContext context) {
-    showNestedExtend(
-      context,
-      builder: (context) => EditProfileView(profile: profile),
     );
   }
 
@@ -468,7 +426,7 @@ class ProfileItem extends ConsumerWidget {
     if (profile.type == ProfileType.custom) {
       _handlePushCustomProfilePage(context, profile.id);
     } else {
-      _handleShowEditExtendPage(context);
+      unawaited(showEditProfile(context, profile));
     }
   }
 
@@ -509,9 +467,7 @@ class ProfileItem extends ConsumerWidget {
         PopupMenuItem(
           glyph: AppGlyphs.sync,
           label: appLocalizations.sync,
-          onPressed: () {
-            updateProfile(ref);
-          },
+          onPressed: () => syncProfile(ref, profile),
         ),
       if (!isCustom)
         PopupMenuItem(
@@ -573,7 +529,7 @@ class ProfileItem extends ConsumerWidget {
     final palette = NikkiPalette.of(context);
     const cardRadius = 20.0;
     return ContextMenuRegion(
-      menuItems: isUpdating ? null : _menuItems(context, ref),
+      menuBuilder: isUpdating ? null : (context) => _menuItems(context, ref),
       child: NikkiGlassSurface(
         radius: cardRadius,
         highlighted: isSelected,

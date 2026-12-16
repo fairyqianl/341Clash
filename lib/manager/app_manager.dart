@@ -68,6 +68,11 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         ref.read(setupActionProvider.notifier).syncSuspend();
       }
     });
+    ref.listenManual(ignoredInboundsProvider, (_, next) {
+      if (next != null) {
+        _showIgnoredInbounds(next);
+      }
+    });
     if (system.isMacOS && !safeModeBuild) {
       unawaited(restoreLegacySystemDns());
     }
@@ -93,11 +98,28 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         unawaited(
           ref
               .read(coreHandlerProvider)
-              .forceGc()
+              .api.releaseMemory()
               .catchError((Object _) {}),
         );
       }
     });
+  }
+
+  void _showIgnoredInbounds(IgnoredInboundsNotice notice) {
+    dialogs.showBanner(
+      currentAppLocalizations.ignoredInbounds(notice.count),
+      level: BannerLevel.warning,
+      onTap: () => _editProfile(notice.profileId),
+    );
+  }
+
+  void _editProfile(int profileId) {
+    final context = rootNavigatorKey.currentContext;
+    final profile = ref.read(profilesProvider).getProfile(profileId);
+    if (context == null || profile == null) {
+      return;
+    }
+    unawaited(navigationPort?.editProfile(context, profile));
   }
 
   void _updateVisible(AppLifecycleState? state) {
@@ -122,7 +144,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       _backgroundTrimTimer = null;
       unawaited(ref.read(locationPermissionsProvider.notifier).refresh());
       // A certificate removed meanwhile stops decryption before the next start.
-      if (rsFeature && ref.read(patchClashConfigProvider).mitm.enable) {
+      if (ref.read(patchClashConfigProvider).mitm.enable) {
         unawaited(ref.read(mitmTrustStateProvider.notifier).refresh());
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -213,6 +235,28 @@ class _Sidebar extends ConsumerWidget {
         isMacOS: system.isMacOS,
         version: version,
       ),
+    );
+  }
+}
+
+class _SidePaddingRemoved extends StatelessWidget {
+  const _SidePaddingRemoved({
+    required this.left,
+    required this.right,
+    required this.child,
+  });
+
+  final bool left;
+  final bool right;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return MediaQuery.removePadding(
+      context: context,
+      removeLeft: left,
+      removeRight: right,
+      child: child,
     );
   }
 }

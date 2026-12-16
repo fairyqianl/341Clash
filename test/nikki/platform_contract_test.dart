@@ -42,8 +42,11 @@ void main() {
 
   test('Windows packaging and native clients share a service and pipe', () {
     final build = _yaml('build_config.yaml');
-    expect(build['core_name'], NikkiIdentity.core);
-    expect(build['helper_name'], appHelperService);
+    expect(build['product_name'], appName);
+    expect(coreFileName, NikkiIdentity.core);
+    final artifacts = _read('plugins/setup/setup_hooks/lib/src/artifact_set.dart');
+    expect(artifacts, contains("const coreName = '$coreFileName'"));
+    expect(artifacts, contains("const helperName = '$appHelperService'"));
     final cmake = _read('windows/CMakeLists.txt');
     expect(cmake, contains('set(BINARY_NAME "$appName")'));
     final runner = _read('windows/runner/Runner.rc');
@@ -54,11 +57,11 @@ void main() {
     expect(installer['app_name'], appName);
     expect(installer['executable_name'], '$appName.exe');
     const helper = 'services/helper/src/service';
-    final service = _read('$helper/windows.rs');
-    expect(service, contains('SERVICE_NAME: &str = "$appHelperService"'));
-    expect(_read('$helper/peer.rs'), contains('r"$helperPortKey"'));
+    final names = _read('services/helper/names.txt');
+    expect(names, contains('HELPER_SERVICE_NAME=$appHelperService'));
+    expect(names, contains('HELPER_PORT_KEY=$helperPortKey'));
     final prefix = NikkiIdentity.pipePrefix;
-    final hub = _read('$helper/hub.rs');
+    final hub = _read('$helper/protocol.rs');
     expect(hub, contains('CORE_PIPE_PREFIX: &str = r"$prefix"'));
     expect(windowsPipeName, startsWith(prefix));
     final suffix = windowsPipeName.substring(prefix.length);

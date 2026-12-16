@@ -27,7 +27,6 @@ Future<void> _writeRelease(String directory) async {
       root: Directory.current.path,
       os: os,
       arch: arch,
-      line: ReleaseLine.dev,
       version: _nikkiVersion,
       channel: 'stable',
       commit: 'c' * 40,

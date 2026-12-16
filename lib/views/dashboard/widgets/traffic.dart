@@ -8,6 +8,7 @@ import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:flutter/widgets.dart';
 
 import 'card.dart';
@@ -75,26 +76,25 @@ class _Figure extends StatelessWidget {
   }
 }
 
-/// The zero line is the chart's bottom: a card lets the chart bleed past its
-/// edge so idle traffic, or none sampled yet, leaves no line.
-class _SpeedChart extends StatelessWidget {
-  const _SpeedChart({required this.direction, required this.traffics});
+class _SpeedChart extends LineChart {
+  _SpeedChart(BuildContext context, TrafficDirection direction, this.traffics)
+    : super.monotone(
+        key: ValueKey(direction),
+        values: [for (final t in traffics.list) direction.of(t).toDouble()],
+        revision: traffics.revision,
+        capacity: traffics.maxLength,
+        minScale: _minSpeedScale,
+        color: direction.colorOf(context),
+      );
 
-  final TrafficDirection direction;
   final FixedList<Traffic> traffics;
 
   @override
-  Widget build(BuildContext context) {
-    return LineChart(
-      values: [
-        for (final traffic in traffics.list) direction.of(traffic).toDouble(),
-      ],
-      revision: traffics.revision,
-      capacity: traffics.maxLength,
-      minScale: _minSpeedScale,
-      baselineRatio: 1,
-      color: direction.colorOf(context),
-    );
+  int? appendedSince(_SpeedChart previous) {
+    if (revision == previous.revision && traffics != previous.traffics) {
+      return null;
+    }
+    return super.appendedSince(previous);
   }
 }
 
@@ -139,7 +139,7 @@ class SpeedCard extends ConsumerWidget {
             height: compact ? 62 : 88,
             child: RepaintBoundary(
               child: hasTraffic
-                  ? _SpeedChart(direction: direction, traffics: traffics)
+                  ? _SpeedChart(context, direction, traffics)
                   : _IdleSpeedWave(
                       color: direction.colorOf(context),
                       secondary: direction == TrafficDirection.upload
@@ -308,7 +308,7 @@ class _SpeedTile extends StatelessWidget {
                     bottom: -_bleed,
                     child: RepaintBoundary(
                       child: hasTraffic
-                          ? _SpeedChart(direction: direction, traffics: traffics)
+                          ? _SpeedChart(context, direction, traffics)
                           : _IdleSpeedWave(
                               color: direction.colorOf(context),
                               secondary: direction == TrafficDirection.upload

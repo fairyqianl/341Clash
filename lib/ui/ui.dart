@@ -4,7 +4,6 @@ export 'delay_color.dart';
 export 'emoji.dart';
 export 'fonts.dart';
 export 'list_item.dart';
-export 'nested_sheet.dart';
 export 'nikki/nikki.dart';
 export 'null_status_illustration.dart';
 export 'profile_id.dart';

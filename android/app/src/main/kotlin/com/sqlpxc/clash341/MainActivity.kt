@@ -7,7 +7,6 @@ import com.sqlpxc.clash341.plugins.AppPlugin
 import com.sqlpxc.clash341.plugins.BatteryPlugin
 import com.sqlpxc.clash341.plugins.LinkPlugin
 import com.sqlpxc.clash341.plugins.ServicePlugin
-import com.sqlpxc.clash341.plugins.TilePlugin
 import com.sqlpxc.clash341.plugins.WifiSsidPlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -32,7 +31,7 @@ class MainActivity : FlutterActivity() {
         }
         if (ServiceState.runState.value != RunState.STARTED ||
             !ServiceState.isRunRequested ||
-            ServiceController.runtime == null
+            ServiceState.machine.runtime == null
         ) {
             return@Runnable
         }
@@ -49,7 +48,6 @@ class MainActivity : FlutterActivity() {
         flutterEngine.plugins.add(BatteryPlugin())
         flutterEngine.plugins.add(LinkPlugin())
         flutterEngine.plugins.add(ServicePlugin())
-        flutterEngine.plugins.add(TilePlugin())
         flutterEngine.plugins.add(WifiSsidPlugin())
         ServiceState.attachFlutterEngine(flutterEngine)
     }

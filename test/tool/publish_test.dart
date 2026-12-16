@@ -32,17 +32,29 @@ void main() {
       _release('v1.2.0-rs.3'),
     ];
 
-    test('keeps the newest two prereleases of the published line', () {
+    test('keeps the newest two prereleases', () {
       expect(prereleasesToPrune(releases, 'v1.2.0-pre.3'), [
         'v1.2.0-pre.2',
         'v1.2.0-pre.1',
       ]);
-      expect(prereleasesToPrune(releases, 'v1.2.0-rs.4'), ['v1.2.0-rs.1']);
+    });
+
+    test('leaves the -rs.N releases of the Concord preview', () {
+      final pruned = prereleasesToPrune([
+        ...releases,
+        _release('v1.2.0'),
+      ], 'v1.2.0');
+
+      expect(pruned, isNot(anyElement(contains('-rs.'))));
+      expect(
+        () => prereleasesToPrune(releases, 'v1.2.0-rs.4'),
+        throwsArgumentError,
+      );
     });
 
     test('never deletes a stable release', () {
       final everything = [
-        for (final tag in ['v1.2.0-pre.3', 'v1.2.0-rs.4', 'v1.2.0'])
+        for (final tag in ['v1.2.0-pre.3', 'v1.2.0'])
           ...prereleasesToPrune([...releases, _release('v1.2.0')], tag),
       ];
 
@@ -107,10 +119,6 @@ void main() {
       expect(
         prereleasesToPrune([...late, _release('v1.3.0-pre.1')], 'v1.3.0-pre.1'),
         ['v1.2.0-pre.2', 'v1.2.0-pre.1'],
-      );
-      expect(
-        prereleasesToPrune([...late, _release('v1.2.0-rs.1')], 'v1.2.0-rs.1'),
-        isEmpty,
       );
     });
 
@@ -213,17 +221,30 @@ void main() {
     });
   });
 
-  YamlList upstreamReleaseSteps() {
-    final file = File(
-      '.github/workflows/upstream-build-reference.yaml.disabled',
-    );
-    final workflow = loadYaml(file.readAsStringSync()) as YamlMap;
-    return workflow['jobs']['upload']['steps'] as YamlList;
+  YamlMap workflowJobs() {
+    final workflow =
+        loadYaml(File('.github/workflows/upstream-build-reference.yaml.disabled').readAsStringSync())
+            as YamlMap;
+    return workflow['jobs'] as YamlMap;
   }
 
-  test('upstream announces packages before pruning', () {
+  YamlList releaseSteps() => workflowJobs()['upload']['steps'] as YamlList;
+
+  test('a release waits for every check a push runs', () {
+    final jobs = workflowJobs();
+    final checks = jobs['dart']['if'];
+    final gated = [
+      for (final MapEntry(:key, :value) in jobs.entries)
+        if ((value as YamlMap)['if'] == checks) key,
+    ];
+
+    expect(gated, contains('rust-core'));
+    expect(jobs['upload']['needs'] as YamlList, containsAll(gated));
+  });
+
+  test('a release is announced once its packages are out, and pruned last', () {
     final steps = [
-      for (final step in upstreamReleaseSteps()) (step as YamlMap)['name'] as String?,
+      for (final step in releaseSteps()) (step as YamlMap)['name'] as String?,
     ];
     int at(String name) {
       expect(steps, contains(name));
@@ -237,8 +258,8 @@ void main() {
     expect(at('Delete superseded prereleases'), steps.length - 1);
   });
 
-  test('upstream stops pruning on pagination errors', () {
-    final prune = upstreamReleaseSteps().cast<YamlMap>().singleWhere(
+  test('the prune fails when a page of the release list does', () {
+    final prune = releaseSteps().cast<YamlMap>().singleWhere(
       (step) => step['name'] == 'Delete superseded prereleases',
     );
 

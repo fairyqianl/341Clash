@@ -1,32 +1,11 @@
 package com.sqlpxc.clash341.service
 
-import com.sqlpxc.clash341.common.AccessControlMode
-import com.sqlpxc.clash341.service.models.AccessControlProps
 import com.sqlpxc.clash341.service.models.NotificationParams
-import com.sqlpxc.clash341.service.models.VpnOptions
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Test
-
-private fun vpnOptions(port: Int) = VpnOptions(
-    enable = true,
-    port = port,
-    ipv6 = false,
-    dnsHijacking = true,
-    accessControlProps = AccessControlProps(
-        enable = true,
-        mode = AccessControlMode.REJECT_SELECTED,
-        acceptList = listOf("com.example.accepted"),
-        rejectList = listOf("com.example.rejected"),
-    ),
-    allowBypass = true,
-    systemProxy = false,
-    bypassDomain = listOf("example.test"),
-    stack = "system",
-    routeAddress = listOf("0.0.0.0/0"),
-)
 
 class ServiceConfigTest {
     @Test
@@ -37,17 +16,6 @@ class ServiceConfigTest {
         assertEquals("STOP", defaults.stopText)
         assertEquals(false, defaults.onlyStatisticsProxy)
         assertEquals(true, defaults.showStopAction)
-    }
-
-    @Test
-    fun `updateVpnOptions publishes the latest options`() {
-        ServiceConfig.updateVpnOptions(vpnOptions(7890))
-        assertEquals(7890, ServiceConfig.vpnOptions?.port)
-
-        val latest = vpnOptions(7891)
-        ServiceConfig.updateVpnOptions(latest)
-
-        assertSame(latest, ServiceConfig.vpnOptions)
     }
 
     @Test

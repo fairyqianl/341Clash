@@ -3,8 +3,6 @@ package com.sqlpxc.clash341.common
 import android.content.ComponentName
 
 object Components {
-    // The Android applicationId is NikkiClash's separate install identity;
-    // this namespace remains the compiled Kotlin class and channel namespace.
     const val PACKAGE_NAME = "com.sqlpxc.clash341"
 
     val mainActivity =
@@ -15,4 +13,7 @@ object Components {
 
     val serviceBroadcastReceiver =
         ComponentName(GlobalState.packageName, "${PACKAGE_NAME}.ServiceBroadcastReceiver")
+
+    val bootRestoreReceiver =
+        ComponentName(GlobalState.packageName, "${PACKAGE_NAME}.BootRestoreReceiver")
 }

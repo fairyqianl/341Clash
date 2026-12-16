@@ -1,45 +1,41 @@
-import 'dart:math' as math;
-
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/service_probe.dart';
-import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/features/features.dart';
-import 'package:fl_clash/features/ip_quality/labels.dart';
+import 'package:fl_clash/core/service_probe.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/nikki/nikki_hero_medallion.dart';
 import 'package:fl_clash/providers/ip_quality.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'card.dart';
+import 'current_outbound_exit.dart';
+import 'status_metrics.dart';
 
 const _builtinOutbounds = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'};
 
 bool isBuiltinOutbound(String name) => _builtinOutbounds.contains(name);
 
-const _ipMask = '*****';
+/// The address the proxied traffic leaves by.
+class ExitStatusContent extends ConsumerStatefulWidget {
+  const ExitStatusContent({
+    super.key,
+    required this.header,
+    required this.running,
+    required this.suspended,
+  });
 
-const _decorationGrowth = 0.12;
-
-const _decorationTurn = 2 * math.pi / 12;
-
-/// The address the proxied traffic leaves by, next to the start button.
-class CurrentOutboundCard extends ConsumerStatefulWidget {
-  const CurrentOutboundCard({super.key});
+  final Widget header;
+  final bool running;
+  final bool suspended;
 
   @override
-  ConsumerState<CurrentOutboundCard> createState() =>
-      _CurrentOutboundCardState();
+  ConsumerState<ExitStatusContent> createState() => _ExitStatusContentState();
 }
 
-class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
+class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
   late final OutboundIpProbe _probe;
 
   @override
@@ -63,535 +59,130 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
 
   @override
   Widget build(BuildContext context) {
-    final density = DashboardDensityScope.of(context);
-    final hasProfile = ref.watch(
-      profilesProvider.select((state) => state.isNotEmpty),
-    );
-    final isStart = ref.watch(isStartProvider);
-    final suspended = isStart && ref.watch(suspendProvider);
-    final rootAccess =
-        rsFeature && (ref.watch(rootAccessProvider).value ?? false);
     final entry = ref.watch(
       outboundIpProbeProvider.select((state) => state.entryOf(routedOutbound)),
     );
     final ipInfo = entry.value;
     final phase = entry.phase;
     final failed = phase == ProbePhase.failed && ipInfo == null;
+    final awaitingExit = ipInfo == null && !failed;
     final qualityState = ipInfo == null
         ? null
         : ref.watch(ipQualityProvider(ipInfo.ip));
     final quality = qualityState?.value;
     final qualityLoading =
         qualityState != null && quality == null && qualityState.isLoading;
-    final loading = ipInfo == null ? !failed : qualityLoading;
-    final metrics = _OutboundMetrics.of(density);
-    final appLocalizations = context.appLocalizations;
-    final palette = NikkiPalette.of(context);
-    final (chipLabel, chipTone) = suspended
-        ? (appLocalizations.suspended, DashboardChipTone.warn)
-        : isStart
-        ? (appLocalizations.running, DashboardChipTone.ok)
-        : (appLocalizations.notRunning, DashboardChipTone.idle);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: rootAccess ? 1 : 0),
-      duration: context.motionDuration(commonDuration),
-      builder: (context, root, child) => DashboardCard(
-        padding: EdgeInsets.zero,
-        gradient: palette.statusCardGradient,
-        semanticLabel: rootAccess
-            ? '${appLocalizations.status} ${appLocalizations.root}'
-            : appLocalizations.status,
-        side: root == 0
-            ? BorderSide.none
-            : BorderSide(
-                color: context.colorScheme.primary.withValues(alpha: root),
-                width: 1.5,
-              ),
-        child: child!,
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: ClipPath(
-              clipper: ShapeBorderClipper(
-                shape: AppShape.all(dashboardCardRadius(density)),
-                textDirection: Directionality.of(context),
-              ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  PositionedDirectional(
-                    end: metrics.decorationEnd,
-                    top: metrics.decorationTop,
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: isStart ? 1 : 0),
-                      duration: context.motionDuration(_morphDuration),
-                      curve: Curves.easeOutBack,
-                      builder: (_, progress, _) => Transform.rotate(
-                        angle: _decorationTurn * progress,
-                        child: Transform.scale(
-                          scale: 1 + _decorationGrowth * progress,
-                          child: Container(
-                            width: metrics.decorationSize,
-                            height: metrics.decorationSize,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  Color.lerp(
-                                    palette.rose.withValues(
-                                      alpha: palette.isDark ? 0.16 : 0.14,
-                                    ),
-                                    palette.mint.withValues(
-                                      alpha: palette.isDark ? 0.22 : 0.18,
-                                    ),
-                                    progress.clamp(0, 1),
-                                  )!,
-                                  palette.champagneLight.withValues(
-                                    alpha: palette.isDark ? 0.08 : 0.14,
-                                  ),
-                                  Colors.transparent,
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: metrics.padding,
-            child: Row(
-              spacing: metrics.gap,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      DashboardCardHeader(
-                        glyph: AppGlyphs.status,
-                        nikkiIcon: NikkiAssets.iconStatus,
-                        title: appLocalizations.status,
-                        leading: [
-                          DashboardChip(
-                            label: chipLabel,
-                            tone: chipTone,
-                            dot: isStart,
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: metrics.ipTop),
-                      _ExitRow(
-                        info: ipInfo,
-                        failed: failed,
-                        loading: loading,
-                        checking: phase == ProbePhase.probing || qualityLoading,
-                        onRefresh: () => _refresh(ipInfo?.ip),
-                        quality: quality,
-                        active: isStart,
-                        metrics: metrics,
-                        large: !density.isDesktop,
-                      ),
-                      if (density.isDesktop)
-                        const Spacer()
-                      else
-                        const SizedBox(height: 10),
-                      _Cells(
-                        quality: quality,
-                        loading: loading,
-                        active: isStart && !suspended,
-                        gap: metrics.cellGap,
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(
-                  width: metrics.buttonSlot,
-                  child: Center(
-                    child: _StartToggle(
-                      size: metrics.buttonSize,
-                      enabled: hasProfile,
-                      running: isStart,
-                      suspended: suspended,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    final countryCode = ipInfo?.countryCode ?? '';
+    return _ExitColumn(
+      header: widget.header,
+      running: widget.running,
+      suspended: widget.suspended,
+      info: ipInfo,
+      flag: countryCode.isNotEmpty
+          ? CountryFlag(countryCode)
+          : awaitingExit
+          ? const AwaitedFlag()
+          : const UnknownFlag(),
+      failed: failed,
+      loading: awaitingExit || qualityLoading,
+      checking: phase == ProbePhase.probing || qualityLoading,
+      quality: quality,
+      onRefresh: () => _refresh(ipInfo?.ip),
     );
   }
 }
 
-class _OutboundMetrics {
-  const _OutboundMetrics({
-    required this.padding,
-    required this.gap,
-    required this.ipTop,
-    required this.cellGap,
-    required this.badgeSize,
-    required this.ip,
-    required this.buttonSize,
-    required this.buttonSlot,
-    required this.decorationSize,
-    required this.decorationEnd,
-    required this.decorationTop,
+// An address reserved for documentation, so it is nobody's.
+const _previewExit = IpInfo(ip: '203.0.113.1', countryCode: '');
+
+/// [ExitStatusContent] with an example address, for a preview that must look
+/// nothing up.
+class ExitStatusPreview extends StatelessWidget {
+  const ExitStatusPreview({
+    super.key,
+    required this.header,
+    required this.running,
+    required this.suspended,
   });
 
-  factory _OutboundMetrics.of(DashboardDensity density) => switch (density) {
-    DashboardDensity.standard => _OutboundMetrics(
-      padding: dashboardCardPadding(density),
-      gap: 16,
-      ipTop: 10,
-      cellGap: 28,
-      badgeSize: 48,
-      ip: AppTextStyle.title1,
-      buttonSize: 104,
-      buttonSlot: 120,
-      decorationSize: 290,
-      decorationEnd: -64,
-      decorationTop: -87,
-    ),
-    DashboardDensity.compact => _OutboundMetrics(
-      padding: dashboardCardPadding(density),
-      gap: 16,
-      ipTop: 8,
-      cellGap: 22,
-      badgeSize: 40,
-      ip: AppTextStyle.title2,
-      buttonSize: 84,
-      buttonSlot: 100,
-      decorationSize: 250,
-      decorationEnd: -64,
-      decorationTop: -75,
-    ),
-    DashboardDensity.mobile => const _OutboundMetrics(
-      padding: EdgeInsetsDirectional.fromSTEB(15, 13, 10, 13),
-      gap: 8,
-      ipTop: 8,
-      cellGap: 18,
-      badgeSize: 40,
-      ip: AppTextStyle.title3,
-      buttonSize: 122,
-      buttonSlot: 124,
-      decorationSize: 240,
-      decorationEnd: -44,
-      decorationTop: -54,
-    ),
-  };
+  final Widget header;
+  final bool running;
+  final bool suspended;
 
-  final EdgeInsetsGeometry padding;
-  final double gap;
-  final double ipTop;
-  final double cellGap;
-  final double badgeSize;
-  final AppTextStyle ip;
-  final double buttonSize;
-  final double buttonSlot;
-  final double decorationSize;
-  final double decorationEnd;
-  final double decorationTop;
+  @override
+  Widget build(BuildContext context) {
+    return _ExitColumn(
+      header: header,
+      running: running,
+      suspended: suspended,
+      info: _previewExit,
+      flag: const UnknownFlag(),
+      failed: false,
+      loading: false,
+      checking: false,
+      quality: null,
+      onRefresh: () {},
+    );
+  }
 }
 
-class _ExitRow extends StatelessWidget {
-  const _ExitRow({
+class _ExitColumn extends StatelessWidget {
+  const _ExitColumn({
+    required this.header,
+    required this.running,
+    required this.suspended,
     required this.info,
+    required this.flag,
     required this.failed,
     required this.loading,
     required this.checking,
-    required this.onRefresh,
     required this.quality,
-    required this.active,
-    required this.metrics,
-    required this.large,
+    required this.onRefresh,
   });
 
+  final Widget header;
+  final bool running;
+  final bool suspended;
   final IpInfo? info;
+  final ExitFlag flag;
   final bool failed;
   final bool loading;
   final bool checking;
-  final VoidCallback onRefresh;
   final IpQuality? quality;
-  final bool active;
-  final _OutboundMetrics metrics;
-  final bool large;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final style = DashboardText.figure(
-      context,
-      metrics.ip,
-      color: active ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
-    ).copyWith(letterSpacing: 0);
-    final info = this.info;
-    final appLocalizations = context.appLocalizations;
-    final Widget ip = info != null
-        ? Tooltip(
-            message: appLocalizations.details(appLocalizations.outboundIp),
-            child: FocusRing(
-              shape: AppShape.xs,
-              standsOff: true,
-              child: PressRegion(
-                onTap: () => showIpQualitySheet(context, ip: info.ip),
-                shape: AppShape.xs,
-                overlay: PressRegion.focusOverlay,
-                child: _IpText(ip: info.ip, style: style),
-              ),
-            ),
-          )
-        : failed
-        ? Text(
-            appLocalizations.serviceFailed,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style.copyWith(color: colorScheme.error),
-          )
-        : SkeletonText(width: 140, style: style);
-    return Row(
-      spacing: 12,
-      children: [
-        _CountryBadge(
-          countryCode: info?.countryCode,
-          size: metrics.badgeSize,
-          active: active,
-          checking: checking,
-          onRefresh: onRefresh,
-        ),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                height:
-                    metrics.ip.leading * DashboardDensityScope.scaleOf(context),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: ip,
-                ),
-              ),
-              const SizedBox(height: 4),
-              if (failed)
-                SizedBox(
-                  height: _chipHeight(context, large),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      appLocalizations.tapIconToRetry,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.label(context),
-                    ),
-                  ),
-                )
-              else
-                _IpChips(quality: quality, loading: loading, large: large),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _IpText extends ConsumerWidget {
-  const _IpText({required this.ip, required this.style});
-
-  final String ip;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hideIp = ref.watch(
-      appSettingProvider.select((state) => state.hideIp),
-    );
-    return DashboardFitText(hideIp ? _ipMask : ip, style: style);
-  }
-}
-
-double _chipHeight(BuildContext context, bool large) =>
-    (large ? 28.0 : 24.0) * DashboardDensityScope.scaleOf(context);
-
-const _chipSkeletonWidths = [48.0, 72.0];
-
-class _IpChips extends StatelessWidget {
-  const _IpChips({
-    required this.quality,
-    required this.loading,
-    required this.large,
-  });
-
-  final IpQuality? quality;
-  final bool loading;
-  final bool large;
-
-  @override
-  Widget build(BuildContext context) {
-    final quality = this.quality;
-    final height = _chipHeight(context, large);
-    // Chips that do not fit wrap onto a clipped second line; the details
-    // sheet still lists them all.
-    return SizedBox(
-      height: height,
-      child: ClipRect(
-        child: Wrap(
-          spacing: 6,
-          runSpacing: height,
-          children: switch (quality) {
-            final quality? => [
-              DashboardChip(label: quality.type.label(context), large: large),
-              DashboardChip(
-                label:
-                    '${context.appLocalizations.ipQualityShort} ${quality.level.label(context)}',
-                tone: switch (quality.level) {
-                  IpQualityLevel.good => DashboardChipTone.ok,
-                  IpQualityLevel.normal => DashboardChipTone.idle,
-                  IpQualityLevel.risky => DashboardChipTone.warn,
-                },
-                large: large,
-              ),
-            ],
-            null when loading => [
-              for (final width in _chipSkeletonWidths)
-                SkeletonPill(width: width, height: height),
-            ],
-            null => [
-              DashboardChip(
-                label: context.appLocalizations.ipTypeUnknown,
-                large: large,
-              ),
-            ],
-          },
-        ),
-      ),
-    );
-  }
-}
-
-const _spinPeriod = Duration(milliseconds: 1500);
-
-/// The exit's country on a clover that checks the exit again when tapped and
-/// turns while it is being checked.
-class _CountryBadge extends StatefulWidget {
-  const _CountryBadge({
-    required this.countryCode,
-    required this.size,
-    required this.active,
-    required this.checking,
-    required this.onRefresh,
-  });
-
-  final String? countryCode;
-  final double size;
-  final bool active;
-  final bool checking;
   final VoidCallback onRefresh;
 
   @override
-  State<_CountryBadge> createState() => _CountryBadgeState();
-}
-
-class _CountryBadgeState extends State<_CountryBadge>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _turns = AnimationController(
-    vsync: this,
-    duration: _spinPeriod,
-  );
-  var _hovered = false;
-  var _focused = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _spin();
-  }
-
-  @override
-  void didUpdateWidget(_CountryBadge oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.checking != widget.checking) {
-      _spin();
-    }
-  }
-
-  @override
-  void dispose() {
-    _turns.dispose();
-    super.dispose();
-  }
-
-  void _spin() {
-    if (context.disableAnimations) {
-      _turns.value = 0;
-    } else if (widget.checking) {
-      _turns.repeat();
-    } else {
-      // A clover looks the same every quarter turn, so it stops on the next.
-      final rest = (_turns.value * 4).ceil() / 4;
-      _turns.animateTo(rest, duration: _spinPeriod * (rest - _turns.value));
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final palette = NikkiPalette.of(context);
-    final foreground = widget.active
-        ? palette.inkPrimary
-        : palette.inkSecondary;
-    final enabled = !widget.checking;
-    final size = widget.size;
-    final code = widget.countryCode;
-    final tooltip = context.appLocalizations.retry;
-    final sealTint = Color.alphaBlend(
-      palette.rose.withValues(alpha: enabled && _hovered ? 0.12 : 0),
-      palette.lilacSoft,
-    );
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        enabled: enabled,
-        label: tooltip,
-        child: PressRegion(
-          onTap: enabled ? widget.onRefresh : null,
-          onHover: (value) => setState(() => _hovered = value),
-          onFocusChange: (value) => setState(() => _focused = value),
-          child: ElasticPress(
-            enabled: enabled,
-            child: AnimatedBuilder(
-              animation: _turns,
-              builder: (_, child) => NikkiFloralSeal(
-                size: size,
-                tint: sealTint,
-                rotation: _turns.value * 2 * math.pi,
-                focused: _focused,
-                child: child!,
-              ),
-              child: code == null || code.isEmpty
-                  ? GlyphIcon(
-                      AppGlyphs.proxies,
-                      size: size * 0.42,
-                      color: foreground,
-                    )
-                  : Text(
-                      code.toUpperCase(),
-                      maxLines: 1,
-                      style: AppTextStyle.footnote
-                          .of(context, emphasized: true)
-                          .copyWith(
-                            color: foreground,
-                            letterSpacing: 0.04 * AppTextStyle.footnote.size,
-                          ),
-                    ),
-            ),
+    final density = DashboardDensityScope.of(context);
+    final metrics = statusMetricsOf(density);
+    return Padding(
+      padding: metrics.padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header,
+          SizedBox(height: metrics.heroTop),
+          OutboundExitRow(
+            info: info,
+            flag: flag,
+            failed: failed,
+            loading: loading,
+            checking: checking,
+            onRefresh: onRefresh,
+            quality: quality,
+            active: running,
+            badgeSize: metrics.badgeSize,
+            ipStyle: metrics.ip,
+            large: !density.isDesktop,
           ),
-        ),
+          if (density.isDesktop) const Spacer() else const SizedBox(height: 16),
+          _Cells(
+            quality: quality,
+            loading: loading,
+            active: running && !suspended,
+            gap: metrics.cellGap,
+          ),
+        ],
       ),
     );
   }
@@ -699,40 +290,5 @@ class _RunTimeValue extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return _CellText(getTimeText(ref.watch(runTimeProvider)));
-  }
-}
-
-const _morphDuration = Duration(milliseconds: 450);
-
-/// Hero flower-fairy Nikki medallion toggle replacing the plain solid circle.
-class _StartToggle extends ConsumerWidget {
-  const _StartToggle({
-    required this.size,
-    required this.enabled,
-    required this.running,
-    required this.suspended,
-  });
-
-  final double size;
-  final bool enabled;
-  final bool running;
-  final bool suspended;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final appLocalizations = context.appLocalizations;
-    final tooltip = suspended
-        ? appLocalizations.suspended
-        : running
-        ? appLocalizations.stop
-        : appLocalizations.start;
-    return NikkiHeroMedallion(
-      size: size,
-      enabled: enabled,
-      running: running,
-      suspended: suspended,
-      tooltip: tooltip,
-      onTap: () => ref.read(commonActionProvider.notifier).toggleRunning(),
-    );
   }
 }

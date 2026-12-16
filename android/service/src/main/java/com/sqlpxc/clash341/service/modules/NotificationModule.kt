@@ -1,5 +1,6 @@
 package com.sqlpxc.clash341.service.modules
 
+import com.sqlpxc.clash341.common.NikkiDefaults
 import android.app.Notification.FOREGROUND_SERVICE_IMMEDIATE
 import android.app.Service
 import android.app.Service.STOP_FOREGROUND_REMOVE
@@ -10,7 +11,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import com.sqlpxc.clash341.common.Components
 import com.sqlpxc.clash341.common.GlobalState
-import com.sqlpxc.clash341.common.NikkiDefaults
 import com.sqlpxc.clash341.common.QuickAction
 import com.sqlpxc.clash341.common.ensureNotificationChannel
 import com.sqlpxc.clash341.common.quickIntent
@@ -19,14 +19,15 @@ import com.sqlpxc.clash341.common.startForeground
 import com.sqlpxc.clash341.common.toPendingIntent
 import com.sqlpxc.clash341.service.R
 import com.sqlpxc.clash341.service.ServiceConfig
-import com.sqlpxc.clash341.service.SpeedTextReader
+import com.sqlpxc.clash341.service.idleSpeedText
+import com.sqlpxc.clash341.service.speedTexts
 import com.sqlpxc.clash341.service.models.NotificationParams
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
@@ -38,23 +39,21 @@ private data class ExtendedNotificationParams(
     val contentText: String,
 )
 
+private fun NotificationParams.extended(speedText: String) = ExtendedNotificationParams(
+    title,
+    stopText,
+    showStopAction,
+    speedText,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class NotificationModule(
     private val service: Service,
     private val scope: CoroutineScope,
 ) : ServiceModule {
-    private val speedTexts = SpeedTextReader()
-
-    private val NotificationParams.extended: ExtendedNotificationParams
-        get() = ExtendedNotificationParams(
-            title,
-            stopText,
-            showStopAction,
-            speedTexts.read(onlyStatisticsProxy),
-        )
-
     override fun start() {
         service.ensureNotificationChannel()
-        update(ServiceConfig.notificationParams.value.extended)
+        update(ServiceConfig.notificationParams.value.extended(idleSpeedText))
         scope.launch {
             // Some ROMs, vivo's among them, drop updates posted behind the
             // keyguard, so unlocking restarts the loop to post once more.
@@ -70,17 +69,12 @@ internal class NotificationModule(
                 emit(isScreenOn())
             }.collectLatest { screenOn ->
                 if (!screenOn) return@collectLatest
-                combine(
-                    flow {
-                        while (true) {
-                            delay(1_000)
-                            emit(Unit)
-                        }
-                    },
-                    ServiceConfig.notificationParams,
-                ) { _, params ->
-                    params.extended
-                }.distinctUntilChanged()
+                val params = ServiceConfig.notificationParams
+                params.map { it.onlyStatisticsProxy }
+                    .distinctUntilChanged()
+                    .flatMapLatest(::speedTexts)
+                    .combine(params) { speedText, current -> current.extended(speedText) }
+                    .distinctUntilChanged()
                     .collect(::update)
             }
         }

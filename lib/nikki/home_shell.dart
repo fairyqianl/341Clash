@@ -43,9 +43,9 @@ class _NikkiHomeShellState extends ConsumerState<NikkiHomeShell> {
     });
     ref.listenManual(configProvider, (_, _) => _release.cancel());
     ref.listenManual(vpnOptionsProvider, (_, _) => _release.cancel());
-    ref.listenManual(runningVpnOptionsProvider, (_, _) => _release.cancel());
+    ref.listenManual(androidServiceViewProvider, (_, _) => _release.cancel());
     ref.listenManual(
-      updateDownloadStateProvider.select((state) => state != null),
+      appUpdateStateProvider.select((state) => state is! UpdateIdle),
       (_, _) => _release.cancel(),
     );
   }
@@ -89,11 +89,16 @@ class _NikkiHomeShellState extends ConsumerState<NikkiHomeShell> {
         !ref.read(initProvider) ||
         ref.read(appVisibleProvider) ||
         ModalRoute.of(context)?.isCurrent != true ||
-        ref.read(updateDownloadStateProvider) != null ||
-        ref.read(commonActionProvider.notifier).isInstallingUpdate) {
+        ref.read(appUpdateStateProvider) is! UpdateIdle ||
+        ref.read(updateActionProvider.notifier).isInstallingUpdate) {
       return false;
     }
-    final running = ref.read(runningVpnOptionsProvider);
+    final view = ref.read(androidServiceViewProvider);
+    final observed = view.last;
+    if (!view.known || observed == null || !observed.settled || observed.paused) {
+      return false;
+    }
+    final running = observed.actual?.options;
     final requested = ref.read(vpnOptionsProvider);
     return running != null &&
         !requested.isLoading &&
