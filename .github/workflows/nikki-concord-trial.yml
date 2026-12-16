@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nikki-concord-trial-${{ contains(github.event.head_commit.message, '[test only]') }}
+  group: nikki-concord-trial-${{ contains(github.event.head_commit.message, '[android only]') && 'android' || contains(github.event.head_commit.message, '[test only]') && 'tests' || 'all' }}
   cancel-in-progress: false
 
 env:
@@ -20,6 +20,7 @@ env:
 
 jobs:
   check:
+    if: ${{ !contains(github.event.head_commit.message, '[android only]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -90,11 +91,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            target: android
-          - os: windows-2022
-            target: windows
+        os: ${{ fromJSON(contains(github.event.head_commit.message, '[android only]') && '["ubuntu-latest"]' || '["ubuntu-latest","windows-2022"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 80
     steps:
@@ -156,7 +153,7 @@ jobs:
           set -euo pipefail
           compile() {
             if [[ "$RUNNER_OS" == "Linux" ]]; then
-              flutter build apk --release --target-platform android-arm64 --split-per-abi --no-pub
+              flutter build apk --release --target-platform android-arm64 --split-per-abi
             else
               flutter build windows --release --no-pub
             fi
@@ -176,7 +173,28 @@ jobs:
               unzip -t "$apk" "lib/arm64-v8a/$file"
             done
             unzip -p "$apk" lib/arm64-v8a/libcore_jni.so > "$RUNNER_TEMP/jni.so"
-            grep -aFq 'Java_com_sqlpxc_clash341_core_mobile_Mobile_openSession' "$RUNNER_TEMP/jni.so"
+            unzip -p "$apk" lib/arm64-v8a/libconcord.so > "$RUNNER_TEMP/concord.so"
+            unzip -p "$apk" 'classes*.dex' > "$RUNNER_TEMP/classes.dex"
+            readelf -Ws "$RUNNER_TEMP/jni.so" > "$RUNNER_TEMP/jni.symbols"
+            readelf -Ws "$RUNNER_TEMP/concord.so" > "$RUNNER_TEMP/concord.symbols"
+            for method in openSession sendFrame closeSession setPlatformHost adoptFd; do
+              grep -E "[[:space:]]Java_com_sqlpxc_clash341_core_mobile_Mobile_${method}$" "$RUNNER_TEMP/jni.symbols" || {
+                echo "::error::Missing Android JNI export $method"
+                exit 1
+              }
+            done
+            for symbol in start set_platform_host open_callback send close adopt_fd init_dart_api open; do
+              grep -E "[[:space:]]concord_${symbol}$" "$RUNNER_TEMP/concord.symbols" || {
+                echo "::error::Missing Android core export $symbol"
+                exit 1
+              }
+            done
+            for value in 192.168.174.101/30 fd7a:3c91:e4b2::101/126 192.168.174.102 fd7a:3c91:e4b2::102; do
+              grep -aFq "$value" "$RUNNER_TEMP/classes.dex" || {
+                echo "::error::Missing Android VPN parameter $value"
+                exit 1
+              }
+            done
           else
             cd build/windows/x64/runner/Release
             for file in NikkiClash.exe NikkiClashCore.exe NikkiClashHelperService.exe concord_tsnet.dll; do
