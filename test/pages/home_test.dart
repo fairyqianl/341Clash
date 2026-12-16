@@ -2620,21 +2620,21 @@ void main() {
             MediaQuery.paddingOf(kept),
             EdgeInsets.only(left: width <= 600 ? 10 : 0, bottom: 24),
           );
-          expect(find.byType(FloatingNavigationBar), findsNothing);
-          expect(find.byType(NavigationBar), findsNothing);
+          expect(find.byType(NikkiNavigationDock), findsNothing);
+          expect(find.byType(NikkiNavigationBar), findsNothing);
           expect(results, isEmpty);
         }
 
         Navigator.of(tester.element(page)).pop('done');
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
-        expect(find.byType(NavigationDock), findsNothing);
-        expect(find.byType(NavigationBar), findsNothing);
+        expect(find.byType(NikkiNavigationDock), findsNothing);
+        expect(find.byType(NikkiNavigationBar), findsNothing);
         await tester.pumpAndSettle();
         expect(page, findsNothing);
         expect(results, ['done']);
         expect(
-          find.byType(floating ? FloatingNavigationBar : NavigationBar),
+          find.byType(floating ? NikkiNavigationDock : NikkiNavigationBar),
           findsOneWidget,
         );
         final opener = tester.element(find.text('Open page'));
@@ -2796,7 +2796,7 @@ void main() {
       Navigator.of(first).pop('one');
       await tester.pumpAndSettle();
       await resize(tester, container, 500);
-      expect(find.byType(FloatingNavigationBar), findsOneWidget);
+      expect(find.byType(NikkiNavigationDock), findsOneWidget);
       await resize(tester, container, 1200);
       labels.toPage(PageLabel.logs);
       await tester.pumpAndSettle();
@@ -2856,7 +2856,7 @@ void main() {
       await tester.tap(finish);
       await tester.pumpAndSettle();
       expect(results, ['done']);
-      expect(find.byType(FloatingNavigationBar), findsOneWidget);
+      expect(find.byType(NikkiNavigationDock), findsOneWidget);
     });
 
     testWidgets('a new page pushed during exit keeps the destination', (
@@ -2877,7 +2877,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('next'), findsOneWidget);
       expect(Navigator.of(tester.element(find.text('next'))), same(navigator));
-      expect(find.byType(FloatingNavigationBar), findsNothing);
+      expect(find.byType(NikkiNavigationDock), findsNothing);
       navigator.pop();
       await resize(tester, container, 1200);
       expect(
@@ -2897,7 +2897,7 @@ void main() {
         isTrue,
       );
       await resize(tester, container, 500);
-      expect(find.byType(FloatingNavigationBar), findsOneWidget);
+      expect(find.byType(NikkiNavigationDock), findsOneWidget);
       await tester.tap(_glyph(AppGlyphs.tools));
       await tester.pumpAndSettle();
       expect(container.read(shownPageLabelProvider), PageLabel.tools);

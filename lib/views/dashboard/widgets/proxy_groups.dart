@@ -584,7 +584,9 @@ class ProxyGroupsSummaryCard extends ConsumerWidget {
         children: [
           _GroupsHeader(groups: groups, count: true),
           const SizedBox(height: 10),
-          if (isEmpty)
+          if (known == null)
+            figure
+          else if (isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 10),
               child: _GroupsEmpty(),

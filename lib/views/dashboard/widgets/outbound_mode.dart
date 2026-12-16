@@ -30,11 +30,13 @@ class _NoProfileNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: AlignmentDirectional.centerStart,
-      child: Text(
-        context.appLocalizations.noProfileDirect,
-        maxLines: maxLines,
-        overflow: TextOverflow.ellipsis,
-        style: style.copyWith(color: context.colorScheme.onSurfaceVariant),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          context.appLocalizations.noProfileDirect,
+          maxLines: maxLines,
+          style: style.copyWith(color: context.colorScheme.onSurfaceVariant),
+        ),
       ),
     );
   }
@@ -233,6 +235,30 @@ class _NikkiModeSegment extends StatelessWidget {
   final double height;
   final VoidCallback onTap;
 
+  Widget _highlight(NikkiPalette palette, double radius) {
+    return Positioned(
+      top: 1.5,
+      left: 8,
+      right: 8,
+      height: height * 0.38,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          shape: AppShape.all(radius),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFFFFFFFF).withValues(
+                alpha: palette.isDark ? 0.28 : 0.44,
+              ),
+              const Color(0x00FFFFFF),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = NikkiPalette.of(context);
@@ -287,28 +313,7 @@ class _NikkiModeSegment extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                if (selected)
-                  Positioned(
-                    top: 1.5,
-                    left: 8,
-                    right: 8,
-                    height: height * 0.38,
-                    child: DecoratedBox(
-                      decoration: ShapeDecoration(
-                        shape: AppShape.all(radius),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            const Color(0xFFFFFFFF).withValues(
-                              alpha: palette.isDark ? 0.28 : 0.44,
-                            ),
-                            const Color(0x00FFFFFF),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                if (selected) _highlight(palette, radius),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: Row(

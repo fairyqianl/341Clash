@@ -2,7 +2,7 @@
 import 'dart:convert';
 import 'dart:ffi' show Abi;
 
-import 'package:fl_clash/nikki/identity.dart';
+import 'package:fl_clash/common/nikki_identity.dart';
 
 const releaseFilePrefix = NikkiIdentity.name;
 

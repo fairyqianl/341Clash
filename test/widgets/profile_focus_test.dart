@@ -388,10 +388,15 @@ void main() {
       firstFrameOnly: true,
       size: const Size(390, 800),
     );
-    GridView grid() => tester.widget<GridView>(find.byKey(profilesStoreKey));
-    int columns() =>
-        (grid().gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
-            .crossAxisCount;
+    final view = find.byKey(profilesStoreKey);
+    CustomScrollView grid() => tester.widget<CustomScrollView>(view);
+    int columns() {
+      final sliver = tester.widget<SliverGrid>(
+        find.descendant(of: view, matching: find.byType(SliverGrid)),
+      );
+      return (sliver.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
+          .crossAxisCount;
+    }
     final position = grid().controller!.position;
     final initialExtent = position.maxScrollExtent;
     final initialColumns = columns();

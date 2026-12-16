@@ -115,6 +115,30 @@ class _SidebarItem extends StatelessWidget {
   final double availableWidth;
   final VoidCallback onTap;
 
+  Widget _highlight(NikkiPalette palette) {
+    return Positioned(
+      top: 1.5,
+      left: 10,
+      right: 10,
+      height: 15,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          shape: AppShape.full,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFFFFFFFF).withValues(
+                alpha: palette.isDark ? 0.24 : 0.40,
+              ),
+              const Color(0x00FFFFFF),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = NikkiPalette.of(context);
@@ -186,28 +210,7 @@ class _SidebarItem extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  if (selected)
-                    Positioned(
-                      top: 1.5,
-                      left: 10,
-                      right: 10,
-                      height: 15,
-                      child: DecoratedBox(
-                        decoration: ShapeDecoration(
-                          shape: AppShape.full,
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              const Color(0xFFFFFFFF).withValues(
-                                alpha: palette.isDark ? 0.24 : 0.40,
-                              ),
-                              const Color(0x00FFFFFF),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+                  if (selected) _highlight(palette),
                   Row(
                     children: [
                       _iconSlot(showLabel: showLabel, child: iconWidget),

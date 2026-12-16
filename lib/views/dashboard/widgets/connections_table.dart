@@ -20,8 +20,7 @@ import 'dashboard_feed.dart';
 
 export 'dashboard_feed.dart';
 
-/// Enough to fill the tallest card several times over; the full feed is a
-/// tap away.
+/// Enough to fill the tallest card several times over.
 const _maxFeedRows = 100;
 const _midTableWidth = 620.0;
 const _wideTableWidth = 880.0;
@@ -287,9 +286,7 @@ class _ConnectionsTableCardState extends ConsumerState<ConnectionsTableCard>
         children: [
           Container(
             height: headerHeight,
-            padding: EdgeInsets.symmetric(
-              horizontal: math.max(0.0, tabInset - cellStart),
-            ),
+            padding: EdgeInsets.symmetric(horizontal: math.max(0.0, tabInset - cellStart)),
             child: LayoutBuilder(
               builder: (context, constraints) => DashboardCappedRow(
                 share: 0.45,

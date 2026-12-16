@@ -58,7 +58,7 @@ jobs:
           log="$RUNNER_TEMP/analyze.log"
           if ! flutter analyze --no-pub --no-fatal-infos >"$log" 2>&1; then
             cat "$log"
-            grep -E '(^|[[:space:]])error (•|-)' "$log" | head -120 | paste -d' ' - - - - - - - - - - - - | sed 's/^/::error::/' || true
+            grep -E '(^|[[:space:]])(error|warning) (•|-)' "$log" | head -60 | paste -d' ' - - - - - - - - - - - - | sed 's/^/::error::/' || true
             exit 1
           fi
           grep -E 'warning (•|-)' "$log" | head -50 | paste -d' ' - - - - - | sed 's/^/::warning::/' || true
@@ -102,7 +102,7 @@ jobs:
             const error = part.match(/The following .*?was thrown[^\n]*\n([^]*?)(?:\n\n|\nWhen the exception)/);
             const frame = part.match(/test\/[\w/]+_test\.dart:\d+:\d+/);
             if (error) messages.add((frame?.[0] || '') + ' ' + error[1].replace(/\s+/g,' ').slice(0,460));
-            for (const line of part.matchAll(/^(?:lib|android)\/\S+: \d+ lines \(ceiling \d+\)/gm)) messages.add(line[0]);
+            for (const line of part.matchAll(/^ *(?:lib|android)\/\S+: \d+ lines \(ceiling \d+\)/gm)) messages.add(line[0]);
             for (const line of part.matchAll(/^\d+:\d+(?::\d+)? \+\d+.*?(test\/[\w/]+_test\.dart: .*?) \[E\]$/gm)) messages.add(line[1]);
           }
           const report = [...messages].join(' | ').replaceAll('%','%25');

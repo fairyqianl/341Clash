@@ -61,7 +61,6 @@ void main() {
           reason: path,
         );
       }
-      const exe = '$appHelperService.exe';
       // Each fragment ends where the name does, so a longer name fails too.
       for (final MapEntry(key: path, value: fragments) in {
         'windows/CMakeLists.txt': [
@@ -73,8 +72,8 @@ void main() {
           'set(core_manifest_file \\"\\\${core_set_dir}/$manifest\\")',
         ],
         'windows/packaging/exe/inno_setup.iss': [
-          '-Name FlClash,$coreFileName,$appHelperService -ErrorAction',
-          "ExpandConstant('{app}\\\\$exe')",
+          '-Name {{APP_NAME}},{{CORE_NAME}},{{HELPER_NAME}} -ErrorAction',
+          "ExpandConstant('{app}\\\\{{HELPER_NAME}}.exe')",
         ],
       }.entries) {
         final script = File(path).readAsStringSync();

@@ -2,6 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -172,6 +173,7 @@ class StatusCardHeader extends StatelessWidget {
         : (appLocalizations.notRunning, DashboardChipTone.idle);
     return DashboardCardHeader(
       glyph: AppGlyphs.status,
+      nikkiIcon: NikkiAssets.iconStatus,
       title: appLocalizations.status,
       leading: [DashboardChip(label: label, tone: tone, dot: running)],
       scalesDown: true,

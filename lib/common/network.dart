@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:fl_clash/nikki/identity.dart';
+import 'package:fl_clash/common/nikki_identity.dart';
 import 'package:flutter/foundation.dart';
 
 typedef NetworkInterfaceLister =

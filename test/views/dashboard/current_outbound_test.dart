@@ -5,7 +5,7 @@ import 'package:fl_clash/core/service_probe.dart'
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
-import 'package:fl_clash/features/ip_quality/labels.dart';
+import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/nikki/nikki_hero_medallion.dart';
 import 'package:fl_clash/ui/nikki/nikki.dart';
@@ -388,7 +388,7 @@ void main() {
         DashboardChipTone.error,
       ),
     ]) {
-      testWidgets('fills its chip for $label as the details do', (
+      testWidgets('uses the dashboard quality color for $label', (
         tester,
       ) async {
         await tester.pumpWidget(_app((_, _) async => quality));
@@ -404,7 +404,11 @@ void main() {
         );
         expect(
           (pill.decoration! as ShapeDecoration).color,
-          quality.level!.fill(context),
+          switch (tone) {
+            DashboardChipTone.ok => DashboardColors.of(context).okFill.withValues(alpha: 0.92),
+            DashboardChipTone.warn => DashboardColors.of(context).warnFill.withValues(alpha: 0.92),
+            _ => context.colorScheme.errorFill,
+          },
         );
       });
     }
@@ -465,7 +469,7 @@ void main() {
         expect(quality.top, moreOrLessEquals(type.top));
         expect(quality.left, greaterThan(type.right));
         expect(quality.right, lessThanOrEqualTo(row.right + 0.01));
-        expect(type.height, shrinks ? lessThan(23) : moreOrLessEquals(24));
+        expect(type.height, shrinks ? lessThan(22) : moreOrLessEquals(22));
         expect(tester.takeException(), isNull);
       });
     }

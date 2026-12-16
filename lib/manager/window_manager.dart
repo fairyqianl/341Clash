@@ -5,6 +5,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/launch.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/config.dart';
+import 'package:fl_clash/nikki/window_brand.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
@@ -498,7 +499,7 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
       onActionsWidthChanged: desktopWindow.setCaptionButtonsWidth,
       // rust_api answers title-bar double clicks on macOS by the system setting.
       onDoubleTap: system.isMacOS ? null : caption.toggleMaximized,
-      leading: system.isMacOS ? null : const _NikkiWindowBrand(),
+      leading: system.isMacOS ? null : const NikkiWindowBrand(),
       title: system.isMacOS ? const Text(appName) : null,
       actions: system.isMacOS
           ? null
@@ -648,51 +649,6 @@ class WindowHeaderBar extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _NikkiWindowBrand extends StatelessWidget {
-  const _NikkiWindowBrand();
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = NikkiPalette.of(context);
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 10),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [
-          Container(
-            width: 19,
-            height: 19,
-            padding: const EdgeInsets.all(1),
-            decoration: ShapeDecoration(
-              shape: AppShape.circle.copyWith(
-                side: BorderSide(color: palette.champagne, width: 0.9),
-              ),
-            ),
-            child: ClipOval(
-              child: Image.asset(
-                'assets/images/icon.png',
-                fit: BoxFit.cover,
-                cacheWidth: 48,
-                gaplessPlayback: true,
-                filterQuality: FilterQuality.medium,
-              ),
-            ),
-          ),
-          Text(
-            appName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.caption1
-                .of(context, emphasized: true)
-                .copyWith(color: palette.inkPrimary, letterSpacing: 0.2),
-          ),
-        ],
       ),
     );
   }

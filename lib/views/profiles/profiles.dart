@@ -238,11 +238,25 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
   Widget build(BuildContext context) {
     final profiles = widget.profiles;
     final showVignette = widget.revealsSelected && profiles.length <= 4;
+    final children = SliverChildBuilderDelegate((context, index) {
+      final profile = profiles[index];
+      return ProfileItem(
+        key: ValueKey(profile.id),
+        profile: profile,
+        groupValue: widget.currentProfileId,
+        onChanged: (profileId) {
+          ref.read(currentProfileIdProvider.notifier).value =
+              profileId;
+        },
+      );
+    }, childCount: profiles.length);
     final grid = WidthBuilder(
-      builder: (_, width) {
-        return CustomScrollView(
+      builder: (_, width) => ArrivalCacheExtentBuilder(
+        builder: (cacheExtent) => CustomScrollView(
           key: profilesStoreKey,
           controller: _controller,
+          scrollCacheExtent: cacheExtent,
+          semanticChildCount: profiles.length,
           slivers: [
             SliverPadding(
               padding: _padding.copyWith(
@@ -255,18 +269,7 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
                   crossAxisSpacing: widget.spacing,
                   mainAxisExtent: _profileItemHeight,
                 ),
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  final profile = profiles[index];
-                  return ProfileItem(
-                    key: ValueKey(profile.id),
-                    profile: profile,
-                    groupValue: widget.currentProfileId,
-                    onChanged: (profileId) {
-                      ref.read(currentProfileIdProvider.notifier).value =
-                          profileId;
-                    },
-                  );
-                }, childCount: profiles.length),
+                delegate: children,
               ),
             ),
             if (showVignette)
@@ -283,8 +286,8 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
                 ),
               ),
           ],
-        );
-      },
+        ),
+      ),
     );
     return LayoutBuilder(
       builder: (context, constraints) {

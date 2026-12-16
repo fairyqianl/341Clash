@@ -239,6 +239,28 @@ class _Sidebar extends ConsumerWidget {
   }
 }
 
+class _SidePaddingRemoved extends StatelessWidget {
+  const _SidePaddingRemoved({
+    required this.left,
+    required this.right,
+    required this.child,
+  });
+
+  final bool left;
+  final bool right;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return MediaQuery.removePadding(
+      context: context,
+      removeLeft: left,
+      removeRight: right,
+      child: child,
+    );
+  }
+}
+
 class AppSidebarContainer extends ConsumerWidget {
   final Widget child;
 
@@ -298,10 +320,9 @@ class AppSidebarContainer extends ConsumerWidget {
             shape: BorderDirectional(
               end: BorderSide(color: palette.dockRim, width: 0.9),
             ),
-            child: MediaQuery.removePadding(
-              context: context,
-              removeLeft: !isLtr,
-              removeRight: isLtr,
+            child: _SidePaddingRemoved(
+              left: !isLtr,
+              right: isLtr,
               child: _Sidebar(
                 items: navigationItems,
                 currentIndex: currentIndex,
@@ -317,10 +338,9 @@ class AppSidebarContainer extends ConsumerWidget {
             child: LayoutBuilder(
               builder: (_, constraints) {
                 _updateSideBarWidth(ref, constraints.maxWidth);
-                return MediaQuery.removePadding(
-                  context: context,
-                  removeLeft: hasSidebar && isLtr,
-                  removeRight: hasSidebar && !isLtr,
+                return _SidePaddingRemoved(
+                  left: hasSidebar && isLtr,
+                  right: hasSidebar && !isLtr,
                   child: child,
                 );
               },

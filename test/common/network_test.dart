@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:fl_clash/common/link_receiver.dart';
 import 'package:fl_clash/common/network.dart';
-import 'package:fl_clash/nikki/identity.dart';
+import 'package:fl_clash/common/nikki_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeAddress implements InterfaceAddress {

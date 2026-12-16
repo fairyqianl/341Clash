@@ -12,7 +12,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/status_settings.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/views/dashboard/widgets/current_outbound.dart';
 import 'package:fl_clash/views/dashboard/widgets/current_outbound_toggle.dart';
@@ -147,19 +147,7 @@ void main() {
     matching: find.byType(PressRegion),
   );
 
-  dynamic bloom(WidgetTester tester) => tester
-      .widget<CustomPaint>(
-        find
-            .descendant(
-              of: find.byType(BloomStartToggle),
-              matching: find.byType(CustomPaint),
-            )
-            .first,
-      )
-      .painter;
-
-  Color glyphColor(WidgetTester tester, Glyph glyph) =>
-      tester.widget<GlyphIcon>(find.byGlyph(glyph)).color!;
+  Finder portrait(String asset) => find.byKey(ValueKey(asset));
 
   testWidgets(
     'animation leaves semantics and time alone and replay leaves the card idle',
@@ -372,12 +360,14 @@ void main() {
         container = containerWith();
         await pumpCard(tester, density: density);
         await tester.pumpAndSettle();
-        final bounds = find.byKey(_cardBounds);
+        final bounds = find.descendant(
+          of: find.byType(GlowBackdrop),
+          matching: find.byType(RepaintBoundary),
+        ).first;
         final button = find.byType(BloomStartToggle);
         final center = tester.getCenter(button) - tester.getTopLeft(bounds);
         final radius =
             tester.getSize(button).width * BloomStartToggle.closedShare / 2;
-        final card = DashboardColors.of(tester.element(bounds)).card;
 
         final boundary = tester.renderObject<RenderRepaintBoundary>(bounds);
         final (pixels, width) = (await tester.runAsync(() async {
@@ -392,41 +382,33 @@ void main() {
           return pixels.getUint32((center.dy.round() * width + x) * 4);
         }
 
-        final argb = card.toARGB32();
-        final bare = ((argb << 8) | (argb >> 24)) & 0xFFFFFFFF;
-        expect(pixelPast(4), isNot(bare));
-        expect(pixelPast(12), bare);
+        expect(pixelPast(4) & 0xff, greaterThan(0));
+        expect(pixelPast(12) & 0xff, 0);
       });
     }
 
-    testWidgets('is a bare circle until the tunnel starts, then blooms', (
+    testWidgets('the portrait changes with the tunnel and comes to rest', (
       tester,
     ) async {
       container = containerWith(connected: true);
       await pumpCard(tester);
-      final context = tester.element(find.byType(StatusCard));
-      final colorScheme = context.colorScheme;
-
       expect(find.byTooltip('Start'), findsOneWidget);
-      expect((bloom(tester).cookie, bloom(tester).disc), (0.0, 0.0));
-      expect(bloom(tester).color, colorScheme.primary);
-      expect(glyphColor(tester, AppGlyphs.power), colorScheme.onPrimary);
-
+      expect(portrait(NikkiAssets.heroIdle), findsOneWidget);
       await tester.tap(startButton());
       expect(action.requests, [true]);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(bloom(tester).cookie, greaterThan(0));
-
+      expect(portrait(NikkiAssets.heroRunning), findsOneWidget);
+      expect(portrait(NikkiAssets.heroIdle), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.byTooltip('Stop'), findsOneWidget);
-      expect((bloom(tester).cookie, bloom(tester).disc), (1.0, 1.0));
-      expect(glyphColor(tester, AppGlyphs.power), colorScheme.primary);
-
+      expect(portrait(NikkiAssets.heroIdle), findsNothing);
+      expect(tester.binding.hasScheduledFrame, isFalse);
       await tester.tap(startButton());
       expect(action.requests, [true, false]);
       await tester.pumpAndSettle();
-      expect(bloom(tester).disc, 0);
+      expect(portrait(NikkiAssets.heroIdle), findsOneWidget);
+      expect(portrait(NikkiAssets.heroRunning), findsNothing);
     });
 
     testWidgets('opens at once with motion reduced', (tester) async {
@@ -437,7 +419,8 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(bloom(tester).disc, 1);
+      expect(portrait(NikkiAssets.heroRunning), findsOneWidget);
+      expect(portrait(NikkiAssets.heroIdle), findsNothing);
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
 

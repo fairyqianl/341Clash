@@ -6,7 +6,7 @@ import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/nikki/identity.dart';
+import 'package:fl_clash/common/nikki_identity.dart';
 import 'package:flutter/widgets.dart';
 
 import 'layout.dart';

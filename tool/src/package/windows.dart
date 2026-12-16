@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:fl_clash/common/release_asset.dart';
-import 'package:fl_clash/nikki/identity.dart';
+import 'package:fl_clash/common/nikki_identity.dart';
 import 'package:path/path.dart' as p;
 
 import 'context.dart';
