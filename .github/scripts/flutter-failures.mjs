@@ -4,13 +4,24 @@ const lines = readFileSync(process.argv[2], 'utf8').split(/\r?\n/);
 const rerun = lines.findIndex(line => /^\d+ file\(s\) failed in a shared isolate/.test(line));
 const stats = part => part.findLast(line => /^\d+:\d+(?::\d+)? \+\d+/.test(line))
   ?.split(': ')[0] ?? 'no test count';
+const clean = text => text.replaceAll('\\', '/').replaceAll(process.cwd() + '/', '')
+  .replace(/\s+/g, ' ').trim().slice(0, 400).replaceAll('%', '%25');
 if (rerun >= 0) {
+  const initial = lines.slice(0, rerun);
+  const failed = initial.filter(line => /\[E\]$/.test(line));
+  for (const line of failed.slice(0, 5)) {
+    console.log('::notice::Before retry - ' + clean(line));
+  }
+  const problem = initial.findIndex(line => /EXCEPTION CAUGHT BY|^\s*Expected:|^\s*TimeoutException/.test(line));
+  if (problem >= 0) {
+    console.log('::notice::First failure - ' + clean(initial.slice(problem, problem + 7).join(' ')));
+  }
   const isolated = [];
   for (const line of lines.slice(rerun + 1)) {
     if (!/^  test\/[\w/]+_test\.dart$/.test(line)) break;
     isolated.push(line.trim());
   }
-  console.log('::notice::Shared run ' + stats(lines.slice(0, rerun)) +
+  console.log('::notice::Initial run ' + stats(initial) +
     ' | Retested separately ' + isolated.join(', '));
   lines.splice(0, rerun + 1);
 }
@@ -20,8 +31,6 @@ if (process.argv.includes('--passed')) process.exit(0);
 const messages = new Set();
 const files = new Map();
 const last = [];
-const clean = text => text.replaceAll('\\', '/').replaceAll(process.cwd() + '/', '')
-  .replace(/\s+/g, ' ').trim().slice(0, 400).replaceAll('%', '%25');
 
 for (const [i, line] of lines.entries()) {
   if (/EXCEPTION CAUGHT BY/.test(line)) {
