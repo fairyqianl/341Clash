@@ -154,9 +154,10 @@ class _GroupListState extends ConsumerState<_GroupList> {
         _columns = columns;
         _groupColumns = groupColumns;
         _gap = gap;
-        Widget buildGroup(Group group) => _GroupSliver(
-          key: _GroupSliverKey(group.name),
-          group: group,
+        Widget buildGroup(int index) => _GroupSliver(
+          key: _GroupSliverKey(groups[index].name),
+          group: groups[index],
+          indexHint: index,
           columns: columns,
           cardType: cardType,
           gap: gap,
@@ -184,7 +185,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
                 padding: EdgeInsets.symmetric(horizontal: margin),
                 sliver: groupColumns == 1
                     ? SliverMainAxisGroup(
-                        slivers: groups.map(buildGroup).toList(),
+                        slivers: List.generate(groups.length, buildGroup),
                       )
                     : SliverCrossAxisGroup(
                         slivers: [
@@ -207,7 +208,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
                                     index < groups.length;
                                     index += groupColumns
                                   )
-                                    buildGroup(groups[index]),
+                                    buildGroup(index),
                                 ],
                               ),
                             ),

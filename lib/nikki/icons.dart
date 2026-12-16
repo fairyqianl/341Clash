@@ -11,7 +11,8 @@ abstract final class NikkiIcons {
     DashboardWidget.serviceStatus => NikkiAssets.iconService,
     DashboardWidget.profiles => NikkiAssets.iconProfiles,
     DashboardWidget.proxyGroups => NikkiAssets.iconProxyGroups,
-    DashboardWidget.connectionStats => NikkiAssets.iconConnections,
+    DashboardWidget.connectionStats ||
+    DashboardWidget.usageToday => NikkiAssets.iconConnections,
     DashboardWidget.intranetIp => NikkiAssets.iconIntranetIp,
     DashboardWidget.memoryInfo => NikkiAssets.iconMemory,
   };
@@ -25,7 +26,8 @@ abstract final class NikkiIcons {
     DashboardWidget.serviceStatus => NikkiAssets.badgeService,
     DashboardWidget.profiles => NikkiAssets.badgeProfiles,
     DashboardWidget.proxyGroups => NikkiAssets.badgeProxyGroups,
-    DashboardWidget.connectionStats => NikkiAssets.badgeStats,
+    DashboardWidget.connectionStats ||
+    DashboardWidget.usageToday => NikkiAssets.badgeStats,
     DashboardWidget.intranetIp => NikkiAssets.badgeLanIp,
     DashboardWidget.memoryInfo => NikkiAssets.badgeMemoryClean,
   };

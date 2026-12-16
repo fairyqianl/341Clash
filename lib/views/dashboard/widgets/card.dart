@@ -294,6 +294,7 @@ class DashboardChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = DashboardColors.of(context);
     final palette = NikkiPalette.of(context);
+    final colorScheme = context.colorScheme;
     final (background, foreground, border) = switch (tone) {
       DashboardChipTone.idle => (
         palette.isDark

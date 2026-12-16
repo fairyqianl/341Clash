@@ -16,6 +16,15 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+bool usesRootNavigator(WidgetRef ref, PageLabel label) {
+  final mobile = ref.watch(isMobileViewProvider);
+  return ref.watch(
+    stackedDestinationsProvider.select(
+      (stacked) => mobile && !stacked.contains(label),
+    ),
+  );
+}
+
 class NikkiHomeShell extends ConsumerStatefulWidget {
   const NikkiHomeShell({super.key, required this.child});
 
@@ -142,6 +151,7 @@ class _NikkiHomeShellState extends ConsumerState<NikkiHomeShell> {
     }
     final state = ref.watch(navigationStateProvider);
     final isMobile = state.viewMode == ViewMode.mobile;
+    final showBar = usesRootNavigator(ref, state.pageLabel);
     final navigationItems = state.navigationItems;
     final floating = ref.watch(
       appSettingProvider.select((state) => state.floatingNavigationBar),
@@ -166,11 +176,11 @@ class _NikkiHomeShellState extends ConsumerState<NikkiHomeShell> {
                         child: FocusTraversalGroup(
                           policy: PageTraversalPolicy(),
                           child: BottomInsetScope(
-                            inset: isMobile && floating
+                            inset: showBar && floating
                                 ? NavigationDock.insetOf(context)
                                 : 0,
                             child: _BodyPadding(
-                              isMobile: isMobile,
+                              hasBottomBar: showBar,
                               child: widget.child,
                             ),
                           ),
@@ -181,7 +191,7 @@ class _NikkiHomeShellState extends ConsumerState<NikkiHomeShell> {
                         end: 0,
                         bottom: 0,
                         child: AnimatedVisibility.bottomNavigation(
-                          visible: isMobile && floating,
+                          visible: showBar && floating,
                           child: BarItemPresence.held(
                             child: _NavigationPadding(
                               child: NikkiNavigationDock(
@@ -202,7 +212,7 @@ class _NikkiHomeShellState extends ConsumerState<NikkiHomeShell> {
                   ),
                 ),
                 AnimatedVisibility.bottomNavigation(
-                  visible: isMobile && !floating,
+                  visible: showBar && !floating,
                   child: _NavigationPadding(
                     child: NikkiNavigationBar(
                       items: navigationItems,
@@ -223,18 +233,18 @@ class _NikkiHomeShellState extends ConsumerState<NikkiHomeShell> {
 }
 
 class _BodyPadding extends StatelessWidget {
-  const _BodyPadding({required this.isMobile, required this.child});
+  const _BodyPadding({required this.hasBottomBar, required this.child});
 
-  final bool isMobile;
+  final bool hasBottomBar;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return MediaQuery.removePadding(
       removeTop: false,
-      removeBottom: isMobile,
-      removeLeft: isMobile,
-      removeRight: isMobile,
+      removeBottom: hasBottomBar,
+      removeLeft: hasBottomBar,
+      removeRight: hasBottomBar,
       context: context,
       child: child,
     );
