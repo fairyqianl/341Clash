@@ -1,12 +1,14 @@
 # 03 · 版本号体系、双端云端编译与统一 Pre-release 发布流程
 
-> 第 1 至 3 节描述开发线的发布流程。v0.9.6 隔离试编使用第 5 节的工作流，不触发发布。
+> 本页描述 v0.9.6 隔离分支上的新版工作流。开发线保留 v0.9.5.5 的发布实现，合并前不要用开发线验证 Concord。
 
 ## 1. 对齐主线的四段版本号规则（`vX.Y.Z.N`）
 
 - **前三位 `X.Y.Z`**：严格锁死对齐 `pubspec.yaml` 的上游 FlClash 主线版本（开发线 `0.9.5`，试编线 `0.9.6`），**不要私自修改前三位**。
 - **第 4 位 `.N`**：NikkiClash 修订序号，CI 自动递推（`v0.9.5.1` → `v0.9.5.2` → `v0.9.5.3` ...）。
 - **将来合并上游新版（如 `0.9.6`）时**：`pubspec.yaml` 更新为 `0.9.6+...` 后，CI 自动识别新基线并从 `v0.9.6.1` 起步。
+
+Android 的版本名保持 `X.Y.Z`。四段版的 [构建号](../../tool/src/package/android.dart) 为 `2027000000 + ((X × 100 + Y) × 100 + Z) × 1000 + N`。旧版 `v0.9.5.5` 的 ARM64 APK 实际版本码为 `2026112401`。Flutter 切分 ABI 时还会增加偏移，判定能否覆盖安装要查 APK 中的最终值。拒绝 X 超过 6、Y 或 Z 超过 99、N 超过 999 的标签，超出时先重新规划编号。相同标签重复打包保持相同编号。
 
 ### 代码侧支持清单
 1. [`lib/common/release_version.dart`](../../lib/common/release_version.dart)：
@@ -56,14 +58,13 @@
 - **`push` 到 `main`**：仅编译产出 Artifact，`SHOULD_PUBLISH=false`，绝不误发 NikkiClash Pre-release。
 
 ### 4 个 Job 流程
-1. **`meta`（`ubuntu-latest`）**：先执行 [发布脚本测试](../../.github/scripts/prepare-release.test.mjs)，再读取 `pubspec.yaml` 前三位、拉取远端 tag 计算 `RELEASE_TAG`、决定 `should_publish` / `build_android` / `build_windows`。
-2. **`android-arm64`（`ubuntu-latest`）**：Flutter `3.50.1` + Go `1.27.1` + Java `17` + NDK `r28c` + 拉取固定 SHA-256 CA bundle → 临时关闭 Go/Rust 构建钩子，执行定向 Flutter 静态分析和 29 个测试文件 → 还原 `pubspec.yaml` 再解码 4 个 Android 签名 Secrets → `dart tool/package.dart android --targets apk --arch arm64 --env stable --tag ...` → 上传 `artifact-android-arm64`（含 `.apk`、`SHA256SUMS`、`manifest.json`）。
-3. **`windows-amd64`（`windows-latest`）**：开启 `core.longpaths` + 安装 Inno Setup 6 + Rust cache + Go `1.27.1` + Flutter `3.50.1` + 固定 CA bundle → 对照 Android 校验 Windows 的 TUN 和 DNS，运行 Rust `windows::tests` 和 **`cargo test --manifest-path services/helper/Cargo.toml --features windows-service`** + `dart tool/package.dart windows --targets exe,zip --arch amd64 --env stable --tag ...` → 上传 `artifact-windows-amd64`（含 `setup.exe`、`portable.zip`、`SHA256SUMS`、`manifest.json`）。
-4. **`publish`（`ubuntu-latest`）** 使用 [prepare-release.mjs](../../.github/scripts/prepare-release.mjs) 检查两端清单的文件名、版本、提交、长度和 SHA-256。单端补发还要核对标签指向、预发布状态，从 GitHub API 读取留存产物的 `digest`。缺项即停。三份安装包的哈希合为一份 `SHA256SUMS`，补发时最后更新清单。
 
-签名前的 29 个定向测试文件覆盖安装隔离、更新、迁移、内网地址、主题分层、导航、窗口缩放、字体、出站状态、代理分组焦点、导出和打包。定向检查失败会阻止发版。仅手动编译 Windows 时不会运行 Android Job。
+1. **meta** 核对 [Concord 固定提交](upstream/pin.json)、应用 [TUN 补丁](../../tool/nikki/windows-tun.patch)、校验 CA 并生成本地化。运行发布脚本测试、静态分析、`test/tool`、`test/nikki` 和定向回归，覆盖迁移、更新、隔离、网络和界面。仅在测试时关闭 setup 构建钩子。两端打包各自检出新副本，共用相同的依赖准备步骤。
+2. **android-arm64** 使用 Flutter 3.50.2、Go 1.27.3、Java 17 与 NDK r28c。先预演，再运行 `dart tool/package.dart android`。签名只在这个步骤使用原有 4 项 Secrets。退出时清除临时签名文件，保留运行 Gradle 单测所需的 SDK 路径。[APK 检查](../../.github/scripts/verify-android.sh) 要求签名匹配、包名无 `.dev` 后缀，核对版本、核心接口及网卡参数。随后运行四模块单测。
+3. **windows-amd64** 使用 Windows 2022、NASM、LLVM 和 Inno Setup 6，运行 Helper 与插件测试。生成安装版和便携包，检查网卡地址、DLL → Core → Helper 摘要。[安装验证](../../.github/scripts/verify-windows.ps1) 仅在 GitHub 托管的临时 Windows 环境运行，核对安装注册项、卸载器和两种包中的文件。
+4. **publish** 对完整双端包先用 [prepare-release.mjs](../../.github/scripts/prepare-release.mjs) 核对文件名、版本、提交、大小和摘要，再独立运行 `dart tool/package.dart merge` 与 `check`。要求两份 SHA-256 清单一致，逐件复算。只有 `refs/heads/codex/nikki-clash` 且 `should_publish=true` 才执行发布步骤。单端补发必须属于同一提交的现有预发布，保留端摘要从 GitHub API 获取，最后更新总清单。
 
-**独立回归**。手动选 `platforms=tests`，或在推送的最后一条提交信息中写入 `[test only]`。此时仅运行 `meta`，临时关闭 Go 构建钩子，保留 Rust，跳过签名、打包和发布。与双端发布分开排队。发版时保持目标提交不变，发布结束后再推文档。
+**独立回归**。手动选 `platforms=tests` 或在最后一条提交信息中写入 `[test only]`。此时仅运行 meta，跳过签名、打包和发布，保留 Rust 构建钩子。
 
 - 默认运行 `dart run tool/test.dart -- --reporter expanded`，不采集用不到的覆盖率，30 分钟超时。初测失败时由上游工具单独重跑相关文件，[报告脚本](../../.github/scripts/flutter-failures.mjs) 分开标明初测和复测结果。以整体退出码判断是否通过。
 - 定向复测时，在带标记的提交末尾单独写一行 `Tests: test/pages/home_test.dart test/views/dashboard/layout_test.dart`。文件名用空格分隔，只接受已存在的 `test/**/…_test.dart` 路径。使用 `flutter test` 单独运行这些文件。提交信息会公开，只写仓库相对路径。
@@ -95,13 +96,18 @@ node .agents/nikki-handoff/preview-upstream.mjs
    - **Windows 定制**：[`tool/nikki/windows-tun.patch`](../../tool/nikki/windows-tun.patch)、`plugins/rust_api/rust/src/{launch,proxy}/windows.rs`、`build_config.yaml`、`lib/common/path.dart`、`windows/{CMakeLists.txt,runner/*,packaging/exe/*}`、`services/helper/{build.rs,names.txt,src/service/{hub,protocol,peer,windows}.rs}`、`tool/src/package/windows.dart`。
    - **Nikki UI 与素材**：`lib/nikki/*`、`lib/ui/nikki/*`、`lib/ui/scaffold/*`、`lib/manager/{app_manager,window_manager}.dart`、`lib/providers/state/theme.dart`、`lib/views/{about,tools,dashboard/*,proxies/*,profiles/profiles,connection/requests*}.dart`、`pubspec.yaml`。
    - **CI**：`.github/workflows/build-android-arm64.yml`（确认固定 `CA_BUNDLE`、Flutter/Go/NDK 版本与上游新要求一致）。
-3. 核对关于页、独立标识和双端回归。在迁移完发布流程并完成打包验证前，保持试编分支独立。
+3. 核对关于页、独立标识、双端打包和真机验收。在确认可以发布前，保持试编分支独立。
 
 ## 5. Concord 隔离试编
 
-[试编工作流](../../.github/workflows/nikki-concord-trial.yml) 仅监听 `codex/nikki-concord-096`。正常推送并行执行 Flutter 检查、Android ARM64 APK 和 Windows AMD64 目录构建。提交信息含 `[android only]` 时只验证 Android。两种单项标记不要同时使用。含 `[test only]` 时仅跑 Flutter 检查。后者可另起一行用 `Tests: test/pages/home_test.dart` 指定一个或多个以空格分隔的文件，省略时运行完整回归。仅授予读取仓库的权限，Android 在无发布密钥时自动使用调试签名和 `.dev` 后缀。工作流不上传安装包，不创建标签。
+隔离分支 `codex/nikki-concord-096` 使用与发版相同的 [四任务工作流](../../.github/workflows/build-android-arm64.yml)。原 `nikki-concord-trial.yml` 已停用。试编会计算候选四段版本，正常签名和打包，只在 Actions 中短期保存产物，不推标签也不创建 Release。试编包与正式版共用应用标识和签名，安装会覆盖原应用，测试前请备份配置。
 
-- 检查子模块提交与 [pin.json](upstream/pin.json) 一致，再应用 [Windows 补丁](../../tool/nikki/windows-tun.patch)，核对 CA 摘要并生成本地化。不要直接提交改过的子模块指针。
-- 正式开发线的四任务流程仍引用旧的 Go 核心路径。合回前须同步 Flutter、Concord、Go、NDK 和原生依赖准备步骤，迁移测试路径与核心补丁，核验 Android 签名和递增版本码、Windows 安装版及便携版、统一 SHA-256 清单和四段版本更新。先以关闭发布的方式验证。
-- #9 验证了 Android ARM64 和 Windows AMD64 的 Release 构建。Android 运行 `common`、`service`、`app`、`core` 四个模块的单元测试。Windows 在临时托管环境验证 77 项 Helper 测试和 10 项插件测试，包含会写入并清理注册表的端口测试。不要在日常机器执行这项注册表测试。
-- 运行 `dart run tool/test.dart` 时，若测试文件在首轮失败，工具会将它单独重跑。查看 [测试摘要](../../.github/scripts/flutter-failures.mjs) 的首轮结果和重跑文件名，不要把两轮数字相加。
+- 普通推送同时验证双端。只有试编分支推送可用 `[android only]` 或 `[windows only]` 单独验证一端，单端不会合并清单。不要混用单项标记。仅回归使用第 3 节的 `[test only]`。
+- 试编用 `v0.9.5.5` 的公开文件作基准，先复核固定 SHA-256。Android 核对新旧公开签名证书及包信息，Windows 在云端验证旧安装版覆盖更新。正常开发分支发版不依赖下载旧包。
+- `tool/test.dart` 的复测统计见 [测试摘要](../../.github/scripts/flutter-failures.mjs)。首轮与复测通过数不能相加。Windows Helper 端口测试会写入和清除注册表，只在临时托管环境运行。
+
+### 已验证范围
+
+- 试编 #9 验证 Windows Helper 77 项与插件 10 项测试。不要直接提交为检查补丁而改过的子模块指针。
+- 统一工作流 #29（运行 `50089144022`，提交 `a0037ab`）四项任务均成功。候选 `v0.9.6.1` 通过 551 项 Flutter 定向测试和 Android 的 `common`、`service`、`app`、`core` 四模块单测。新旧 APK 证书一致，版本码从 `2026112401` 增至 `2027908001`，其中新包的 ARM64 偏移为 2000。Windows 通过[覆盖安装、便携包与卸载检查](05-windows-desktop.md)。三份产物的文件名与 SHA-256 均通过应用更新器校验，发布步骤跳过。
+- 仍需实机核对 Android 覆盖安装与配置保留、双端 VPN 或 TUN 路由、Windows Helper 实际启停和应用内更新下载及安装。便携版沿用手动更新。

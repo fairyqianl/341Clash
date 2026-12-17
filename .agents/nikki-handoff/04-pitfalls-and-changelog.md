@@ -3,10 +3,12 @@
 ## 1. 已踩过的坑点与铁律（切勿复犯）
 
 ### v0.9.6 隔离试编
+
+- 统一工作流 #28 按文本提取签名指纹时校验失败，日志不足以确定原因。#29 在打包前用 `keytool` 核对签名证书，打包后用 [apksigner](https://developer.android.com/tools/apksigner) 验证新旧 APK 并各导出唯一证书，对 DER 字节计算 SHA-256。三处均与固定指纹一致。不要依赖输出标签或跳过签名检查。
 - `codex/nikki-concord-096` 的 #6 和 #9 都曾单独重跑 `test/providers/setup_action_test.dart`。#9 单跑 290 项通过，#10 首轮未复现。该文件在当前分组中独占入口，首次失败原因未确定。复发时查看摘要中的 `Before retry` 和 `First failure`。
 - 上游第 6、7 步迁移与暖暖版重号。保留暖暖版玫瑰粉和更新通道迁移，不重跑上游重号迁移。第 7 步完成后保留手动选择的更新通道。
 - 资源目录按文件保留暖暖素材。整目录覆盖会丢掉上游新增的 `backup_rules.xml` 与 `data_extraction_rules.xml`。Android release 编译让 Flutter 刷新插件注册，避免残留 `integration_test` 引用。
-- 两端试编都检查成品内的网卡地址。Android 另查 DNS、5 个 JNI 和 8 个 C 接口，Windows 核对 DLL → Core → Helper 摘要。安装、升级和真实路由留给后续验收。
+- 两端试编都检查成品内的网卡地址。Android 另查 DNS、5 个 JNI 和 8 个 C 接口，Windows 核对 DLL → Core → Helper 摘要。Windows 云端覆盖安装和卸载已验证，Android 真机安装、应用内下载更新和双端路由仍待验收。
 
 ### Android & UI 视觉/性能
 1. **顶栏大片黑幕**：向 `ScaffoldBar` 传 `Colors.transparent`（`0x00000000`，RGB 为纯黑）会导致滚动顶栏渐隐发黑 → 必须传 `palette.scrimBase`（[`lib/ui/scaffold/scaffold.dart`](../../lib/ui/scaffold/scaffold.dart)），`PrismScaffold` 保持透明。
@@ -77,6 +79,7 @@
 | `2eb9ceb` ~ `3087c90` | 仅验证 | Android + Windows | Run #27 暖暖版 25 项定向测试通过，未打包或发版。独立兼容验证 #2 和 #3 均通过 Android ARM64 JNI 检查、28 项 Concord 测试、7 项 Windows Helper 测试。预演报告增列无冲突的标识复核候选文件 |
 | `5c3ed83` ~ `29891f8` | 试编 #9 | Android + Windows | 以 `d09c9b2` 与 FlClash `dc3f620` 为父提交，处理 116 个冲突路径。双端编译、成品检查、原生测试和 Flutter 回归均通过。未签发正式包 |
 | `47256ed` | 试编 #10 | Flutter | 仅改测试摘要。58 项定向检查通过，完整回归 6,852 项通过、8 项跳过，无重跑。未更改应用代码 |
+| `a852538` 至 `a0037ab` | 打包 #29 | 双端 | 统一签名打包和更新校验，551 项定向测试通过。试编分支跳过发布，见 [03 §5](03-build-versioning-and-release.md) |
 
 ---
 

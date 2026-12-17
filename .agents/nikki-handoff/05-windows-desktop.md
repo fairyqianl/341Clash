@@ -63,9 +63,9 @@ Windows 的 `Tun.device` 默认取 `appName`。修改网卡名时同步检查[�
 
 ### FlClash v0.9.6 隔离试编
 
-试编 #9 在 Release 目录验证了主程序、核心、Helper 和 `concord_tsnet.dll`，并核对两层 SHA-256 和核心内双栈网卡地址。尚未制作新安装包或便携包，未在用户机器安装服务、创建网卡或接管系统代理。
+试编 #9 在 Release 目录验证了主程序、核心、Helper 和 `concord_tsnet.dll`，并核对两层 SHA-256 和核心内双栈网卡地址。统一工作流 #29 在临时 Windows 环境先安装 `v0.9.5.5`，再静默升级至 `0.9.6.1`，将安装目录和便携包内的 360 个文件逐一与构建目录比对，验证版本及静默卸载。未在用户机器安装服务、创建网卡或接管系统代理。
 
-- Windows Helper 协议由 8 升到 10，Dart 客户端和服务要同版。上游将管道校验从 `hub.rs` 移至 `services/helper/src/service/protocol.rs`，服务名和注册表键来自 `services/helper/names.txt`。试编只构建 Windows Release 目录。打包前还要核对 `artifact_set.dart`、`coreFileName`、CMake 和 Inno 的服务、进程及卸载目录。保留暖暖版独立标识，不能让安装器清理原版数据。
+- Windows Helper 协议由 8 升到 10，Dart 客户端和服务要同版。上游将管道校验从 `hub.rs` 移至 `services/helper/src/service/protocol.rs`，服务名和注册表键来自 `services/helper/names.txt`。后续同步仍须核对 `artifact_set.dart`、`coreFileName`、CMake 和 Inno 的服务、进程及卸载目录。保留暖暖版独立标识，不能让安装器清理原版数据。
 - 已在上游正式便携包内核对 `concord_tsnet.dll` 的 SHA-256 嵌入 Core，Core 的 SHA-256 嵌入 Helper。按 DLL → Core → Helper 的顺序固定最终字节，签名后重核摘要，检查 `tool/src/package/tsnet_pin.dart` 和构建参数 `CORE_LIBRARY`。
 - Concord 的 `crates/engine/src/apply.rs` 用 `inet4_of(profile.dns.fake_ip_range)` 推导 IPv4，单改默认值无法覆盖自定义地址池。[临时测试](upstream/nikki_probe.rs) 在 `options_of` 之后模拟覆盖 Windows 地址，调用 `plan_desktop(Os::Windows, ...)` 核验网关。启用自动路由时，`crates/tun/src/device/windows.rs` 取 `next_host()` 配置 DNS。[试编补丁](../../tool/nikki/windows-tun.patch) 在 `crates/engine/src/engine/tun.rs` 的 `reconcile_tun` 中仅对 Windows 生效。直接构建未打补丁的子模块会用上游默认地址。更换核心版本时先确认补丁仍可应用，再检查成品地址与真实路由。
 

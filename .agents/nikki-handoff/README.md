@@ -29,7 +29,8 @@
 | 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，应用内更新免 Token 开箱即用） |
 | 上游主线基线 | 开发线为 FlClash `v0.9.5`（`deba70d`），试编线的 `pubspec.yaml` 为 `0.9.6+2026110401`。同步下一版前先执行 [预演](03-build-versioning-and-release.md)。 |
 | 隔离试编 | **`codex/nikki-concord-096`** 在 `d09c9b2` 上合入 FlClash `v0.9.6`（`dc3f620`），Concord 固定在 `1a5fa60`，Flutter 固定在 `3.50.2`。只推送此分支，见 [03 §5](03-build-versioning-and-release.md)。未合回开发线，未发版。 |
-| 试编结果 | `29891f8` 在试编 #9 通过 Android ARM64、Windows AMD64 及回归。仅更新测试摘要后，`47256ed` 在 #10 通过 58 项定向检查，完整回归一次通过 6,852 项，跳过 8 项。接下来迁移打包和发布流程，见 [03 §5](03-build-versioning-and-release.md)。 |
+| 试编结果 | `29891f8` 在试编 #9 通过 Android ARM64、Windows AMD64 及回归。仅更新测试摘要后，`47256ed` 在 #10 通过 58 项定向检查，完整回归一次通过 6,852 项，跳过 8 项。 |
+| 签名打包 | `a0037ab` 在统一工作流 #29 通过 551 项定向测试、Android 签名、Windows 覆盖安装和三份产物的更新校验。候选 `v0.9.6.1` 未发布，实机验收范围见 [03 §5](03-build-versioning-and-release.md)。 |
 | 定制入口 | [品牌与隔离标识](../../lib/common/nikki_identity.dart)、[一次性配置迁移](../../lib/nikki/upgrades.dart)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络默认值](../../android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt)。纯展示组件保留在 `lib/ui/nikki/`。 |
 | 原版备用分支 | `main`（`603aa66`）/ `codex/341clash-v0.9.5` —— 原版 `341Clash`（Android `com.sqlpxc.clash341`）；平时保持冻结，仅在原版出问题需重编时使用 |
 | 当前活跃分支 | **`codex/nikki-clash`** —— Android + Windows 双端持续更新线（小范围自用） |
@@ -45,7 +46,7 @@
 
 - **本机无 Flutter / Dart / Go / Rust(`cargo`) / Java / Android SDK / Gradle / Inno Setup / `gh` CLI**：
   - 本机不能运行 `flutter analyze`、`flutter test`、`build_runner`、`cargo test` 或本地打包；`plugins/prism_ui` 在本地工作区可能为未初始化 submodule。
-  - **全部编译、Rust Helper 单测、签名与 Pre-release 发布均由 GitHub Actions 云端执行**（`ubuntu-latest` 编 Android ARM64、`windows-latest` 编 Windows AMD64 `setup.exe` + `portable.zip`、末尾合并统一 `SHA256SUMS` 发版）。
+  - **全部编译、Rust Helper 单测、签名与 Pre-release 发布均由 GitHub Actions 云端执行**（`ubuntu-latest` 编 Android ARM64、`windows-2022` 编 Windows AMD64 `setup.exe` + `portable.zip`、末尾合并统一 `SHA256SUMS` 发版）。
 - **本机 Git**：
   - Windows PowerShell 下若 `git` 不在默认 `PATH`，可在 `$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/git/cmd/git.exe` 查找。
   - 本地分支默认未设 upstream tracking，发布和试编要分开。先核对当前分支，试编使用 `git push origin codex/nikki-concord-096`，开发线使用 `git push origin codex/nikki-clash`。
