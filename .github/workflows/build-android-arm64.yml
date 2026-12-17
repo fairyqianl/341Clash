@@ -323,6 +323,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > android/app/keystore.jks
           write_sdk
           printf 'keyAlias=%s\nstorePassword=%s\nkeyPassword=%s\n' "$KEY_ALIAS" "$STORE_PASSWORD" "$KEY_PASSWORD" >> android/local.properties
+          bash .github/scripts/verify-android.sh --check-keystore
           unset KEYSTORE_B64 KEY_ALIAS STORE_PASSWORD KEY_PASSWORD
           dart tool/package.dart android --targets apk --arch arm64 --env stable --tag "$RELEASE_TAG"
 

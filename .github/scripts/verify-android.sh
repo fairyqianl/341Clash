@@ -1,13 +1,30 @@
 set -euo pipefail
+expected=c75ef307c7b09d0b9c61ae724cbcd788c2aa3d62a3707741284a0064df56a3eb
+if [[ "${1:-}" == "--check-keystore" ]]; then
+  digest=$(keytool -exportcert -keystore android/app/keystore.jks -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" | sha256sum)
+  if [[ "${digest%% *}" != "$expected" ]]; then
+    echo "::error::The configured signing certificate differs from v0.9.5.5"
+    exit 1
+  fi
+  echo "::notice::Configured signing certificate matches v0.9.5.5"
+  exit 0
+fi
+
 apk="dist/NikkiClash-$VERSION_NO_V-android-arm64.apk"
 tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-"$tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/signer.txt"
-signer=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/signer.txt")
-expected=c75ef307c7b09d0b9c61ae724cbcd788c2aa3d62a3707741284a0064df56a3eb
-if [[ "$signer" != "$expected" ]]; then
-  echo "::error::APK signer differs from v0.9.5.5"
-  exit 1
-fi
+verify_signer() {
+  local certs="$RUNNER_TEMP/signer.txt" digest
+  "$tools/apksigner" verify --print-certs --print-certs-pem "$1" > "$certs"
+  if [[ "$(grep -c 'BEGIN CERTIFICATE' "$certs")" != 1 ]]; then
+    echo "::error::Expected one verified signing certificate for $(basename "$1")"
+    exit 1
+  fi
+  digest=$(openssl x509 -in "$certs" -outform DER | sha256sum)
+  if [[ "${digest%% *}" != "$expected" ]]; then
+    echo "::error::Unexpected signer for $(basename "$1") with certificate SHA-256 ${digest%% *}"
+    exit 1
+  fi
+}
 "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
 package=$(grep '^package:' "$RUNNER_TEMP/badging.txt")
 code=$(sed -nE "s/.*versionCode='([0-9]+)'.*/\1/p" <<< "$package")
@@ -21,9 +38,10 @@ if [[ "$GITHUB_REF" == refs/heads/codex/nikki-concord-096 ]]; then
   old="$RUNNER_TEMP/baseline.apk"
   curl -fsSL --retry 3 -o "$old" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v0.9.5.5/NikkiClash-0.9.5.5-android-arm64.apk"
   echo "21d6585e58455ecc9c3efb1a8bd5e31058f12da819d9be3691802a2aa6d8d26c  $old" | sha256sum -c -
-  "$tools/apksigner" verify --print-certs "$old" | grep -Fx "Signer #1 certificate SHA-256 digest: $signer"
+  verify_signer "$old"
   "$tools/aapt" dump badging "$old" | grep -F "package: name='com.sqlpxc.nikkiclash' versionCode='2026112401' versionName='0.9.5'"
 fi
+verify_signer "$apk"
 echo "::notice::Verified NikkiClash v0.9.5.5 signer, versionName=$BASE_VERSION versionCode=$code"
 for file in libcore_jni.so libconcord.so libconcord_tsnet.so; do
   unzip -t "$apk" "lib/arm64-v8a/$file"
