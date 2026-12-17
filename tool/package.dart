@@ -150,7 +150,7 @@ List<String> flutterBuildArguments(
     '--build-name',
     context.buildName,
     '--build-number',
-    context.buildNumber,
+    android ? androidBuildNumber(context) : context.buildNumber,
     if (verbose) '--verbose',
   ];
 }

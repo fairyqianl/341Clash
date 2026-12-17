@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/release_asset.dart';
+import 'package:fl_clash/common/release_version.dart';
 
 import 'context.dart';
 import 'steps.dart';
@@ -18,6 +19,16 @@ const androidFlutterTargets = {
   ReleaseArch.armv7: 'android-arm',
   ReleaseArch.amd64: 'android-x64',
 };
+
+String androidBuildNumber(PackageContext context) {
+  final tag = ReleaseVersion.tryParse(context.version);
+  if (tag == null || tag.revision == 0) return context.buildNumber;
+  if (tag.major > 6 || tag.minor > 99 || tag.patch > 99 || tag.revision > 999) {
+    throw PackageError('Android build number out of range: ${context.version}');
+  }
+  final base = (tag.major * 100 + tag.minor) * 100 + tag.patch;
+  return (2027000000 + base * 1000 + tag.revision).toString();
+}
 
 String flutterApkName(ReleaseArch arch) {
   return arch == ReleaseArch.universal

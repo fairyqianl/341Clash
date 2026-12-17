@@ -276,6 +276,34 @@ void main() {
       });
     });
 
+    test('Nikki upgrade skips other editions and incomplete revisions', () async {
+      final request = requestAnswering({
+        api: () => json([
+          {
+            ...listed('v0.9.7.1'),
+            'assets': [
+              {'name': '341Clash-0.9.7.1-SHA256SUMS'},
+            ],
+          },
+          listed('v0.9.6.2', uploaded: false),
+          listed('v0.9.6.1'),
+          listed('v0.9.5.5'),
+        ]),
+      });
+      final update = await request.checkForUpdate(
+        UpdateChannel.pre,
+        installedVersion: '0.9.5.5',
+      );
+      expect(update?['tag_name'], 'v0.9.6.1');
+      expect(
+        await request.checkForUpdate(
+          UpdateChannel.pre,
+          installedVersion: '0.9.6.1',
+        ),
+        isNull,
+      );
+    });
+
     test('pre takes the newest published release from the list', () async {
       final request = requestAnswering({
         api: () => json([

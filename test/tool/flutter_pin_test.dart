@@ -21,7 +21,9 @@ void main() {
   test('release builds pin a Flutter that draws Linux windows in place and '
       'AOT-compiles the app', () {
     final workflow =
-        loadYaml(File('.github/workflows/nikki-concord-trial.yml').readAsStringSync())
+        loadYaml(
+          File('.github/workflows/build-android-arm64.yml').readAsStringSync(),
+        )
             as YamlMap;
     final pinned = (workflow['env'] as YamlMap)['FLUTTER_VERSION'] as String;
 

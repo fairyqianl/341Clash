@@ -20,12 +20,13 @@ PackageContext _context(
   ReleaseOs os, {
   ReleaseArch arch = ReleaseArch.amd64,
   String output = 'dist',
+  String version = '0.9.4-pre.2',
 }) {
   return PackageContext(
     root: Directory.current.path,
     os: os,
     arch: arch,
-    version: '0.9.4-pre.2',
+    version: version,
     channel: 'pre',
     commit: '394f5bb82a524db3838aa441a8a348d038666ad7',
     pubspecVersion: '0.9.4+2026111612',
@@ -52,6 +53,33 @@ void main() {
   });
 
   group('flutter build arguments', () {
+    String buildNumber(String version) {
+      final args = package.flutterBuildArguments(
+        _context(ReleaseOs.android, version: version),
+        androidArches: [ReleaseArch.arm64],
+        verbose: false,
+      );
+      return args[args.indexOf('--build-number') + 1];
+    }
+
+    test('Nikki Android revisions upgrade the last 0.9.5 ARM64 APK', () {
+      final first = int.parse(buildNumber('0.9.6.1'));
+      expect(first, greaterThan(2026112401));
+      expect(buildNumber('0.9.6.1'), '2027906001');
+      expect(int.parse(buildNumber('0.9.6.2')), first + 1);
+      expect(
+        int.parse(buildNumber('0.9.7.1')),
+        greaterThan(int.parse(buildNumber('0.9.6.999'))),
+      );
+      expect(
+        int.parse(buildNumber('6.99.99.999')) + 2000,
+        lessThan(2100000000),
+      );
+      for (final invalid in ['7.0.0.1', '0.100.0.1', '0.0.100.1', '0.9.6.1000']) {
+        expect(() => buildNumber(invalid), throwsA(isA<PackageError>()));
+      }
+    });
+
     test('split the APK per ABI the run asks for', () {
       expect(
         package.flutterBuildArguments(

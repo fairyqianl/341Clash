@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - codex/nikki-clash
+      - codex/nikki-concord-096
     paths-ignore:
       - '**.md'
       - '.agents/**'
@@ -40,8 +41,8 @@ concurrency:
 
 env:
   TEST_ONLY: ${{ inputs.platforms == 'tests' || contains(github.event.head_commit.message, '[test only]') }}
-  FLUTTER_VERSION: '3.50.1'
-  GO_VERSION: '1.27.1'
+  FLUTTER_VERSION: '3.50.2'
+  GO_VERSION: '1.27.3'
   NDK_VERSION: r28c
   CA_BUNDLE: cacert-2026-09-25.pem
   CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
@@ -49,6 +50,8 @@ env:
 jobs:
   meta:
     name: Release checks
+    if: github.ref == 'refs/heads/codex/nikki-clash' || github.ref == 'refs/heads/codex/nikki-concord-096' || github.ref == 'refs/heads/main'
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     outputs:
       base_version: ${{ steps.resolve.outputs.base_version }}
@@ -59,64 +62,31 @@ jobs:
       build_android: ${{ steps.resolve.outputs.build_android }}
       build_windows: ${{ steps.resolve.outputs.build_windows }}
     steps:
-      - name: Checkout repository metadata
-        uses: actions/checkout@v4
+      - &checkout
+        uses: actions/checkout@v6
         with:
-          fetch-depth: 1
-          submodules: ${{ env.TEST_ONLY == 'true' && 'recursive' || 'false' }}
-
-      - name: Check release assembly and single-platform repairs
-        run: node --test .github/scripts/prepare-release.test.mjs
-
-      - name: Setup Flutter for full regression
-        if: env.TEST_ONLY == 'true'
+          submodules: true
+          persist-credentials: false
+      - &flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
           cache: true
-
-      - name: Prepare full regression dependencies
-        if: env.TEST_ONLY == 'true'
-        timeout-minutes: 6
+      - &prepare
+        name: Check pinned core and generate localizations
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y libgtk-3-dev
-          yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
+          test "$(git -C concord rev-parse HEAD)" = "$(node -p "require('./.agents/nikki-handoff/upstream/pin.json').concord")"
+          git -C concord apply --ignore-space-change ../tool/nikki/windows-tun.patch
+          bundle=concord/assets/ca-certificates.crt
+          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
+          echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
           flutter pub get
-
-      - name: Run Flutter regression
-        if: env.TEST_ONLY == 'true'
-        timeout-minutes: 32
-        env:
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/nikki-full.log"
-          tests=$(sed -n 's/^Tests: //p' <<< "$COMMIT_MESSAGE" | head -1)
-          if [[ -n "$tests" ]]; then
-            read -r -a files <<< "$tests"
-            for file in "${files[@]}"; do
-              [[ "$file" =~ ^test/([a-zA-Z0-9_]+/)*[a-zA-Z0-9_]+_test\.dart$ && -f "$file" ]] || exit 2
-            done
-            command=(flutter test --no-pub --reporter expanded "${files[@]}")
-          else
-            command=(dart run tool/test.dart -- --reporter expanded)
-          fi
-          if timeout --kill-after=15s 30m "${command[@]}" 2>&1 | tee "$log"; then
-            node .github/scripts/flutter-failures.mjs "$log" --passed
-            exit 0
-          else
-            result=$?
-          fi
-          if [[ "$result" == 124 || "$result" == 137 ]]; then
-            echo "::error::Flutter regression timed out"
-          fi
-          node .github/scripts/flutter-failures.mjs "$log"
-          exit "$result"
+          flutter gen-l10n
+      - name: Check release assembly and single-platform repairs
+        run: node --test .github/scripts/prepare-release.test.mjs
 
       - name: Resolve release tag and platform selection
         if: env.TEST_ONLY != 'true'
@@ -127,13 +97,14 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           INPUT_TAG: ${{ inputs.source_tag }}
           INPUT_PUBLISH: ${{ inputs.publish_release }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           INPUT_PLATFORMS: ${{ inputs.platforms }}
         run: |
           set -euo pipefail
           BASE_VERSION=$(tr -d '\r' < pubspec.yaml | sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n1)
           test -n "$BASE_VERSION" || { echo 'Failed to parse base version from pubspec.yaml'; exit 1; }
 
-          git fetch --tags --force origin
+          git fetch --no-recurse-submodules --tags --force origin
 
           ESCAPED_BASE=$(printf '%s' "$BASE_VERSION" | sed 's/\./\\./g')
           if [ -n "$INPUT_TAG" ]; then
@@ -142,15 +113,13 @@ jobs:
               echo "::error::Expected v${BASE_VERSION}.N with a positive revision"
               exit 1
             fi
-          elif [ "$REF_NAME" = "codex/nikki-clash" ]; then
+          else
             LAST_REV=$( (git tag -l "v${BASE_VERSION}.*" \
               | sed -nE "s/^v${ESCAPED_BASE}\.([1-9][0-9]*)$/\1/p" \
               | sort -n \
               | tail -n1) || true )
             NEXT_REV=$(( ${LAST_REV:-0} + 1 ))
             RELEASE_TAG="v${BASE_VERSION}.${NEXT_REV}"
-          else
-            RELEASE_TAG="v${BASE_VERSION}"
           fi
 
           SHOULD_PUBLISH="false"
@@ -183,6 +152,13 @@ jobs:
               ;;
           esac
 
+          if [[ "$REF_NAME" == codex/nikki-concord-096 && "$EVENT_NAME" == push ]]; then
+            case "$COMMIT_MESSAGE" in
+              *'[android only]'*) BUILD_WINDOWS=false ;;
+              *'[windows only]'*) BUILD_ANDROID=false ;;
+            esac
+          fi
+
           REPAIR=false
           if [ "$SHOULD_PUBLISH" = true ]; then
             if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
@@ -207,122 +183,161 @@ jobs:
             echo "build_windows=$BUILD_WINDOWS"
           } >> "$GITHUB_OUTPUT"
 
-          echo "Resolved BASE_VERSION=$BASE_VERSION RELEASE_TAG=$RELEASE_TAG SHOULD_PUBLISH=$SHOULD_PUBLISH ANDROID=$BUILD_ANDROID WINDOWS=$BUILD_WINDOWS"
+          echo "::notice::Resolved BASE_VERSION=$BASE_VERSION RELEASE_TAG=$RELEASE_TAG SHOULD_PUBLISH=$SHOULD_PUBLISH ANDROID=$BUILD_ANDROID WINDOWS=$BUILD_WINDOWS"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: plugins/rust_api/rust
+          cache-directories: .dart_tool/hooks_runner
+      - name: Analyze release sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/analyze.log"
+          if ! flutter analyze --no-pub --no-fatal-infos >"$log" 2>&1; then
+            cat "$log"
+            grep -E '(^|[[:space:]])(error|warning) (•|-)' "$log" | head -60 | paste -d' ' - - - - - - - - - - - - | sed 's/^/::error::/' || true
+            exit 1
+          fi
+          grep -E 'warning (•|-)' "$log" | head -50 | paste -d' ' - - - - - | sed 's/^/::warning::/' || true
+      - name: Test release contracts or requested regression
+        timeout-minutes: 32
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libgtk-3-dev
+          yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
+          log="$RUNNER_TEMP/nikki-full.log"
+          tests=$(sed -n 's/^Tests: //p' <<< "$COMMIT_MESSAGE" | head -1)
+          if [[ "$TEST_ONLY" != true ]]; then
+            command=(flutter test --no-pub --reporter expanded \
+              test/common/background_ui_release_test.dart test/models/core_test.dart \
+              test/common/app_update_test.dart test/common/release_asset_test.dart \
+              test/common/proxy_test.dart test/core/transport_test.dart \
+              test/common/release_version_test.dart test/database/migration_test.dart \
+              test/lint/superellipse_corners_test.dart test/lint/ui_layering_test.dart \
+              test/common/request_test.dart test/core/desktop/helper_service_key_test.dart \
+              test/tool test/core/desktop/transport_test.dart \
+              test/common/network_test.dart test/common/link_receiver_test.dart \
+              test/common/mitm_export_test.dart test/widgets/update_dialog_test.dart \
+              test/lint/typography_test.dart test/pages/home_test.dart \
+              test/widgets/navigation_dock_test.dart test/widgets/tv_search_back_test.dart \
+              test/widgets/profile_focus_test.dart test/views/dashboard/layout_test.dart \
+              test/views/dashboard/current_outbound_test.dart test/views/dashboard/outbound_mode_test.dart \
+              test/widgets/list_header_focus_test.dart test/widgets/proxies_list_test.dart \
+              test/nikki)
+          elif [[ -n "$tests" ]]; then
+            read -r -a files <<< "$tests"
+            for file in "${files[@]}"; do
+              [[ "$file" =~ ^test/([a-zA-Z0-9_]+/)*[a-zA-Z0-9_]+_test\.dart$ && -f "$file" ]] || exit 2
+            done
+            command=(flutter test --no-pub --reporter expanded "${files[@]}")
+          else
+            command=(dart run tool/test.dart -- --reporter expanded)
+          fi
+          if timeout --kill-after=15s 30m "${command[@]}" 2>&1 | tee "$log"; then
+            node .github/scripts/flutter-failures.mjs "$log" --passed
+            exit 0
+          else
+            result=$?
+          fi
+          if [[ "$result" == 124 || "$result" == 137 ]]; then
+            echo "::error::Flutter regression timed out"
+          fi
+          node .github/scripts/flutter-failures.mjs "$log"
+          exit "$result"
 
   android-arm64:
     name: Build Android ARM64
     needs: meta
     if: needs.meta.outputs.build_android == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 80
+    env:
+      RELEASE_TAG: ${{ needs.meta.outputs.release_tag }}
+      VERSION_NO_V: ${{ needs.meta.outputs.version_no_v }}
+      BASE_VERSION: ${{ needs.meta.outputs.base_version }}
     steps:
-      - name: Checkout with submodules
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          submodules: recursive
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
+      - *checkout
+      - *flutter
+      - &go
+        uses: actions/setup-go@v6
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: true
-          cache-dependency-path: core/go.sum
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
+          cache-dependency-path: concord/crates/tsnet/go/go.sum
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Setup Android NDK
-        uses: nttld/setup-ndk@v1
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Check availability of Maven Central
+        shell: bash
+        run: |
+          set -euo pipefail
+          pom=org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.2.20/kotlin-gradle-plugins-bom-2.2.20.pom
+          if ! curl --max-time 15 -fsS -o /dev/null "https://repo.maven.apache.org/maven2/$pom"; then
+            echo "::notice::Using Google Cloud's Maven Central mirror on this runner"
+            mirror=https://maven-central.storage-download.googleapis.com/maven2/
+            curl --max-time 15 -fsS --retry 2 -o /dev/null "$mirror$pom"
+            init="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+            mkdir -p "$init"
+            cat > "$init/central-mirror.gradle" <<EOF
+          beforeSettings { s ->
+              s.pluginManagement.repositories.maven { url = '$mirror' }
+          }
+          settingsEvaluated { s -> s.pluginManagement.repositories.gradlePluginPortal() }
+          beforeProject { p ->
+              p.buildscript.repositories.maven { url = '$mirror' }
+              p.repositories.maven { url = '$mirror' }
+          }
+          EOF
+          fi
+      - uses: nttld/setup-ndk@v1
         id: ndk
         with:
           ndk-version: ${{ env.NDK_VERSION }}
-          add-to-path: true
           link-to-sdk: true
+      - *prepare
+      - name: Plan and validate Android packaging
+        run: dart tool/package.dart android --targets apk --arch arm64 --env stable --tag "$RELEASE_TAG" --dry-run
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Fetch pinned CA bundle
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl -fsSL --retry 3 -o core/Clash.Meta/component/ca/ca-certificates.crt "https://curl.se/ca/$CA_BUNDLE"
-          echo "$CA_BUNDLE_SHA256  core/Clash.Meta/component/ca/ca-certificates.crt" | sha256sum -c -
-
-      - name: Check Nikki isolation, settings, UI, VPN and release contracts
-        shell: bash
-        run: |
-          set -euo pipefail
-          cp pubspec.yaml "$RUNNER_TEMP/nikki-pubspec.yaml"
-          trap 'cp "$RUNNER_TEMP/nikki-pubspec.yaml" pubspec.yaml' EXIT
-          yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = false' pubspec.yaml
-          flutter pub get
-          check() {
-            local log="$RUNNER_TEMP/nikki-check.log"
-            if ! "$@" 2>&1 | tee "$log"; then
-              grep -E 'error •|Error:|\[E\]|^ +Expected:|^ +Actual:|^ +Which:' "$log" |
-                head -n 18 | cut -c 1-350 | sed 's/^/::error::/' || true
-              return 1
-            fi
-          }
-          check flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings \
-            lib/nikki lib/ui/nikki lib/common lib/pages/home.dart lib/manager/app_manager.dart \
-            lib/views/dashboard lib/views/profiles/profiles.dart lib/views/proxies/list.dart \
-            lib/providers/actions/common.dart tool/package.dart tool/src/package test/nikki
-          check flutter test --no-pub --reporter expanded \
-            test/common/background_ui_release_test.dart test/models/core_test.dart \
-            test/common/app_update_test.dart test/common/release_asset_test.dart \
-            test/common/proxy_test.dart test/core/transport_test.dart \
-            test/common/release_version_test.dart test/common/migration_test.dart \
-            test/lint/superellipse_corners_test.dart test/lint/ui_layering_test.dart \
-            test/tool/flutter_pin_test.dart test/tool/package_test.dart \
-            test/tool/publish_test.dart test/tool/release_contract_test.dart \
-            test/common/network_test.dart test/common/link_receiver_test.dart \
-            test/common/mitm_export_test.dart test/widgets/update_dialog_test.dart \
-            test/lint/typography_test.dart test/pages/home_test.dart \
-            test/widgets/navigation_dock_test.dart test/widgets/tv_search_back_test.dart \
-            test/widgets/profile_focus_test.dart test/views/dashboard/layout_test.dart \
-            test/views/dashboard/current_outbound_test.dart test/views/dashboard/outbound_mode_test.dart \
-            test/widgets/list_header_focus_test.dart test/widgets/proxies_list_test.dart \
-            test/nikki/platform_contract_test.dart
-
-      - name: Configure private Android signing
+      - name: Build signed Android ARM64 APK
         shell: bash
         env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$KEYSTORE_B64" || { echo 'KEYSTORE_B64 secret is missing'; exit 1; }
-          mkdir -p android/app
+          : "${KEYSTORE_B64:?}" "${KEY_ALIAS:?}" "${STORE_PASSWORD:?}" "${KEY_PASSWORD:?}"
+          umask 077
+          write_sdk() {
+            printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties
+          }
+          trap 'rm -f android/app/keystore.jks; write_sdk' EXIT
           printf '%s' "$KEYSTORE_B64" | base64 --decode > android/app/keystore.jks
-          {
-            echo "sdk.dir=$ANDROID_HOME"
-            echo "flutter.sdk=$FLUTTER_ROOT"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "storePassword=$STORE_PASSWORD"
-            echo "keyPassword=$KEY_PASSWORD"
-          } > android/local.properties
+          write_sdk
+          printf 'keyAlias=%s\nstorePassword=%s\nkeyPassword=%s\n' "$KEY_ALIAS" "$STORE_PASSWORD" "$KEY_PASSWORD" >> android/local.properties
+          unset KEYSTORE_B64 KEY_ALIAS STORE_PASSWORD KEY_PASSWORD
+          dart tool/package.dart android --targets apk --arch arm64 --env stable --tag "$RELEASE_TAG"
 
-      - name: Install Flutter dependencies
-        run: flutter pub get
+      - name: Verify APK signer, version, native exports and VPN defaults
+        shell: bash
+        run: bash .github/scripts/verify-android.sh
 
-      - name: Build signed Android ARM64 APK
+      - name: Run Android module tests
+        working-directory: android
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-        run: dart tool/package.dart android --targets apk --arch arm64 --env stable --tag "${{ needs.meta.outputs.release_tag }}" -v
+        run: |
+          ./gradlew :common:testDebugUnitTest :service:testDebugUnitTest :app:testDebugUnitTest :core:testDebugUnitTest \
+            -Ptarget-platform=android-arm64 \
+            -x :app:compileFlutterBuildDebug -x :app:copyFlutterAssetsDebug
 
       - name: Upload Android artifact
         uses: actions/upload-artifact@v4
@@ -333,23 +348,32 @@ jobs:
             dist/NikkiClash-*-SHA256SUMS
             dist/manifest.json
           if-no-files-found: error
-          retention-days: 14
+          retention-days: ${{ github.ref == 'refs/heads/codex/nikki-concord-096' && 1 || 14 }}
 
   windows-amd64:
     name: Build Windows AMD64
     needs: meta
     if: needs.meta.outputs.build_windows == 'true'
-    runs-on: windows-latest
+    runs-on: windows-2022
+    timeout-minutes: 80
+    env:
+      RELEASE_TAG: ${{ needs.meta.outputs.release_tag }}
+      VERSION_NO_V: ${{ needs.meta.outputs.version_no_v }}
     steps:
       - name: Enable git long paths
         shell: pwsh
         run: git config --global core.longpaths true
 
-      - name: Checkout with submodules
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          submodules: recursive
+      - *checkout
+      - *flutter
+      - *go
+      - *prepare
+      - name: Set up Windows native tools
+        shell: pwsh
+        run: |
+          choco install nasm --no-progress -y
+          Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $env:ProgramFiles 'NASM')
+          Add-Content -Path $env:GITHUB_ENV -Value ("LIBCLANG_PATH=" + (Join-Path $env:ProgramFiles 'LLVM\bin'))
 
       - name: Ensure Inno Setup 6 is installed
         shell: pwsh
@@ -358,57 +382,41 @@ jobs:
             choco install innosetup -y --no-progress
           }
 
-      - name: Setup Rust cache
-        uses: Swatinem/rust-cache@v2
-        with:
-          key: windows-amd64
-          workspaces: |
-            services/helper
-            plugins/rust_api/rust
-          cache-directories: .dart_tool/hooks_runner
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: true
-          cache-dependency-path: core/go.sum
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-
-      - name: Fetch pinned CA bundle
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl -fsSL --retry 3 -o core/Clash.Meta/component/ca/ca-certificates.crt "https://curl.se/ca/$CA_BUNDLE"
-          echo "$CA_BUNDLE_SHA256  core/Clash.Meta/component/ca/ca-certificates.crt" | sha256sum -c -
-
-      - name: Check Windows TUN and DNS against Android
-        working-directory: core
-        env:
-          CGO_ENABLED: '0'
-        run: go test -trimpath -tags=with_gvisor -count=1 nikki_tun.go nikki_tun_test.go
-
       - name: Test Windows protocol and proxy ownership
         shell: pwsh
         run: cargo test --locked --manifest-path plugins/rust_api/rust/Cargo.toml --lib windows::tests
 
       - name: Test Windows Helper service
         shell: pwsh
-        run: cargo test --manifest-path services/helper/Cargo.toml --features windows-service
+        run: cargo test --locked --manifest-path services/helper/Cargo.toml --features windows-service -- --include-ignored
 
-      - name: Install Flutter dependencies
-        shell: pwsh
-        run: flutter pub get
+      - name: Build installer and portable archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(windows --targets exe,zip --arch amd64 --env stable --tag "$RELEASE_TAG")
+          dart tool/package.dart "${args[@]}" --dry-run
+          dart tool/package.dart "${args[@]}"
 
-      - name: Build Windows AMD64 installer and portable archive
+      - name: Verify bundled core, Helper and TUN addresses
+        shell: bash
+        working-directory: build/windows/x64/runner/Release
+        run: |
+          set -euo pipefail
+          for file in NikkiClash.exe NikkiClashCore.exe NikkiClashHelperService.exe concord_tsnet.dll; do
+            test -s "$file"
+          done
+          grep -aFq "$(sha256sum concord_tsnet.dll | cut -c1-64)" NikkiClashCore.exe
+          grep -aFq "$(sha256sum NikkiClashCore.exe | cut -c1-64)" NikkiClashHelperService.exe
+          grep -aFq '192.168.174.101/30' NikkiClashCore.exe
+          grep -aFq 'fd7a:3c91:e4b2::101/126' NikkiClashCore.exe
+
+      - name: Check installation, portable files and silent removal
         shell: pwsh
-        run: dart tool/package.dart windows --targets exe,zip --arch amd64 --env stable --tag "${{ needs.meta.outputs.release_tag }}" -v
+        timeout-minutes: 10
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+        run: ./.github/scripts/verify-windows.ps1
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
@@ -420,63 +428,78 @@ jobs:
             dist/NikkiClash-*-SHA256SUMS
             dist/manifest.json
           if-no-files-found: error
-          retention-days: 14
+          retention-days: ${{ github.ref == 'refs/heads/codex/nikki-concord-096' && 1 || 14 }}
 
   publish:
     permissions:
       contents: write
-    name: Publish Pre-release
+    name: Verify packages and conditionally publish
     needs: [meta, android-arm64, windows-amd64]
     if: >-
       always() &&
       needs.meta.result == 'success' &&
-      needs.meta.outputs.should_publish == 'true' &&
+      (needs.meta.outputs.should_publish == 'true' || (needs.android-arm64.result == 'success' && needs.windows-amd64.result == 'success')) &&
       (needs.android-arm64.result == 'success' || needs.android-arm64.result == 'skipped') &&
       (needs.windows-amd64.result == 'success' || needs.windows-amd64.result == 'skipped') &&
       (needs.android-arm64.result == 'success' || needs.windows-amd64.result == 'success')
     runs-on: ubuntu-latest
+    env:
+      REPAIR: ${{ needs.meta.outputs.repair }}
+      BUILD_ANDROID: ${{ needs.meta.outputs.build_android }}
+      BUILD_WINDOWS: ${{ needs.meta.outputs.build_windows }}
+      REPO: ${{ github.repository }}
+      BASE_VERSION: ${{ needs.meta.outputs.base_version }}
+      RELEASE_TAG: ${{ needs.meta.outputs.release_tag }}
+      VERSION_NO_V: ${{ needs.meta.outputs.version_no_v }}
     steps:
-      - name: Checkout repository metadata
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-          submodules: false
-
+      - *checkout
       - name: Download built platform artifacts
         uses: actions/download-artifact@v4
         with:
           path: ./artifacts
           pattern: artifact-*
 
-      - name: Verify, merge SHA256SUMS, and publish GitHub Pre-release
+      - name: Check existing pre-release before repair
+        if: env.REPAIR == 'true' && github.ref == 'refs/heads/codex/nikki-clash'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
+          gh api "repos/$REPO/releases/tags/$RELEASE_TAG" > previous.json
+
+      - name: Verify manifests and assemble SHA256SUMS
+        run: |
+          set -euo pipefail
+          node .github/scripts/prepare-release.mjs
+          cat "release_dist/NikkiClash-$VERSION_NO_V-SHA256SUMS"
+
+      - *flutter
+      - name: Check actual download names and hashes against the updater
+        if: env.BUILD_ANDROID == 'true' && env.BUILD_WINDOWS == 'true'
+        run: |
+          set -euo pipefail
+          flutter pub get
+          dart tool/package.dart merge artifacts/artifact-android-arm64 artifacts/artifact-windows-amd64 --out merged
+          dart tool/package.dart check merged
+          sums="NikkiClash-$VERSION_NO_V-SHA256SUMS"
+          cmp "merged/$sums" "release_dist/$sums"
+          (cd release_dist && sha256sum -c "$sums")
+          echo "::notice::Verified three packages for $RELEASE_TAG against the in-app updater"
+          cat "release_dist/$sums" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish GitHub Pre-release
+        if: github.ref == 'refs/heads/codex/nikki-clash' && needs.meta.outputs.should_publish == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          REPAIR: ${{ needs.meta.outputs.repair }}
-          BUILD_ANDROID: ${{ needs.meta.outputs.build_android }}
-          BUILD_WINDOWS: ${{ needs.meta.outputs.build_windows }}
-          REPO: ${{ github.repository }}
-          BASE_VERSION: ${{ needs.meta.outputs.base_version }}
-          RELEASE_TAG: ${{ needs.meta.outputs.release_tag }}
-          VERSION_NO_V: ${{ needs.meta.outputs.version_no_v }}
         run: |
           set -euo pipefail
-          phase='check tag and build selection'
+          phase='assemble release notes'
           trap 'echo "::error::Release failed at $phase (line $LINENO)"' ERR
-          if [ "$REPAIR" = true ]; then
-            git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG"
-            test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
-            gh api "repos/$REPO/releases/tags/$RELEASE_TAG" > previous.json
-          else
-            test "$BUILD_ANDROID" = true && test "$BUILD_WINDOWS" = true || exit 1
-          fi
-          phase='verify manifests and file digests'
-          node .github/scripts/prepare-release.mjs
-          phase='assemble checksums and release notes'
           SUMS_NAME="NikkiClash-${VERSION_NO_V}-SHA256SUMS"
           SUMS_PATH="release_dist/${SUMS_NAME}"
-          cat "$SUMS_PATH"
-
           SHORT_SHA=$(git rev-parse --short HEAD)
           COMMIT_MSG=$(git log -1 --pretty=%s)
 

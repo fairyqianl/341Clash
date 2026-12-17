@@ -70,9 +70,11 @@ void main() {
 
   test('CI runs the unit tests of every Android module that has them', () {
     final workflow =
-        loadYaml(File('.github/workflows/nikki-concord-trial.yml').readAsStringSync())
+        loadYaml(
+          File('.github/workflows/build-android-arm64.yml').readAsStringSync(),
+        )
             as YamlMap;
-    final gradlew = (workflow['jobs']['build']['steps'] as YamlList)
+    final gradlew = (workflow['jobs']['android-arm64']['steps'] as YamlList)
         .cast<YamlMap>()
         .map((step) => step['run'] as String? ?? '')
         .singleWhere((run) => run.contains('./gradlew'));

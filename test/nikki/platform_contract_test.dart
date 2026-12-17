@@ -93,8 +93,15 @@ void main() {
     expect(workflow['concurrency']['cancel-in-progress'], isFalse);
     final publish = jobs['publish'] as YamlMap;
     expect(publish['needs'], containsAll(['android-arm64', 'windows-amd64']));
-    final script = (publish['steps'] as YamlList).last['run'] as String;
-    expect(script, contains('prepare-release.mjs'));
+    final steps = (publish['steps'] as YamlList).cast<YamlMap>();
+    final verify = steps.singleWhere(
+      (step) => step['name'] == 'Verify manifests and assemble SHA256SUMS',
+    );
+    expect(verify['run'], contains('prepare-release.mjs'));
+    final guard = steps.last['if'] as String;
+    expect(guard, contains("github.ref == 'refs/heads/codex/nikki-clash'"));
+    expect(guard, contains("needs.meta.outputs.should_publish == 'true'"));
+    final script = steps.last['run'] as String;
     expect(script, contains('--prerelease'));
   });
 }
