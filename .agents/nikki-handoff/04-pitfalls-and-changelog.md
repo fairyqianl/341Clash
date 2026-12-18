@@ -10,6 +10,7 @@
 - **schema 26→27 与订阅信任**：上游 v0.9.6 将 schema 升到 27，只给 `profiles` 增加 `trust_inbounds`（默认 0，属于上游既有改动，不是暖暖迁移）。升级后旧 URL 订阅默认不信任，应用时移除 `listeners`、`tunnels`、`ss-config`、`vmess-config` 并关闭 `tuic-server`；`iptables`、`ntp.write-to-system` 和自定义 TLS 证书无论是否信任都会关闭或移除。需要保留入站时在订阅编辑页开启「信任此订阅」，该开关可逆；手动 `custom` 与本地 `file` 配置不经过该裁剪。恢复 26 备份会迁移并按 `false` 处理；27 备份仍被 0.9.5 当作未来 schema 拒绝。不要修改迁移 6/7、上游安全策略或备份恢复语义。回归见 `test/database/migration_v1_to_v2_test.dart`（v27 默认值与开关）、`test/views/subscription_trust_test.dart`（开关入口与提示）和 `test/common/task_test.dart`（裁剪范围与计数）。
 - 资源目录按文件保留暖暖素材。整目录覆盖会丢掉上游新增的 `backup_rules.xml` 与 `data_extraction_rules.xml`。Android release 编译让 Flutter 刷新插件注册，避免残留 `integration_test` 引用。
 - 两端试编都检查成品内的网卡地址。Android 另查 DNS、5 个 JNI 和 8 个 C 接口，Windows 核对 DLL → Core → Helper 摘要。Windows 云端覆盖安装和卸载已验证，Android 真机安装、应用内下载更新和双端路由仍待验收。
+- **Windows TUN 补丁统一入口。** `tool/nikki/windows-tun.mjs` 复用 `pin.json` 与 `windows-tun.patch`，区分未应用、完整应用、部分应用、版本不匹配和本地修改；CI 与 `tool/package.dart` 实际打包都调用它，路径经 stdin 传补丁并按目标文件换行符应用，命令级禁用 `core.autocrlf`，避免 Windows/Linux 换行差异。直接 `flutter build windows` 仍不经过该入口，须保留成品地址检查。
 
 ### Android & UI 视觉/性能
 1. **顶栏大片黑幕**：向 `ScaffoldBar` 传 `Colors.transparent`（`0x00000000`，RGB 为纯黑）会导致滚动顶栏渐隐发黑 → 必须传 `palette.scrimBase`（[`lib/ui/scaffold/scaffold.dart`](../../lib/ui/scaffold/scaffold.dart)），`PrismScaffold` 保持透明。
@@ -81,6 +82,7 @@
 | `5c3ed83` ~ `29891f8` | 试编 #9 | Android + Windows | 以 `d09c9b2` 与 FlClash `dc3f620` 为父提交，处理 116 个冲突路径。双端编译、成品检查、原生测试和 Flutter 回归均通过。未签发正式包 |
 | `47256ed` | 试编 #10 | Flutter | 仅改测试摘要。58 项定向检查通过，完整回归 6,852 项通过、8 项跳过，无重跑。未更改应用代码 |
 | `a852538` 至 `a0037ab` | 打包 #29 | 双端 | 统一签名打包和更新校验，551 项定向测试通过。试编分支跳过发布，见 [03 §5](03-build-versioning-and-release.md) |
+| `134b3d0` / `8c378ac` | 统一工作流 #31 / **`v0.9.6.1`** | Android + Windows | `134b3d0` 记录签名与覆盖检查，`8c378ac` 统一 Windows TUN 补丁管理；经 `--ff-only` 合入 `codex/nikki-clash` 后四个任务全部成功，发布 Pre-release（非 Latest），三份产物与统一 `SHA256SUMS` 已独立复算 |
 
 ---
 

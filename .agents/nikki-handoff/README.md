@@ -27,15 +27,15 @@
 | 项目 | 当前状态 |
 | --- | --- |
 | 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，应用内更新免 Token 开箱即用） |
-| 上游主线基线 | 开发线为 FlClash `v0.9.5`（`deba70d`），试编线的 `pubspec.yaml` 为 `0.9.6+2026110401`。同步下一版前先执行 [预演](03-build-versioning-and-release.md)。 |
-| 隔离试编 | **`codex/nikki-concord-096`** 在 `d09c9b2` 上合入 FlClash `v0.9.6`（`dc3f620`），Concord 固定在 `1a5fa60`，Flutter 固定在 `3.50.2`。只推送此分支，见 [03 §5](03-build-versioning-and-release.md)。未合回开发线，未发版。 |
+| 上游主线基线 | 正式开发线已对齐 FlClash `v0.9.6`（`dc3f620`），`pubspec.yaml` 为 `0.9.6+2026110401`；原版备用分支 `main` / `codex/341clash-v0.9.5` 保持 `v0.9.5`（`deba70d`）。同步下一版前先执行 [预演](03-build-versioning-and-release.md)。 |
+| 隔离试编 | **`codex/nikki-concord-096`** 在 `d09c9b2` 上合入 FlClash `v0.9.6`（`dc3f620`），Concord 固定在 `1a5fa60`，Flutter 固定在 `3.50.2`。已于 `8c378ac` 通过 `--ff-only` 合入 `codex/nikki-clash`，试编分支暂保留，见 [03 §5](03-build-versioning-and-release.md)。 |
 | 试编结果 | `29891f8` 在试编 #9 通过 Android ARM64、Windows AMD64 及回归。仅更新测试摘要后，`47256ed` 在 #10 通过 58 项定向检查，完整回归一次通过 6,852 项，跳过 8 项。 |
-| 签名打包 | `a0037ab` 在统一工作流 #29 通过 551 项定向测试、Android 签名、Windows 覆盖安装和三份产物的更新校验。候选 `v0.9.6.1` 未发布，实机验收范围见 [03 §5](03-build-versioning-and-release.md)。 |
+| 签名打包 | `a0037ab` 在统一工作流 #29 通过 551 项定向测试、Android 签名、Windows 覆盖安装和三份产物的更新校验。`8c378ac` 在统一工作流 #31（run `50316788706`）四个任务全部通过，已发布 `v0.9.6.1` Pre-release（非 Latest），三份产物与统一清单已复核，见 [03 §5](03-build-versioning-and-release.md)。 |
 | 定制入口 | [品牌与隔离标识](../../lib/common/nikki_identity.dart)、[一次性配置迁移](../../lib/nikki/upgrades.dart)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络默认值](../../android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt)。纯展示组件保留在 `lib/ui/nikki/`。 |
 | 原版备用分支 | `main`（`603aa66`）/ `codex/341clash-v0.9.5` —— 原版 `341Clash`（Android `com.sqlpxc.clash341`）；平时保持冻结，仅在原版出问题需重编时使用 |
 | 当前活跃分支 | **`codex/nikki-clash`** —— Android + Windows 双端持续更新线（小范围自用） |
-| 最新功能提交 | `1162efa` 排除虚拟网卡，`99e3bdd` 保留代理分组焦点，`4ea405b` 适配大字号。`4c066e9` 全量回归通过，`44cd3ac` 将签名前检查扩至 29 个文件并发布。详见 [验证记录](04-pitfalls-and-changelog.md) |
-| 已发布 Pre-release | `v0.9.5`（`43f8b0f`，Android）→ `v0.9.5.1`（`8f683d8`，Android）→ `v0.9.5.2`（`7c18f03`，开始双端统一发布）→ `v0.9.5.3`（`f38a0cf`）→ `v0.9.5.4`（`de1ffe5`）→ **`v0.9.5.5`**（`44cd3ac`，Android ARM64 + Windows AMD64，三份产物 SHA-256 已独立复算） |
+| 最新功能提交 | `8c378ac` 统一 Windows TUN 补丁管理并作为 `v0.9.6.1` 发布提交；更早 `1162efa` 排除虚拟网卡，`99e3bdd` 保留代理分组焦点，`4ea405b` 适配大字号。详见 [验证记录](04-pitfalls-and-changelog.md) |
+| 已发布 Pre-release | `v0.9.5`（`43f8b0f`，Android）→ `v0.9.5.1`（`8f683d8`，Android）→ `v0.9.5.2`（`7c18f03`，开始双端统一发布）→ `v0.9.5.3`（`f38a0cf`）→ `v0.9.5.4`（`de1ffe5`）→ `v0.9.5.5`（`44cd3ac`）→ **`v0.9.6.1`**（`8c378ac`，FlClash `v0.9.6` / Concord `1a5fa60`，Android ARM64 + Windows AMD64，三份产物与统一 SHA256SUMS 已独立复算） |
 | Android 标识 | `applicationId = "com.sqlpxc.nikkiclash"`；Kotlin `namespace` 与 MethodChannel 保持 `com.sqlpxc.clash341` |
 | Windows 标识 | `NikkiClash.exe` / `NikkiClashCore.exe` / `NikkiClashHelperService` / `\\.\pipe\NikkiClashCore_*` / `com.sqlpxc\NikkiClash` / Inno `app_id = 9E4A2D18-7B3F-4C6E-A195-3D8F6B2E40C7` |
 | 统一 CI 文件 | [`.github/workflows/build-android-arm64.yml`](../../.github/workflows/build-android-arm64.yml)。回归用 `[test only]` 或 `platforms=tests`，详见 [03 §3](03-build-versioning-and-release.md)。 |
@@ -72,7 +72,7 @@
    - 除非明确要求，不改设置菜单翻译（`lib/l10n/`、`arb/`）与 `core/` 代理核心逻辑。
    - 遵守 `AGENTS.md` 脱敏要求：**严禁向仓库文件写入本机用户名、本机绝对路径、主机名或个人邮箱**。
 4. **版本与发布红线**：
-   - 前三位严格对齐 `pubspec.yaml` 主线版本号（开发线 `0.9.5`，试编线 `0.9.6`），NikkiClash 修订只递增第 4 位（`vX.Y.Z.N`）。
+   - 前三位严格对齐 `pubspec.yaml` 主线版本号（正式线 `0.9.6`），NikkiClash 修订只递增第 4 位（`vX.Y.Z.N`）。
    - NikkiClash **永远发布为 Pre-release（绝不设为 Latest）**，且必须附带合并后的 `NikkiClash-<version>-SHA256SUMS`。
 
 ---
