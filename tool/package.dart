@@ -187,6 +187,15 @@ List<Step> planBuild(
   final splitArches = androidArches
       .where((arch) => arch != ReleaseArch.universal)
       .toList();
+  if (context.os == ReleaseOs.windows) {
+    steps.add(
+      Command(
+        'node',
+        ['tool/nikki/windows-tun.mjs'],
+        workingDirectory: context.root,
+      ),
+    );
+  }
   if (context.os != ReleaseOs.android || splitArches.isNotEmpty) {
     steps.add(
       Command(

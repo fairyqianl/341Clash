@@ -78,13 +78,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C concord rev-parse HEAD)" = "$(node -p "require('./.agents/nikki-handoff/upstream/pin.json').concord")"
-          git -C concord apply --ignore-space-change ../tool/nikki/windows-tun.patch
+          node tool/nikki/windows-tun.mjs
           bundle=concord/assets/ca-certificates.crt
           curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
           echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
           flutter pub get
           flutter gen-l10n
+      - name: Check Windows TUN patch manager
+        run: node --test tool/nikki/windows-tun.test.mjs
       - name: Check release assembly and single-platform repairs
         run: node --test .github/scripts/prepare-release.test.mjs
 

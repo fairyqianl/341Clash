@@ -7,6 +7,7 @@
 - 统一工作流 #28 按文本提取签名指纹时校验失败，日志不足以确定原因。#29 在打包前用 `keytool` 核对签名证书，打包后用 [apksigner](https://developer.android.com/tools/apksigner) 验证新旧 APK 并各导出唯一证书，对 DER 字节计算 SHA-256。三处均与固定指纹一致。不要依赖输出标签或跳过签名检查。
 - `codex/nikki-concord-096` 的 #6 和 #9 都曾单独重跑 `test/providers/setup_action_test.dart`。#9 单跑 290 项通过，#10 首轮未复现。该文件在当前分组中独占入口，首次失败原因未确定。复发时查看摘要中的 `Before retry` 和 `First failure`。
 - 上游第 6、7 步迁移与暖暖版重号。保留暖暖版玫瑰粉和更新通道迁移，不重跑上游重号迁移。第 7 步完成后保留手动选择的更新通道。
+- **schema 26→27 与订阅信任**：上游 v0.9.6 将 schema 升到 27，只给 `profiles` 增加 `trust_inbounds`（默认 0，属于上游既有改动，不是暖暖迁移）。升级后旧 URL 订阅默认不信任，应用时移除 `listeners`、`tunnels`、`ss-config`、`vmess-config` 并关闭 `tuic-server`；`iptables`、`ntp.write-to-system` 和自定义 TLS 证书无论是否信任都会关闭或移除。需要保留入站时在订阅编辑页开启「信任此订阅」，该开关可逆；手动 `custom` 与本地 `file` 配置不经过该裁剪。恢复 26 备份会迁移并按 `false` 处理；27 备份仍被 0.9.5 当作未来 schema 拒绝。不要修改迁移 6/7、上游安全策略或备份恢复语义。回归见 `test/database/migration_v1_to_v2_test.dart`（v27 默认值与开关）、`test/views/subscription_trust_test.dart`（开关入口与提示）和 `test/common/task_test.dart`（裁剪范围与计数）。
 - 资源目录按文件保留暖暖素材。整目录覆盖会丢掉上游新增的 `backup_rules.xml` 与 `data_extraction_rules.xml`。Android release 编译让 Flutter 刷新插件注册，避免残留 `integration_test` 引用。
 - 两端试编都检查成品内的网卡地址。Android 另查 DNS、5 个 JNI 和 8 个 C 接口，Windows 核对 DLL → Core → Helper 摘要。Windows 云端覆盖安装和卸载已验证，Android 真机安装、应用内下载更新和双端路由仍待验收。
 

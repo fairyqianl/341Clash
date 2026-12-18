@@ -67,7 +67,7 @@ Windows 的 `Tun.device` 默认取 `appName`。修改网卡名时同步检查[�
 
 - Windows Helper 协议由 8 升到 10，Dart 客户端和服务要同版。上游将管道校验从 `hub.rs` 移至 `services/helper/src/service/protocol.rs`，服务名和注册表键来自 `services/helper/names.txt`。后续同步仍须核对 `artifact_set.dart`、`coreFileName`、CMake 和 Inno 的服务、进程及卸载目录。保留暖暖版独立标识，不能让安装器清理原版数据。
 - 已在上游正式便携包内核对 `concord_tsnet.dll` 的 SHA-256 嵌入 Core，Core 的 SHA-256 嵌入 Helper。按 DLL → Core → Helper 的顺序固定最终字节，签名后重核摘要，检查 `tool/src/package/tsnet_pin.dart` 和构建参数 `CORE_LIBRARY`。
-- Concord 的 `crates/engine/src/apply.rs` 用 `inet4_of(profile.dns.fake_ip_range)` 推导 IPv4，单改默认值无法覆盖自定义地址池。[临时测试](upstream/nikki_probe.rs) 在 `options_of` 之后模拟覆盖 Windows 地址，调用 `plan_desktop(Os::Windows, ...)` 核验网关。启用自动路由时，`crates/tun/src/device/windows.rs` 取 `next_host()` 配置 DNS。[试编补丁](../../tool/nikki/windows-tun.patch) 在 `crates/engine/src/engine/tun.rs` 的 `reconcile_tun` 中仅对 Windows 生效。直接构建未打补丁的子模块会用上游默认地址。更换核心版本时先确认补丁仍可应用，再检查成品地址与真实路由。
+- Concord 的 `crates/engine/src/apply.rs` 用 `inet4_of(profile.dns.fake_ip_range)` 推导 IPv4，单改默认值无法覆盖自定义地址池。[临时测试](upstream/nikki_probe.rs) 在 `options_of` 之后模拟覆盖 Windows 地址，调用 `plan_desktop(Os::Windows, ...)` 核验网关。启用自动路由时，`crates/tun/src/device/windows.rs` 取 `next_host()` 配置 DNS。[试编补丁](../../tool/nikki/windows-tun.patch) 在 `crates/engine/src/engine/tun.rs` 的 `reconcile_tun` 中仅对 Windows 生效。补丁由 [windows-tun.mjs](../../tool/nikki/windows-tun.mjs) 统一管理：先核对 `pin.json` 的 Concord 提交，再区分未应用、完整应用、部分应用和本地修改，幂等应用工作树补丁且不改子模块提交指针。CI 的 meta 任务和 `tool/package.dart` 的 Windows 构建都调用它；`package.dart --dry-run` 不执行该步骤。直接 `flutter build windows` 不经过 `package.dart`，其共享构建钩子（`plugins/setup`）属于上游源码，本轮未改，仍可能漏打补丁。更换核心版本时先重跑脚本，再检查成品地址与真实路由。
 
 ## 5. Windows 真机待核验清单
 
