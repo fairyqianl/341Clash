@@ -13,7 +13,7 @@
 
 ---
 
-## 2. 后台两段式低内存机制（从 300–500 MB 压至 ~80–130 MB）
+## 2. 后台两段式低内存机制
 
 ### 架构前提
 旧版实机记录中，Android 的 `MainActivity` 存活时，`FlutterEngine`（Dart VM + Impeller Vulkan 上下文）曾常驻约 220–380 MB。试编线尚未实测内存。
@@ -27,7 +27,7 @@
 1. **阶段一（切后台 1.5s–1.8s，热恢复秒开）**：
    - [`MainActivity.kt`](../../android/app/src/main/kotlin/com/sqlpxc/clash341/MainActivity.kt) 在 `onStop()` 及 `onTrimMemory(>= TRIM_MEMORY_UI_HIDDEN)` 立即调用 `sendMemoryPressureWarning()`。
    - [`lib/nikki/home_shell.dart`](../../lib/nikki/home_shell.dart)（`_NikkiHomeShellState`）在 Android 后台持续 `1.5s` 且处于首页根路由时，卸载 4 个标签页子树改为纯色占位，并清理 `clearNonCoreUiCaches()` + `clearIconMemoryCaches()`。
-   - [`lib/manager/app_manager.dart`](../../lib/manager/app_manager.dart) 在后台 `1.8s` 后再次清缓存，并在核心已连接时触发 `api.releaseMemory()` 请求核心回收内存。
+   - [`lib/manager/app_manager.dart`](../../lib/manager/app_manager.dart) 在界面隐藏约 `1.8s` 后只清理 UI 及图标缓存。Concord `1a5fa60` 的 `core.releaseMemory` 会先重置出站会话，`AppStateManager` 不得在退后台时自动调用。保留[内存详情页手动释放](../../lib/views/dashboard/widgets/memory_detail.dart)和系统内存压力处理。参见[双端回归](../../test/nikki/background_trim_test.dart)。
 
 2. **阶段二（切后台约 11.5s = 1.5s 休眠 + 10s 宽限，自动销毁 `FlutterEngine`）**：
    - 调用链路：[`lib/nikki/home_shell.dart`](../../lib/nikki/home_shell.dart) → [`lib/plugins/app.dart`](../../lib/plugins/app.dart)（`setBackgroundUiReleaseAllowed`）→ [`AppPlugin.kt`](../../android/app/src/main/kotlin/com/sqlpxc/clash341/plugins/AppPlugin.kt) → [`MainActivity.kt`](../../android/app/src/main/kotlin/com/sqlpxc/clash341/MainActivity.kt)。
@@ -64,6 +64,6 @@ Windows 试编使用 [独立补丁](../../tool/nikki/windows-tun.patch)。Androi
 
 ### FlClash v0.9.6 隔离试编
 
-旧的 `ServiceController.runtime` 已停用。实际状态在 `ServiceState.machine.runtime`，`isRunRequested` 表示运行意图。Dart 在保存配置前后均核对服务状态，要求已知、稳定、未暂停且正在运行的有效 VPN 参数与请求一致。原生侧仍核对前后台、页面许可和运行状态。Dart 释放内存的入口已变成 `coreHandlerProvider` 返回对象的 `api.releaseMemory()`。
+旧的 `ServiceController.runtime` 已停用。实际状态在 `ServiceState.machine.runtime`，`isRunRequested` 表示运行意图。Dart 在保存配置前后均核对服务状态，要求已知、稳定、未暂停且正在运行的有效 VPN 参数与请求一致。原生侧仍核对前后台、页面许可和运行状态。手动释放调用 `coreHandlerProvider` 返回对象的 `api.releaseMemory()`。
 
 新链路由 `Mobile.kt`、`libcore_jni.so` 与 `libconcord.so` 组成，正式 APK 还带 `libconcord_tsnet.so`。映射命名空间时同步检查 `glue.rs` 的 JNI 类名、回调接口和 `consumer-rules.pro`。上游 `VpnService` 通过 `tunAddress` 和 `tunDns` 把参数交给 Concord。保留现有双栈地址和精确 DNS 路由，实机测试 IPv6 开关、绕过私网及 VPN 重启。[FilesProvider](../../android/service/src/main/java/com/sqlpxc/clash341/service/FilesProvider.kt) 同时保护 `NikkiClash.lock` 和旧的 `FlClash.lock`。

@@ -94,14 +94,6 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       }
       clearNonCoreUiCaches();
       clearIconMemoryCaches();
-      if (ref.read(coreStatusProvider) == CoreStatus.connected) {
-        unawaited(
-          ref
-              .read(coreHandlerProvider)
-              .api.releaseMemory()
-              .catchError((Object _) {}),
-        );
-      }
     });
   }
 

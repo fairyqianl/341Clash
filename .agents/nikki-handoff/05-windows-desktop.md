@@ -41,7 +41,7 @@ Dart 的程序、核心、服务、管道前缀和锁文件名集中在 [`lib/co
    - 4 态系统托盘图标：`assets/images/tray/windows/status_1.ico` ~ `status_4.ico`（约 25–27 KB 多分辨率 `.ico`）。
 6. **桌面端内存行为**：
    - `configureNikkiImageCacheLimits()` 桌面端上限放宽至 **64 MB / 160 张**（见 [`lib/nikki/nikki_memory_guard.dart`](../../lib/nikki/nikki_memory_guard.dart)）。
-   - [`lib/nikki/home_shell.dart`](../../lib/nikki/home_shell.dart) 中 `initState` 注册监听前显式限制 `if (!system.isAndroid) return;`，Windows 切后台或最小化到托盘**不会**触发休眠或销毁 UI。
+   - [`lib/nikki/home_shell.dart`](../../lib/nikki/home_shell.dart) 中 `initState` 注册监听前显式限制 `if (!system.isAndroid) return;`，Windows 切后台或最小化到托盘**不会**触发休眠或销毁 UI。公共 `AppStateManager` 在收到隐藏事件且仍不可见时只清理界面缓存，保留代理会话。详见 [02 §2](02-android-memory-and-network.md)。
 
 ---
 
