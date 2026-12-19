@@ -87,7 +87,7 @@ void main() {
         'staged', () {
       final project = File(
         'macos/Runner.xcodeproj/project.pbxproj',
-      ).readAsStringSync();
+      ).readAsStringSync().replaceAll('\r\n', '\n');
       String phase(String name) => RegExp(
         '/\\* $name \\*/ = \\{\\n(.*?)\\n\\t\\t\\};',
         dotAll: true,

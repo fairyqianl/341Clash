@@ -4,7 +4,8 @@ import 'package:fl_clash/common/constant.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
-String _read(String path) => File(path).readAsStringSync();
+String _read(String path) =>
+    File(path).readAsStringSync().replaceAll('\r\n', '\n');
 
 YamlMap _yaml(String path) => loadYaml(_read(path)) as YamlMap;
 
