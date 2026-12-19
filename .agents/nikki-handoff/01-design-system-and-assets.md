@@ -52,6 +52,8 @@ Android 与 Windows 共用同一套**绘本卡通珠宝琉璃风**，不退回�
 
 ---
 
+花环通过 `CustomPainter` 监听 `_orbit`，动画仅触发绘制。保持原有转幅、停转、悬停、焦点与明暗配色。[花环测试](../../test/nikki/wreath_test.dart) 检查动画期间画笔复用和停止条件。真实帧耗时按[性能复测](../../tool/nikki/performance.md)另测。
+
 ## 4. 已改造的业务页面与窗口壳层清单
 
 ### 跨端公共层

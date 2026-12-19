@@ -1,6 +1,6 @@
 # 05 · Windows 桌面端架构与共存隔离规范
 
-本页整理自 `codex/nikki-clash` 分支提交 `7c18f03`（已随标签 **`v0.9.5.2`** 发布），汇总 Windows 桌面版 **NikkiClash** 的全链路隔离标识、桌面端 UI 改造、打包自更新机制以及真机验收注意事项。
+本页记录 Windows 桌面版 **NikkiClash** 的共存标识、界面、打包更新与真机验收。`v0.9.6.1` 已切换到 Concord。更早版本的 Go 实现仅用于核对历史升级路径。
 
 ---
 
@@ -57,7 +57,7 @@ Dart 的程序、核心、服务、管道前缀和锁文件名集中在 [`lib/co
 
 Windows 的 `Tun.device` 默认取 `appName`。修改网卡名时同步检查[内网地址和扫码选卡](02-android-memory-and-network.md)，避免把虚拟 IP 显示给局域网中的其他设备。
 
-- 已发布的 v0.9.5.5 在 Go 层覆盖 Windows 网卡地址。v0.9.6 试编改用下面的 Concord 补丁，保留原 Fake-IP 池和路由排除项。
+- 已发布的 v0.9.5.5 在 Go 层覆盖 Windows 网卡地址。自 v0.9.6.1 起改用下面的 Concord 补丁，保留原 Fake-IP 池和路由排除项。
 - IPv4 使用 `192.168.174.101/30`。仅将单个上游默认 IPv6 地址替换为 `fd7a:3c91:e4b2::101/126`。IPv6 关闭、空列表和其他自定义地址不动。v0.9.5.5 启用默认 DNS 时 [sing-tun](https://github.com/MetaCubeX/sing-tun/blob/v0.4.29/tun.go#L163-L193) 取相邻地址 `192.168.174.102` 和 `fd7a:3c91:e4b2::102`。Windows 通过虚拟网卡直连子网到达 DNS，不套用 Android 的 VPN 路由 API。
 - [协议注册](../../plugins/rust_api/rust/src/launch/windows.rs) 尊重已有 `clash`、`clashmeta`、`flclash` 处理程序，只注册空缺项或修复已失效的本程序路径。[系统代理](../../plugins/rust_api/rust/src/proxy/windows.rs) 按 LAN 和拨号连接分别记录写入成功的设置，退出及注销时核对模式、服务器及绕过列表或 PAC URL。两程序写入完全一致的值时无法区分所有者。安装器另起进程判断失效代理，缺少进程内记录，不能凭本机端口无监听判定归属。强退残留与误清其他客户端仍需隔离实测。
 - 安装及卸载按 `launch/entries.rs` 的完整命令识别本机启动项和 URL 处理程序，限定为同目录的主程序，进程筛选也只匹配当前安装目录的三个可执行文件。其他程序的参数含安装目录、子目录有便携副本或自定义参数时不应改写。静默更新仅在提权启动失败时可直接提示，安装器已经启动不代表后续安装成功。
@@ -74,10 +74,10 @@ Windows 的 `Tun.device` 默认取 `appName`。修改网卡名时同步检查[�
 
 ## 5. Windows 真机待核验清单
 
-> 已复核 `v0.9.5.5` 的 APK 和便携 ZIP。`classes.dex` 与 `NikkiClashCore.exe` 均含 `192.168.174.101/30` 和 `fd7a:3c91:e4b2::101/126`。Android 另含两个 DNS 地址，Windows 由 sing-tun 推导，Go 测试已验证。单元测试不创建真实虚拟网卡，也不切换宿主机系统代理。以下场景需实机核验。
+> 已复核 `v0.9.5.5` 的 APK 和便携 ZIP。`classes.dex` 与 `NikkiClashCore.exe` 均含 `192.168.174.101/30` 和 `fd7a:3c91:e4b2::101/126`。Android 另含两个 DNS 地址，该版本的 Windows 由 sing-tun 推导，Go 测试已验证。当前 Windows 使用 Concord，须重新验证网卡、DNS、路由和停用清理。单元测试不创建真实虚拟网卡，也不切换宿主机系统代理。以下场景需实机核验。
 1. 安装版首次安装、卸载清理及与原版 `FlClash` / `341Clash` 同时运行是否完全独立无冲突。
 2. 开启 TUN 模式时 `NikkiClashHelperService` 的安装、提权启动、命名管道 `\\.\pipe\NikkiClashCore_*` 握手及卸载服务是否正常。
 3. 明暗切换、纯黑模式、开启/关闭「侧边栏模糊」以及 1280×720 / 高 DPI 缩放下侧边栏、标题栏、请求页与 4 态托盘图标显示是否清晰协调。
-4. 安装版在「关于 → 检查更新（预览版通道）」下能否正确识别后续 `v0.9.5.3+` 并完成 `SHA256SUMS` 校验与静默升级。
+4. 安装版在「关于 → 检查更新（预览版通道）」下能否正确识别高于当前版本的四段预发布版本并完成 `SHA256SUMS` 校验与静默升级。
 5. 开启 TUN，分别检查绕过私网开关两种状态。使用 `Get-NetIPAddress -InterfaceAlias NikkiClash`、`Get-DnsClientServerAddress -InterfaceAlias NikkiClash`、`Find-NetRoute -RemoteIPAddress 192.168.174.102` 和 `Resolve-DnsName example.org -Server 192.168.174.102` 核对默认网卡地址、DNS 和实际解析。自定义设备名时替换别名，IPv6 启用时也检查对应地址。遇到 LAN 使用相同子网时核对路由冲突。
 6. 其他客户端先注册协议、后接管代理两种顺序分别核对。退出 NikkiClash 后其链接处理程序和新代理应仍然有效。

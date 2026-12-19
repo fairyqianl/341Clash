@@ -1,6 +1,6 @@
 # 02 · Android 内存治理、后台自动释放与 TUN 防检测架构
 
-> 本页机制仅针对 **Android** 平台；桌面端（Windows）在 `lib/nikki/home_shell.dart` 中已通过 `if (!system.isAndroid) return;` 显式跳过后台休眠与 `FlutterEngine` 销毁逻辑。
+> VPN 服务与引擎销毁仅适用于 **Android**。双端共用图标预取与 Core 订阅逻辑。桌面端（Windows）在 `lib/nikki/home_shell.dart` 中已通过 `if (!system.isAndroid) return;` 显式跳过后台休眠与 `FlutterEngine` 销毁逻辑。
 
 ## 1. 前台显存与图片内存治理
 
@@ -15,12 +15,14 @@
 
 [代理图标](../../lib/widgets/icon.dart) 的 Base64 与远程字节缓存各按 16 MiB 预算管理，失败的 Base64 按键的 UTF-16 长度计费，空远程响应不当成命中。清空时递增代次，旧请求可继续向仍在使用的组件交付图像，不再回填字节缓存或启动后续预解码。已经启动的解码不保证可取消。参见[异步回归](../../test/nikki/icon_cache_test.dart)。以上均为策略上限，不能作为实测内存。
 
+双端 `appVisibleProvider` 为假时，组图标和封面变化只标记待预取。回前台只读最新集合，避免按历史变更逐次重放。[Core 订阅](../../lib/core/api/core_watch.dart) 暂停时若首次打开或重新同步，仍提交快照，恢复时再发初始事件额度。见[暂停与重同步测试](../../test/core/api/core_client_test.dart)。
+
 ## 2. 后台两段式低内存机制
 
 ### 架构前提
-旧版实机记录中，Android 的 `MainActivity` 存活时，`FlutterEngine`（Dart VM + Impeller Vulkan 上下文）曾常驻约 220–380 MB。试编线尚未实测内存。
+旧版实机记录中，Android 的 `MainActivity` 存活时，`FlutterEngine`（Dart VM + Impeller Vulkan 上下文）曾常驻约 220–380 MB。该历史记录不能推定当前版本占用，复测见[双端采样说明](../../tool/nikki/performance.md)。
 
-试编线使用 Concord。前台 VPN 服务可独立于 Flutter 引擎运行。
+自 `v0.9.6.1` 起使用 Concord。前台 VPN 服务可独立于 Flutter 引擎运行。
 - `MainActivity.onDestroy()` 取消释放定时并调用 `ServiceState.detachFlutterEngine`，不主动停止 VPN。
 - 再次打开应用时，`SetupAction._restoreStatus()` 核对恢复快照和最新运行请求。服务仍在线且期间没有新意图时可恢复已有会话。持续连接与恢复耗时须用真机复核。
 

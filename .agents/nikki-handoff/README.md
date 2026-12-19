@@ -1,6 +1,6 @@
 # NikkiClash 长期维护与助手无损交接入口（Start Here）
 
-本目录是 **NikkiClash（Android + Windows 双端个人定制版，正式开发线基于 `FlClash v0.9.5`，隔离试编线基于 `v0.9.6`）** 的唯一权威上下文与长期维护手册。根目录 [`AGENTS.md`](../../AGENTS.md) 已将本页设为 `codex/nikki-clash` 分支的首选入口。
+本目录是 **NikkiClash（Android + Windows 双端个人定制版，正式开发线已对齐 `FlClash v0.9.6`，使用 Concord）** 的唯一权威上下文与长期维护手册。根目录 [`AGENTS.md`](../../AGENTS.md) 已将本页设为 `codex/nikki-clash` 分支的首选入口。
 
 **任何新接手的 AI 助手（Claude Code、Codex、Antigravity、Cursor、OpenCode 等），先读本页再按任务阅读对应专题文档，即可在零历史对话依赖下无损继续开发、排查与发版。**
 
@@ -27,7 +27,7 @@
 | 项目 | 当前状态 |
 | --- | --- |
 | 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，应用内更新免 Token 开箱即用） |
-| 上游主线基线 | 正式开发线已对齐 FlClash `v0.9.6`（`dc3f620`），`pubspec.yaml` 为 `0.9.6+2026110401`；原版备用分支 `main` / `codex/341clash-v0.9.5` 保持 `v0.9.5`（`deba70d`）。同步下一版前先执行 [预演](03-build-versioning-and-release.md)。 |
+| 上游主线基线 | 正式开发线已对齐 FlClash `v0.9.6`（`dc3f620`），`pubspec.yaml` 为 `0.9.6+2026110401`；原版备用分支 `main` / `codex/341clash-v0.9.5` 保持 `v0.9.5`（`deba70d`）。同步下一版先看[版本发现和预演](03-build-versioning-and-release.md)。预演使用 `candidate.json`，正式构建使用 `pin.json`。 |
 | 隔离试编 | **`codex/nikki-concord-096`** 在 `d09c9b2` 上合入 FlClash `v0.9.6`（`dc3f620`），Concord 固定在 `1a5fa60`，Flutter 固定在 `3.50.2`。已于 `8c378ac` 通过 `--ff-only` 合入 `codex/nikki-clash`，试编分支暂保留，见 [03 §5](03-build-versioning-and-release.md)。 |
 | 试编结果 | `29891f8` 在试编 #9 通过 Android ARM64、Windows AMD64 及回归。仅更新测试摘要后，`47256ed` 在 #10 通过 58 项定向检查，完整回归一次通过 6,852 项，跳过 8 项。 |
 | 签名打包 | `a0037ab` 在统一工作流 #29 通过 551 项定向测试、Android 签名、Windows 覆盖安装和三份产物的更新校验。`8c378ac` 在统一工作流 #31（run `50316788706`）四个任务全部通过，已发布 `v0.9.6.1` Pre-release（非 Latest），三份产物与统一清单已复核，见 [03 §5](03-build-versioning-and-release.md)。 |
@@ -44,7 +44,7 @@
 
 ## 3. 本机环境约束与开发工作方式
 
-- **本机无 Flutter / Dart / Go / Rust(`cargo`) / Java / Android SDK / Gradle / Inno Setup / `gh` CLI**：
+- **当前工作区默认没有 Flutter / Dart / Go / Rust(`cargo`) / Java / Android SDK / Gradle / Inno Setup / `gh` CLI**。先核对实际可用工具。隔离副本可以做部分本地验证，完整构建仍看双端流水线。
   - 本机不能运行 `flutter analyze`、`flutter test`、`build_runner`、`cargo test` 或本地打包；`plugins/prism_ui` 在本地工作区可能为未初始化 submodule。
   - **全部编译、Rust Helper 单测、签名与 Pre-release 发布均由 GitHub Actions 云端执行**（`ubuntu-latest` 编 Android ARM64、`windows-2022` 编 Windows AMD64 `setup.exe` + `portable.zip`、末尾合并统一 `SHA256SUMS` 发版）。
 - **本机 Git**：

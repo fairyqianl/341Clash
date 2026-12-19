@@ -43,6 +43,9 @@
 
 ### 上游同步与回归检查
 
+- Windows 上跨文件 lint 的豁免和阈值按[相对仓库路径](../../test/lint/repo_path.dart)比对。源文件含 CRLF 时先统一 Xcode 工程文本换行。更新测试使用独立目录。只解压源码会缺失依赖 `git ls-files` 的覆盖检查，使用有索引的副本复测，保留原断言。
+- 预演 `v0.9.7-pre.1+1`（`a0b528c`）时，Android 映射和临时保留 11 张已审核图片让 38 条冲突剩 23 条，另有 4 条身份复核项。预览版新增迁移 8、9，需保留用户颜色。升级前按[预演说明](03-build-versioning-and-release.md)重算，不能将预览版结果当成稳定版。
+
 - **同名标签指向不同提交。** 上游 FlClash 的 `v0.9.5` 是 `deba70d`，本仓库远端的 `v0.9.5` 是 `43f8b0f`。用完整 SHA 或独立命名空间保存上游引用，避免强制覆盖同名标签。
 - **第三阶段正式版预演。** `3087c90` 对照 [v0.9.6](https://github.com/concord-net/FlClash/tree/dc3f620159197a3bfeb99f6d70185266d314de42)，共同祖先 `deba70d`。上游改动 1,187 个路径，直接冲突 116 个，模拟映射后 71 个，Android 从 60 个降至 15 个。另有 15 个标识复核候选文件未出现在映射冲突列表。上游 `lib/database/migration.dart` 仍使用第 6、7 步，`lib/pages/home.dart` 在正式版再次冲突。合入时保留暖暖版已发布的迁移步骤和 `NikkiHomeShell`。
 - **独立验证范围。** [Concord 固定提交](https://github.com/concord-net/concord/tree/1a5fa60285bc2a864a5cd539c55a81f13b31eba0) 在第三阶段仅用于临时验证，第四阶段已用于隔离试编。上游正式版 ARM64 APK、Windows 便携 ZIP 的 SHA-256 均与发布清单和 GitHub 摘要一致。APK 含 5 个 JNI 方法名和 8 个 Concord C 接口名。Windows 包内 DLL、Core、Helper 的摘要依赖见 [05 §4](05-windows-desktop.md)。没有安装或启动上游软件。
