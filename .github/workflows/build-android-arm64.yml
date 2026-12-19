@@ -142,6 +142,8 @@ jobs:
               test/common/app_update_test.dart test/common/release_asset_test.dart \
               test/common/proxy_test.dart test/core/transport_test.dart \
               test/common/release_version_test.dart test/database/migration_test.dart \
+              test/database/migration_v1_to_v2_test.dart test/views/subscription_trust_test.dart \
+              test/core/api/core_client_test.dart test/common/task_test.dart \
               test/lint/superellipse_corners_test.dart test/lint/ui_layering_test.dart \
               test/common/request_test.dart test/core/desktop/helper_service_key_test.dart \
               test/tool test/core/desktop/transport_test.dart \
