@@ -47,10 +47,13 @@ class _IconBytesCache {
     return _entries[key] = _entries.remove(key);
   }
 
+  int _cost(String key, Uint8List? value) =>
+      value?.lengthInBytes ?? key.length * 2;
+
   void operator []=(String key, Uint8List? value) {
     remove(key);
-    final size = value?.lengthInBytes ?? 0;
-    if (size > maxBytes) {
+    final size = _cost(key, value);
+    if (size == 0 || size > maxBytes) {
       return;
     }
     _entries[key] = value;
@@ -61,7 +64,9 @@ class _IconBytesCache {
   }
 
   void remove(String key) {
-    _bytes -= _entries.remove(key)?.lengthInBytes ?? 0;
+    if (_entries.containsKey(key)) {
+      _bytes -= _cost(key, _entries.remove(key));
+    }
   }
 
   void clear() {
@@ -72,10 +77,12 @@ class _IconBytesCache {
 
 final _decodedIcons = _IconBytesCache(_maxCachedIconBytes);
 final _remoteIcons = _IconBytesCache(_maxCachedIconBytes);
+var _iconCacheGeneration = 0;
 
 /// Releases cached decoded / downloaded proxy-icon byte buffers without
 /// touching core proxy state. Icons re-decode lazily when the UI returns.
 void clearIconMemoryCaches() {
+  _iconCacheGeneration++;
   _decodedIcons.clear();
   _remoteIcons.clear();
 }
@@ -252,7 +259,9 @@ set readRemoteIcon(Stream<Uint8List> Function(String src)? value) {
 }
 
 Stream<Uint8List> _loadRemoteIcon(String src) {
-  return _readRemoteIcon(src).map((bytes) {
+  final generation = _iconCacheGeneration;
+  return _readRemoteIcon(src).where((bytes) => bytes.isNotEmpty).map((bytes) {
+    if (generation != _iconCacheGeneration) return bytes;
     final current = _remoteIcons[src];
     final next = current != null && listEquals(current, bytes)
         ? current
@@ -282,6 +291,7 @@ Future<void> _decodeAhead(Uint8List bytes) {
 }
 
 Future<void> precacheTargetIcons(Iterable<String> srcs) async {
+  final generation = _iconCacheGeneration;
   final pending = srcs
       .toSet()
       .where(
@@ -293,6 +303,7 @@ Future<void> precacheTargetIcons(Iterable<String> srcs) async {
       .map((src) async {
         try {
           await for (final bytes in _loadRemoteIcon(src)) {
+            if (generation != _iconCacheGeneration) return;
             if (!src.isSvg) {
               await _decodeAhead(bytes);
             }
