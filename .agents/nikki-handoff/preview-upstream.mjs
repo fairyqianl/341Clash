@@ -5,6 +5,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { migrationInfo, migrationReview } from './upstream/migrations.mjs';
+import { brandAssets, keepBrand, mapAndroidSource } from './upstream/mapping.mjs';
 import { previewTarget, verifyTarget } from './upstream/target.mjs';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
@@ -34,7 +35,7 @@ function migrationAt(rev) {
   return migrationInfo(path => git(['show', rev + ':' + path], null, [0, 128]).toString());
 }
 
-function reportToActions({ tag, target, concord, direct, mapped, migrations, identityReview }) {
+function reportToActions({ tag, target, concord, direct, mapped, kept, manual, migrations, identityReview }) {
   if (!migrations.incomingPath || migrations.local === null || migrations.overlap === null ||
       !migrations.nikki.length || migrations.conflicts.some(item => !item.incoming)) {
     throw Error('Unable to identify configuration migrations, check the preview report');
@@ -45,6 +46,7 @@ function reportToActions({ tag, target, concord, direct, mapped, migrations, ide
     'Concord ' + concord,
     'Conflict paths after Android mapping: ' + direct.total + ' → ' + mapped.total +
       ' (Android ' + direct.android + ' → ' + mapped.android + ').',
+    'Known brand images preserved in a temporary tree: ' + kept.length + '; manual paths: ' + manual.total + '.',
     'Upgrade steps in conflict: ' + (migrations.overlap.join(', ') || 'none') + '.',
     'Identity paths outside the mapped conflict list: ' + identityReview.length + ' (see identityReview).',
     'The probe tests interfaces in isolation. Merge conflicts still need manual review.',
@@ -65,10 +67,19 @@ function identityPaths(rev) {
     .map(line => line.slice(line.indexOf(':') + 1)));
 }
 
+function brandBlobs(rev) {
+  const data = read('ls-tree', '-r', rev, '--', ...Object.keys(brandAssets));
+  return new Map(data.split('\n').flatMap(line => {
+    const match = /^100644 blob ([a-f0-9]{40})\t(.+)$/.exec(line);
+    return match ? [[match[2], match[1]]] : [];
+  }));
+}
+
 function mapAndroid(rev, branch) {
   const paths = read('ls-tree', '-r', rev, '--', 'android').split('\n')
     .map(line => /^(\d+) blob ([0-9a-f]+)\t(.+\.(?:kt|kts|pro|rs))$/.exec(line))
     .filter(Boolean);
+  const names = new Set(paths.map(match => match[3]));
   const blobs = git(['cat-file', '--batch'], paths.map(m => m[2] + '\n').join(''));
   const records = [];
   const edits = [];
@@ -78,16 +89,18 @@ function mapAndroid(rev, branch) {
     const length = Number(blobs.toString('ascii', offset, end).split(' ').at(-1));
     const source = blobs.toString('utf8', end + 1, end + 1 + length);
     offset = end + length + 2;
-    const dest = src.replace('/com/follow/clash/', '/com/sqlpxc/clash341/');
-    const mapped = source.replaceAll('com.follow.clash', 'com.sqlpxc.clash341')
-      .replaceAll('com/follow/clash', 'com/sqlpxc/clash341');
+    const { dest, mapped } = mapAndroidSource(src, source, names);
     if (dest === src && source === mapped) continue;
     const id = records.length + 1;
     records.push(`blob\nmark :${id}\ndata ${Buffer.byteLength(mapped)}\n${mapped}\n`);
     if (src !== dest) edits.push('D ' + src);
     edits.push(`M ${mode} :${id} ${dest}`);
   }
-  if (!records.length) return rev;
+  return overlay(rev, branch, edits, records);
+}
+
+function overlay(rev, branch, edits, records = []) {
+  if (!edits.length) return rev;
   records.push(`commit refs/heads/${branch}\ncommitter Preview <preview@example.invalid> 1600000000 +0000\n` +
     `data 7\npreview\nfrom ${rev}\n${edits.join('\n')}\n\ndone\n`);
   git(['fast-import', '--quiet'], records.join(''));
@@ -117,10 +130,21 @@ try {
   const migrations = migrationReview(migrationAt(base), migrationAt(head), migrationAt(target),
     git(['show', head + ':lib/nikki/upgrades.dart'], null, [0, 128]).toString());
   const direct = preview(base, head, target);
-  const mapped = preview(mapAndroid(base, 'mapped-base'), head, mapAndroid(target, 'mapped-target'));
+  const mappedBase = mapAndroid(base, 'mapped-base');
+  const mappedTarget = mapAndroid(target, 'mapped-target');
+  const mapped = preview(mappedBase, head, mappedTarget);
+  const local = brandBlobs(head);
+  const kept = keepBrand(mapped.files, brandBlobs(base), local, brandBlobs(target));
+  const branded = overlay(mappedTarget, 'branded-target',
+    kept.map(path => 'M 100644 ' + local.get(path) + ' ' + path));
+  const manual = kept.length ? preview(mappedBase, head, branded) : mapped;
+  const expectedManual = mapped.files.filter(path => !kept.includes(path));
+  if (JSON.stringify(manual.files) !== JSON.stringify(expectedManual)) {
+    throw Error('Unexpected change to conflicts outside approved brand images');
+  }
   const conflicts = new Set(mapped.files);
   const identityReview = review.filter(f => identity.has(f) && !conflicts.has(f));
-  const report = { tag, target, concord, head, base, changed: changes.length, migrations, review, identityReview, direct, mapped };
+  const report = { tag, target, concord, head, base, changed: changes.length, migrations, review, identityReview, direct, mapped, kept, manual };
   console.log(JSON.stringify(report, null, 2));
   if (ci) reportToActions(report);
 } finally {

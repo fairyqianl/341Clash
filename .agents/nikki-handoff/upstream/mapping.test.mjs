@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { brandAssets, keepBrand, mapAndroidSource } from './mapping.mjs';
+
+test('an Android mapping is idempotent and does not capture a sibling package', () => {
+  const src = 'android/main/com/follow/clash/Entry.kt';
+  const text = 'com.follow.clash.foo com/follow/clash/foo Lcom/follow/clash/Foo; com.follow.clashx';
+  const { dest, mapped } = mapAndroidSource(src, text, new Set([src]));
+  assert.equal(dest, 'android/main/com/sqlpxc/clash341/Entry.kt');
+  assert.equal(mapped,
+    'com.sqlpxc.clash341.foo com/sqlpxc/clash341/foo Lcom/sqlpxc/clash341/Foo; com.follow.clashx');
+  assert.deepEqual(mapAndroidSource(dest, mapped, new Set([dest])), { dest, mapped });
+  assert.throws(() => mapAndroidSource(src, text, new Set([src, dest])), /overwrite/);
+});
+
+test('only reviewed binary edits at existing paths may keep the local image', () => {
+  const tv = 'android/app/src/main/res/mipmap-television-hdpi/ic_launcher.webp';
+  const ours = new Map(Object.entries(brandAssets));
+  const paths = [...ours.keys(), 'new.webp', 'backup_rules.xml', 'lib/main.dart'];
+  const base = new Map(paths.map(path => [path, 'before']));
+  const incoming = new Map(paths.map(path => [path, 'after']));
+  for (const path of paths) if (!ours.has(path)) ours.set(path, 'unknown');
+  assert.deepEqual(keepBrand(paths, base, ours, incoming), Object.keys(brandAssets));
+  assert.ok(keepBrand([tv], base, ours, incoming).includes(tv));
+  for (const missing of [base, ours, incoming]) {
+    const saved = missing.get(tv);
+    missing.delete(tv);
+    assert.deepEqual(keepBrand([tv], base, ours, incoming), []);
+    missing.set(tv, saved);
+  }
+  ours.set(tv, 'changed');
+  assert.deepEqual(keepBrand([tv], base, ours, incoming), []);
+});

@@ -84,6 +84,7 @@ node .agents/nikki-handoff/preview-upstream.mjs
 脚本只读取已提交的 `HEAD`，在临时裸仓库获取上游最近 256 层历史，完成后清理。若找不到共同祖先，先核对浅克隆边界。它不会改工作树、引用或子模块。
 
 - `direct` 列出原始冲突，`mapped` 对上游基线与目标的 Android 源码模拟包名和目录替换。`review` 收集上游变动的关键文件。`identityReview` 单列未报映射冲突、但含原版标识或打包与协议常量的候选文件。按内容筛查会有误报，仍需核对打包脚本和卸载路径。
+- `kept` 仅在预演临时树中保留[清单](upstream/brand-assets.json)已核实的同路径品牌图片，须三方均为普通文件且本地 Git 对象匹配。`manual` 是重算后的冲突，脚本核对除 `kept` 外无增减。缺图、改名、删除、类型变化、未核实图片与 XML 留给人工，包名映射若将覆盖已有文件则预演中止。换图时先人工核准，再只更新对应的 `git rev-parse HEAD:<相对路径>` 对象。正式适配须再次确认，预演不写入合并分支。
 - `migrations` 在 `lib/common` 和 `lib/database` 查找迁移表，`overlap` 给出上游新增范围内的重号，`conflicts` 列出双方函数名。未识别时检查 `needsReview`，不能把 `null` 当作无冲突。
 - 换目标先用 `node .agents/nikki-handoff/preview-upstream.mjs <tag> <完整提交SHA>` 只读预演。核对发布来源、返回的 `target` 和 `concord` 以及新版本的构建脚本后，再单独更新 `candidate.json` 的三个字段。仅在隔离适配实际更新了上游基线时才同步更新 [构建锁 pin.json](upstream/pin.json)，其 Concord 必须与同一提交的 gitlink 一致。不要跟踪浮动分支。
 
