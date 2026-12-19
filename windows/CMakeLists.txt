@@ -49,6 +49,12 @@ endfunction()
 set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
 add_subdirectory(${FLUTTER_MANAGED_DIR})
 
+add_custom_target(nikki_windows_tun
+  COMMAND node "${CMAKE_CURRENT_SOURCE_DIR}/../tool/nikki/windows-tun.mjs" --check
+  VERBATIM
+)
+add_dependencies(flutter_assemble nikki_windows_tun)
+
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 

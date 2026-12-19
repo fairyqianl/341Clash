@@ -77,6 +77,27 @@ function rejectsWith(code) {
   };
 }
 
+test('direct Windows builds check the patch without changing the checkout', (t) => {
+  const { root, file } = fixture(t);
+  const script = path.join(root, 'tool/nikki/windows-tun.mjs');
+  writeFileSync(script, readFileSync(path.join(repository, 'tool/nikki/windows-tun.mjs')));
+  const check = () => spawnSync(process.execPath, [script, '--check'], {
+    cwd: path.join(root, 'concord'),
+    encoding: 'utf8',
+  });
+  const before = readFileSync(file);
+  const missing = check();
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /run node tool\/nikki\/windows-tun\.mjs/);
+  assert.deepEqual(readFileSync(file), before);
+  ensureWindowsTunPatch({ root });
+  const patched = readFileSync(file);
+  const ready = check();
+  assert.equal(ready.status, 0, ready.stderr);
+  assert.match(ready.stdout, /already applied/);
+  assert.deepEqual(readFileSync(file), patched);
+});
+
 test('a different preview candidate cannot retarget the build', (t) => {
   const { root, commit } = fixture(t);
   writeFileSync(

@@ -203,15 +203,20 @@ export function ensureWindowsTunPatch({
 }
 
 function main(args) {
-  const unknown = args.filter((arg) => arg !== '--dry-run');
-  if (unknown.length > 0) {
+  const [mode] = args;
+  if (args.length > 1 || (mode !== undefined && !['--check', '--dry-run'].includes(mode))) {
     throw new WindowsTunPatchError(
       'usage',
-      `unknown argument ${unknown[0]}; usage: node tool/nikki/windows-tun.mjs [--dry-run]`,
+      'usage: node tool/nikki/windows-tun.mjs [--dry-run | --check]',
     );
   }
-  const dryRun = args.includes('--dry-run');
-  const result = ensureWindowsTunPatch({ dryRun });
+  const result = ensureWindowsTunPatch({ dryRun: mode !== undefined });
+  if (mode === '--check' && result.state !== 'applied') {
+    throw new WindowsTunPatchError(
+      'unapplied',
+      'run node tool/nikki/windows-tun.mjs before building Windows',
+    );
+  }
   if (result.state === 'applied') {
     console.log(
       result.changed
@@ -227,7 +232,7 @@ function main(args) {
 
 if (
   process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  path.relative(process.argv[1], fileURLToPath(import.meta.url)) === ''
 ) {
   try {
     main(process.argv.slice(2));
