@@ -87,7 +87,11 @@ final class _Watch<S, E> {
     }
     _sub = opened.sub;
     _client._watchesBySub[opened.sub] = this as _Watch<Object?, Object?>;
-    _client._notify(r'$/credit', {'sub': opened.sub, 'n': _initialCredit});
+    if (_paused) {
+      _owed = _initialCredit;
+    } else {
+      _client._notify(r'$/credit', {'sub': opened.sub, 'n': _initialCredit});
+    }
     final resynced = _resyncing;
     _resyncing = false;
     _controller.add(WatchFrame(snapshot: opened.snapshot, resynced: resynced));
