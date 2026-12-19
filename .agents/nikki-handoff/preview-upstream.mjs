@@ -6,11 +6,12 @@ import { fileURLToPath } from 'node:url';
 
 import { migrationInfo, migrationReview } from './upstream/migrations.mjs';
 import { brandAssets, keepBrand, mapAndroidSource } from './upstream/mapping.mjs';
-import { previewTarget, verifyTarget } from './upstream/target.mjs';
+import { checkBase, dependencyFile, previewTarget, resolvePreview, verifyTarget } from './upstream/target.mjs';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
 const upstream = 'https://github.com/concord-net/FlClash.git';
-const expected = previewTarget(process.argv.slice(2));
+const expected = await resolvePreview(process.argv.slice(2));
+const pin = previewTarget([], new URL('./upstream/pin.json', import.meta.url));
 const { ci, tag } = expected;
 
 const parent = realpathSync(tmpdir());
@@ -25,6 +26,13 @@ function git(args, input, allowed = [0], cwd = scratch) {
 
 const read = (...args) => git(args).toString().trim();
 
+function gitlink(rev, path) {
+  const value = read('ls-tree', rev, '--', path);
+  const match = /^160000 commit ([a-f0-9]{40})\t(.+)$/.exec(value);
+  if (match?.[2] !== path) throw Error('Missing gitlink: ' + path);
+  return match[1];
+}
+
 function preview(base, left, right) {
   const args = ['merge-tree', '--write-tree', '--name-only', '--no-messages', '--merge-base=' + base, left, right];
   const [, ...files] = git(args, null, [0, 1]).toString().trimEnd().split('\n');
@@ -35,11 +43,17 @@ function migrationAt(rev) {
   return migrationInfo(path => git(['show', rev + ':' + path], null, [0, 128]).toString());
 }
 
-function reportToActions({ tag, target, concord, direct, mapped, kept, manual, migrations, identityReview }) {
+function reportToActions({
+  tag, target, base, concord, dependencies, direct, mapped, kept, manual, migrations, identityReview,
+}) {
   appendFileSync(process.env.GITHUB_OUTPUT, 'app=' + target + '\nconcord=' + concord + '\n');
   const summary = [
     '## FlClash ' + tag + ' (' + target + ')',
-    'Concord ' + concord,
+    'Verified merge base ' + base,
+    'Concord ' + dependencies.concord.from + ' → ' + concord,
+    'Prism UI ' + dependencies.prismUi.from + ' → ' + dependencies.prismUi.to,
+    'Changed dependency files ' + dependencies.files.length + ' (see dependencies.files).',
+    'Customization checks passed on the working tree. Run them again after integration.',
     'Conflict paths after Android mapping: ' + direct.total + ' → ' + mapped.total +
       ' (Android ' + direct.android + ' → ' + mapped.android + ').',
     'Known brand images preserved in a temporary tree: ' + kept.length + '; manual paths: ' + manual.total + '.',
@@ -114,10 +128,13 @@ try {
   git(['fetch', '-q', '--no-tags', '--no-recurse-submodules', '--depth=256', upstream, 'refs/tags/' + tag]);
   const target = read('rev-parse', 'FETCH_HEAD^{commit}');
   git(['fetch', '-q', '--no-tags', '--no-recurse-submodules', '--update-shallow', repo, 'HEAD']);
-  const concord = read('ls-tree', target, 'concord').match(/^160000 commit ([a-f0-9]{40})\tconcord$/)?.[1] ?? null;
+  const concord = gitlink(target, 'concord');
   verifyTarget(expected, target, concord);
   const head = read('rev-parse', 'FETCH_HEAD^{commit}');
-  const base = read('merge-base', head, target);
+  const bases = git(['merge-base', '--all', head, target], null, [0, 1])
+    .toString().trim().split('\n').filter(Boolean);
+  checkBase(bases, pin, bases.length === 1 ? gitlink(bases[0], 'concord') : null);
+  const [base] = bases;
   const changes = read('diff', '--name-only', base, target).split('\n').filter(Boolean);
   const identity = identityPaths(target);
   const review = changes.filter(f => identity.has(f)
@@ -144,7 +161,19 @@ try {
   }
   const conflicts = new Set(mapped.files);
   const identityReview = review.filter(f => identity.has(f) && !conflicts.has(f));
-  const report = { tag, target, concord, head, base, changed: changes.length, migrations, review, identityReview, direct, mapped, kept, manual };
+  const dependencies = {
+    concord: { from: pin.concord, to: concord },
+    prismUi: { from: gitlink(base, 'plugins/prism_ui'), to: gitlink(target, 'plugins/prism_ui') },
+    files: changes.filter(dependencyFile),
+  };
+  const checks = spawnSync(process.execPath, ['--test', '.agents/nikki-handoff/upstream/customizations.test.mjs'],
+    { cwd: repo, windowsHide: true, encoding: 'utf8' });
+  if (checks.status !== 0) throw checks.error ?? Error(checks.stdout + checks.stderr);
+  const report = {
+    channel: expected.channel ?? 'fixed', tag, target, concord, head, base,
+    changed: changes.length, dependencies, workingTreeChecks: 'passed',
+    migrations, review, identityReview, direct, mapped, kept, manual,
+  };
   console.log(JSON.stringify(report, null, 2));
   if (ci) reportToActions(report);
 } finally {
