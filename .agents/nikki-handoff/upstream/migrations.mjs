@@ -1,29 +1,55 @@
+function table(source, name) {
+  const declarations = [...source.matchAll(new RegExp('\\b' + name + '\\s*=\\s*(?:<[^;{}]+>)?\\{([^{}]*)\\}\\s*;', 'g'))];
+  if (declarations.length !== 1) return null;
+  const entries = declarations[0][1].replace(/\/\/[^\n]*/g, '').split(',').map(v => v.trim());
+  if (entries.at(-1) === '') entries.pop();
+  const steps = {};
+  let spread = false;
+  for (const entry of entries) {
+    if (name === '_upgrades' && entry === '...nikkiUpgrades' && !spread) {
+      spread = true;
+      continue;
+    }
+    const match = /^([1-9]\d*)\s*:\s*([a-zA-Z_]\w*)$/.exec(entry);
+    if (!match || Object.hasOwn(steps, match[1])) return null;
+    steps[match[1]] = match[2];
+  }
+  return { steps, spread };
+}
+
 export function migrationInfo(read) {
   const matches = ['lib/common/migration.dart', 'lib/database/migration.dart']
     .map(path => ({ path, source: read(path) }))
     .filter(({ source }) => /\bupgradeVersion\s*=/.test(source));
   if (matches.length !== 1) return null;
   const { path, source } = matches[0];
-  const version = /\bupgradeVersion\s*=\s*(\d+)\s*;/.exec(source);
-  if (!version) return null;
-  return { path, version: Number(version[1]), steps: steps(source) };
+  const versions = [...source.matchAll(/\bupgradeVersion\s*=\s*(\d+)\s*;/g)];
+  const main = table(source, '_upgrades');
+  if (versions.length !== 1 || !main) return null;
+  const version = Number(versions[0][1]);
+  const ours = main.spread ? table(read('lib/nikki/upgrades.dart'), 'nikkiUpgrades')?.steps : {};
+  if (!ours || Object.keys(ours).some(id => Object.hasOwn(main.steps, id))) return null;
+  const steps = { ...main.steps, ...ours };
+  const ids = Object.keys(steps).map(Number);
+  if (ids.length !== version || ids.some((id, i) => id !== i + 1)) return null;
+  return { path, version, steps, nikki: Object.keys(ours).map(Number) };
 }
 
-function steps(source) {
-  return Object.fromEntries([...source.matchAll(/^\s*(\d+):\s*(\w+),/gm)]
-    .map(([, id, name]) => [id, name]));
-}
-
-export function migrationReview(base, head, target, localSource) {
+export function migrationReview(base, head, target) {
   const previous = base?.version ?? null;
   const incoming = target?.version ?? null;
   const local = head?.version ?? null;
-  const ours = steps(localSource);
-  const nikki = Object.keys(ours).map(Number);
-  const overlap = previous === null || incoming === null ? null :
-    nikki.filter(id => previous < id && id <= incoming);
-  const conflicts = overlap?.map(id => ({ id, local: ours[id], incoming: target.steps[id] ?? null })) ?? null;
-  const needsReview = previous === null || incoming !== previous || local === null ||
-    !nikki.length || Math.max(...nikki) !== local;
-  return { previous, incoming, local, nikki, overlap, conflicts, incomingPath: target?.path ?? null, needsReview };
+  const nikki = head?.nikki ?? [];
+  const valid = Boolean(base && head && target && nikki.length && !base.nikki.length && !target.nikki.length);
+  const overlap = valid ? nikki.filter(id => previous < id && id <= incoming) : null;
+  const conflict = id => ({ id, local: head.steps[id], incoming: target.steps[id] });
+  const conflicts = overlap?.map(conflict) ?? null;
+  const reused = valid ? nikki.filter(id => id <= previous && id <= incoming &&
+    head.steps[id] !== target.steps[id]).map(conflict) : [];
+  const changed = valid ? Object.keys(target.steps).map(Number)
+    .filter(id => base.steps[id] !== target.steps[id])
+    .map(id => ({ id, previous: base.steps[id] ?? null, incoming: target.steps[id] })) : [];
+  const needsReview = !valid || previous !== incoming || changed.length > 0 || reused.length > 0;
+  return { previous, incoming, local, nikki, overlap, conflicts, reused, changed,
+    incomingPath: target?.path ?? null, needsReview };
 }

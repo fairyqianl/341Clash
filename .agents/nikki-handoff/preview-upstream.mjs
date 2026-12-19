@@ -36,10 +36,6 @@ function migrationAt(rev) {
 }
 
 function reportToActions({ tag, target, concord, direct, mapped, kept, manual, migrations, identityReview }) {
-  if (!migrations.incomingPath || migrations.local === null || migrations.overlap === null ||
-      !migrations.nikki.length || migrations.conflicts.some(item => !item.incoming)) {
-    throw Error('Unable to identify configuration migrations, check the preview report');
-  }
   appendFileSync(process.env.GITHUB_OUTPUT, 'app=' + target + '\nconcord=' + concord + '\n');
   const summary = [
     '## FlClash ' + tag + ' (' + target + ')',
@@ -47,7 +43,9 @@ function reportToActions({ tag, target, concord, direct, mapped, kept, manual, m
     'Conflict paths after Android mapping: ' + direct.total + ' → ' + mapped.total +
       ' (Android ' + direct.android + ' → ' + mapped.android + ').',
     'Known brand images preserved in a temporary tree: ' + kept.length + '; manual paths: ' + manual.total + '.',
-    'Upgrade steps in conflict: ' + (migrations.overlap.join(', ') || 'none') + '.',
+    'New step collisions: ' + (migrations.overlap.join(', ') || 'none') + '.',
+    'Previously reused IDs: ' + (migrations.reused.map(step => step.id).join(', ') || 'none') + '.',
+    'New or renamed steps: ' + (migrations.changed.map(step => step.id + ' ' + step.incoming).join(', ') || 'none') + '.',
     'Identity paths outside the mapped conflict list: ' + identityReview.length + ' (see identityReview).',
     'The probe tests interfaces in isolation. Merge conflicts still need manual review.',
   ];
@@ -127,8 +125,10 @@ try {
     || /^(concord|lib\/database\/migration\.dart|lib\/core\/(desktop\/ipc_auth|api\/channels\/ffi_channel)\.dart|android\/core\/jni\/src\/(glue|concord)\.rs|plugins\/setup\/setup_hooks\/lib\/src\/(artifact_set|core_builder|rust_builder)\.dart)$/.test(f)
     || /^(services\/helper\/(build\.rs|names\.txt|src\/service\/(core|protocol|windows)\.rs)|tool\/src\/package\/tsnet_pin\.dart|android\/core\/(build\.gradle\.kts|consumer-rules\.pro))$/.test(f)
     || /\/(ServiceController|ServiceState|ServiceStateHost|VpnService|NativeCore|Mobile|CoreClient|ServiceStateMachine|State|AppPlugin|MainActivity)\.kt$/.test(f));
-  const migrations = migrationReview(migrationAt(base), migrationAt(head), migrationAt(target),
-    git(['show', head + ':lib/nikki/upgrades.dart'], null, [0, 128]).toString());
+  const migrations = migrationReview(migrationAt(base), migrationAt(head), migrationAt(target));
+  if (migrations.overlap === null) {
+    throw Error('Cannot verify complete migration tables at the base, local head or upstream target');
+  }
   const direct = preview(base, head, target);
   const mappedBase = mapAndroid(base, 'mapped-base');
   const mappedTarget = mapAndroid(target, 'mapped-target');

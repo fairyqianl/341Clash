@@ -85,7 +85,7 @@ node .agents/nikki-handoff/preview-upstream.mjs
 
 - `direct` 列出原始冲突，`mapped` 对上游基线与目标的 Android 源码模拟包名和目录替换。`review` 收集上游变动的关键文件。`identityReview` 单列未报映射冲突、但含原版标识或打包与协议常量的候选文件。按内容筛查会有误报，仍需核对打包脚本和卸载路径。
 - `kept` 仅在预演临时树中保留[清单](upstream/brand-assets.json)已核实的同路径品牌图片，须三方均为普通文件且本地 Git 对象匹配。`manual` 是重算后的冲突，脚本核对除 `kept` 外无增减。缺图、改名、删除、类型变化、未核实图片与 XML 留给人工，包名映射若将覆盖已有文件则预演中止。换图时先人工核准，再只更新对应的 `git rev-parse HEAD:<相对路径>` 对象。正式适配须再次确认，预演不写入合并分支。
-- `migrations` 在 `lib/common` 和 `lib/database` 查找迁移表，`overlap` 给出上游新增范围内的重号，`conflicts` 列出双方函数名。未识别时检查 `needsReview`，不能把 `null` 当作无冲突。
+- `migrations` 分别报告新增重号 `overlap`、已复用且语义可能不同的 `reused`、新增或改名步骤 `changed`。版本不明、表缺号、重号或不识别的展开会中止。只比较步骤名无法识别同名函数体变化，务必核对迁移源码。暖暖版保留 6、7。若候选含 `_followIconColor` 或 `_dropSystemRed`，不要把用户的橙色 `0xFFF04D13` 和红色 `0xFFFF383C` 跟随上游改写或从色板移除。不能只抬版本号。
 - 换目标先用 `node .agents/nikki-handoff/preview-upstream.mjs <tag> <完整提交SHA>` 只读预演。核对发布来源、返回的 `target` 和 `concord` 以及新版本的构建脚本后，再单独更新 `candidate.json` 的三个字段。仅在隔离适配实际更新了上游基线时才同步更新 [构建锁 pin.json](upstream/pin.json)，其 Concord 必须与同一提交的 gitlink 一致。不要跟踪浮动分支。
 
 [Verify FlClash compatibility](../../.github/workflows/verify-flclash.yml) 只在开发分支推送上述脚本、`upstream/**` 验证文件或该工作流时运行。它读取仓库，不使用签名凭据，不写标签。Linux 在独立副本核对 JNI、FFI 与 IPC，检查 Android ARM64 JNI，运行会话、TUN 选项与 Windows 路由规划测试。Windows 编译上游 Helper，在临时副本中验证服务名、注册表键、管道前缀和协议号，不安装服务。摘要和日志给出预演结果。测试通过只表明这些接口与拟议适配可行，实际整合与双端构建见第 5 节。

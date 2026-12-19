@@ -515,6 +515,25 @@ void main() {
         expect(config.appSettingProps.updateChannel, UpdateChannel.pre);
       });
 
+      test('keeps both former upstream reds and the chosen channel', () async {
+        const colors = [0xFFF04D13, 0xFFFF383C, 0xFF123456];
+        for (final picked in colors) {
+          final map = _createConfigMap();
+          (map['themeProps']! as Map<String, Object?>)
+            ..['primaryColor'] = picked
+            ..['primaryColors'] = [...colors];
+          final store = _FakeMigrationStore(
+            configMap: map,
+            version: Migration.currentVersion,
+            upgradeVersion: 7,
+          );
+          final config = await Migration(store: store).run();
+          expect(config.themeProps.primaryColor, picked);
+          expect(config.themeProps.primaryColors, colors);
+          expect(config.appSettingProps.updateChannel, UpdateChannel.stable);
+        }
+      });
+
       test('never replays a completed Nikki step', () async {
         for (final from in [6, 7, Migration.upgradeVersion + 1]) {
           final map = _createConfigMap();
