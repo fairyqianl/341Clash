@@ -147,11 +147,23 @@ void main() {
       expect(config['sniffer']['sniff']['HTTP']['ports'], ['80', '443']);
       expect(
         config['proxy-providers']['remote']['path'],
-        startsWith('/profiles/providers/7/proxies/'),
+        join(
+          '/profiles',
+          'providers',
+          '7',
+          'proxies',
+          'remote@https://example.com/proxy.yaml'.toMd5(),
+        ),
       );
       expect(
         config['rule-providers']['remote']['path'],
-        startsWith('/profiles/providers/7/rules/'),
+        join(
+          '/profiles',
+          'providers',
+          '7',
+          'rules',
+          'remote@https://example.com/rule.yaml'.toMd5(),
+        ),
       );
       expect(config['rules'], [
         'DOMAIN-SUFFIX,added.example,Original',
