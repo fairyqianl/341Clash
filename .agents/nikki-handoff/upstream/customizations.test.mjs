@@ -36,6 +36,14 @@ function validate(load) {
   }
   requireText('lib/core/api/channels/ffi_channel.dart',
     ...['init_dart_api', 'open', 'send', 'close'].map(name => "'concord_" + name + "'"));
+  const installer = requireText('windows/packaging/exe/inno_setup.iss',
+    'Lowercase(Value) = Lowercase(Expected)', '$_.Path.Equals(');
+  for (const [key, kind] of [['CurrentVersion\\Run', 'False'], ['shell\\open\\command', 'True']]) {
+    const checks = installer.split('\n').filter(line =>
+      line.includes('RegQueryStringValue(') && line.includes(key));
+    assert.equal(checks.length, 2, key);
+    for (const line of checks) assert.ok(line.includes('and OwnsRegistration(Value, ' + kind + ') then'), key);
+  }
   const addresses = ['192.168.174.101/30', 'fd7a:3c91:e4b2::101/126'];
   requireText('tool/nikki/windows-tun.patch', ...addresses.map(ip => 'Prefix::parse("' + ip + '")'));
   requireText('android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt',
@@ -58,6 +66,8 @@ test('rejects missing mounts, restored links and silent native or DNS regression
     ['android/core/jni/src/glue.rs', 'jni_mangle("com.sqlpxc.clash341', 'jni_mangle("com.follow.clash', /JNI/],
     ['lib/core/api/channels/ffi_channel.dart', "'concord_open'", "'other_open'", /concord_open/],
     ['services/helper/src/service/protocol.rs', 'PROTOCOL_VERSION:', 'OTHER_VERSION:', /protocol mismatch/],
+    ['windows/packaging/exe/inno_setup.iss', 'OwnsRegistration(Value, True)',
+      'PointsIntoApp(Value)', /command/],
     ['android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt',
       '192.168.174.102', '198.18.0.2', /192\.168\.174\.102/],
   ]) {

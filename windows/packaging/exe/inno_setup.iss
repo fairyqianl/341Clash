@@ -66,7 +66,7 @@ begin
   StringChangeEx(AppDir, '''', '''''', True);
   Exec('powershell.exe',
     '-NoProfile -NonInteractive -Command "Get-Process -Name {{APP_NAME}},{{CORE_NAME}},{{HELPER_NAME}} -ErrorAction SilentlyContinue | ' +
-    'Where-Object { $_.Path -and $_.Path.StartsWith(''' + AppDir + ''', [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force"',
+    'Where-Object { $_.Path -and $_.Path.Equals(''' + AppDir + ''' + $_.ProcessName + ''.exe'', [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force"',
     '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
@@ -97,9 +97,14 @@ begin
   end;
 end;
 
-function PointsIntoApp(Value: String): Boolean;
+function OwnsRegistration(Value: String; Protocol: Boolean): Boolean;
+var
+  Expected: String;
 begin
-  Result := Pos(Lowercase(AddBackslash(ExpandConstant('{app}'))), Lowercase(Value)) > 0;
+  Expected := ExpandConstant('{app}\{{EXECUTABLE_NAME}}');
+  if Protocol then
+    Expected := '"' + Expected + '" "%1"';
+  Result := Lowercase(Value) = Lowercase(Expected);
 end;
 
 // The value name is appName, which DISPLAY_NAME follows, and the schemes are
@@ -119,7 +124,7 @@ var
   i: Integer;
 begin
   AppPath := ExpandConstant('{app}\{{EXECUTABLE_NAME}}');
-  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{{DISPLAY_NAME}}', Value) and PointsIntoApp(Value) then
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{{DISPLAY_NAME}}', Value) and OwnsRegistration(Value, False) then
   begin
     RegWriteStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{{DISPLAY_NAME}}', AppPath);
   end;
@@ -127,7 +132,7 @@ begin
   Schemes := ProtocolSchemes;
   for i := 0 to GetArrayLength(Schemes)-1 do
   begin
-    if RegQueryStringValue(HKCU, 'Software\Classes\' + Schemes[i] + '\shell\open\command', '', Value) and PointsIntoApp(Value) then
+    if RegQueryStringValue(HKCU, 'Software\Classes\' + Schemes[i] + '\shell\open\command', '', Value) and OwnsRegistration(Value, True) then
     begin
       RegWriteStringValue(HKCU, 'Software\Classes\' + Schemes[i] + '\shell\open\command', '', '"' + AppPath + '" "%1"');
     end;
@@ -140,7 +145,7 @@ var
   Value: String;
   i: Integer;
 begin
-  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{{DISPLAY_NAME}}', Value) and PointsIntoApp(Value) then
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{{DISPLAY_NAME}}', Value) and OwnsRegistration(Value, False) then
   begin
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{{DISPLAY_NAME}}');
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', '{{DISPLAY_NAME}}');
@@ -149,7 +154,7 @@ begin
   Schemes := ProtocolSchemes;
   for i := 0 to GetArrayLength(Schemes)-1 do
   begin
-    if RegQueryStringValue(HKCU, 'Software\Classes\' + Schemes[i] + '\shell\open\command', '', Value) and PointsIntoApp(Value) then
+    if RegQueryStringValue(HKCU, 'Software\Classes\' + Schemes[i] + '\shell\open\command', '', Value) and OwnsRegistration(Value, True) then
     begin
       RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\' + Schemes[i]);
     end;
