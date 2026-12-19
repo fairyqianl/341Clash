@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import 'repo_path.dart';
 import 'sources.dart';
 
 const _disposableTypes = {
@@ -60,7 +60,7 @@ void main() {
       if (entity is! File || !entity.path.endsWith('.dart')) {
         continue;
       }
-      final relative = p.relative(entity.path);
+      final relative = repoPath(entity.path);
       if (_isGenerated(relative)) {
         continue;
       }

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import 'repo_path.dart';
+
 const _lowerLayers = ['lib/common', 'lib/enum', 'lib/models'];
 
 const _reachable = [..._lowerLayers, 'lib/ui', 'lib/l10n'];
@@ -25,10 +27,6 @@ final _directive = RegExp(
 );
 
 final _uri = RegExp(r'''['"]([^'"]+)['"]''');
-
-/// A file as the lists above name it, whatever separator the host uses.
-String _repoPath(String path, p.Context host) =>
-    p.posix.joinAll(host.split(host.relative(path)));
 
 /// Every file of this package [source] names, a conditional import's included.
 Iterable<String> _targets(String file, String source) sync* {
@@ -67,7 +65,7 @@ Map<String, String> _lowerLayerSources() {
     }
     for (final entity in directory.listSync(recursive: true)) {
       if (entity is File && entity.path.endsWith('.dart')) {
-        sources[_repoPath(entity.path, p.context)] = entity.readAsStringSync();
+        sources[repoPath(entity.path, p.context)] = entity.readAsStringSync();
       }
     }
   }
@@ -119,11 +117,11 @@ void main() {
 
     for (final MapEntry(key: name, value: (host, path)) in hosts.entries) {
       Map<String, String> sourcesOf(String source) => {
-        _repoPath(path, host): source,
+        repoPath(path, host): source,
       };
 
       test('$name: a file is named as the list of remaining imports does', () {
-        expect(_repoPath(path, host), 'lib/common/request.dart');
+        expect(repoPath(path, host), 'lib/common/request.dart');
       });
 
       test('$name: an import of a layer above is found, package or '

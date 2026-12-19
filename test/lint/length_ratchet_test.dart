@@ -8,6 +8,7 @@ import 'package:analyzer/source/line_info.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import 'repo_path.dart';
 import 'sources.dart';
 
 const _maxFileLines = 800;
@@ -26,7 +27,7 @@ List<File> _dartSourceFiles() {
     for (final entity in sourceEntities())
       if (entity is File &&
           entity.path.endsWith('.dart') &&
-          !_isGeneratedDart(p.relative(entity.path)))
+          !_isGeneratedDart(repoPath(entity.path)))
         entity,
   ];
   files.sort((a, b) => p.relative(a.path).compareTo(p.relative(b.path)));
@@ -47,7 +48,7 @@ List<File> _kotlinSourceFiles() {
     for (final entity in dir.listSync(followLinks: false)) {
       if (entity is Directory) {
         final name = p.basename(entity.path);
-        final relative = p.relative(entity.path);
+        final relative = repoPath(entity.path);
         if (_prunedAndroidDirs.contains(name) || relative == 'android/tests') {
           continue;
         }
@@ -208,7 +209,7 @@ _Ratchets _loadRatchets() {
 Map<String, int> _measureFiles() {
   final counts = <String, int>{};
   for (final file in [..._dartSourceFiles(), ..._kotlinSourceFiles()]) {
-    counts[p.relative(file.path)] = _countLines(file.readAsStringSync());
+    counts[repoPath(file.path)] = _countLines(file.readAsStringSync());
   }
   return counts;
 }
@@ -217,7 +218,7 @@ Map<String, int> _measureFunctions() {
   final counts = <String, int>{};
   final features = FeatureSet.latestLanguageVersion();
   for (final file in _dartSourceFiles()) {
-    final relative = p.relative(file.path);
+    final relative = repoPath(file.path);
     final result = parseString(
       content: file.readAsStringSync(),
       path: relative,

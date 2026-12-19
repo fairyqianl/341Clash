@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import 'repo_path.dart';
 import 'sources.dart';
 
 final _plainController = RegExp(r'\bScrollController\(');
@@ -29,7 +29,7 @@ void main() {
           entity.path.contains('/generated/')) {
         continue;
       }
-      final path = p.relative(entity.path);
+      final path = repoPath(entity.path);
       if (_allowed.contains(path)) {
         continue;
       }

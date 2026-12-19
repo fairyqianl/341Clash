@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import 'repo_path.dart';
 import 'sources.dart';
 
 final _flutterList = RegExp(
@@ -24,7 +24,7 @@ void main() {
       if (entity is! File || !entity.path.endsWith('.dart')) {
         continue;
       }
-      final path = p.relative(entity.path);
+      final path = repoPath(entity.path);
       if (_allowed.containsKey(path)) {
         continue;
       }
