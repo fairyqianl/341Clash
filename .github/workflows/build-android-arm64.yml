@@ -92,8 +92,8 @@ jobs:
           flutter gen-l10n
       - name: Check Windows TUN patch manager
         run: node --test tool/nikki/windows-tun.test.mjs
-      - name: Check release assembly and single-platform repairs
-        run: node --test .github/scripts/*.test.mjs
+      - name: Check customizations, build selection and release assembly
+        run: node --test .github/scripts/*.test.mjs .agents/nikki-handoff/upstream/*.test.mjs
 
       - name: Resolve release tag and platform selection
         if: env.TEST_ONLY != 'true'
