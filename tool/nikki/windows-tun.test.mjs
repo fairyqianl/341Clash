@@ -77,6 +77,17 @@ function rejectsWith(code) {
   };
 }
 
+test('a different preview candidate cannot retarget the build', (t) => {
+  const { root, commit } = fixture(t);
+  writeFileSync(
+    path.join(root, '.agents/nikki-handoff/upstream/candidate.json'),
+    JSON.stringify({ tag: 'v1.2.3', commit: 'a'.repeat(40), concord: 'b'.repeat(40) }),
+  );
+  const result = ensureWindowsTunPatch({ root, dryRun: true });
+  assert.equal(result.pin.concord, commit);
+  assert.equal(result.wouldApply, true);
+});
+
 test('applies once and leaves the second run and commit alone', (t) => {
   const { root, file, commit } = fixture(t);
   const before = readFileSync(file, 'utf8');

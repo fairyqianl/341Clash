@@ -75,7 +75,7 @@ Android 的版本名保持 `X.Y.Z`。四段版的 [构建号](../../tool/src/pac
 
 ## 4. 未来合并上游 FlClash 主线的参考步骤
 
-当前验证目标是 [FlClash v0.9.6](https://github.com/concord-net/FlClash/releases/tag/v0.9.6)。在开发或试编分支根目录使用 Node.js 和支持 `merge-tree --merge-base` 的 Git。[预演脚本](preview-upstream.mjs) 默认读取 [pin.json](upstream/pin.json)，核对标签指向的完整提交及其 `concord` 子模块提交。
+在 `codex/nikki-*` 分支根目录使用 Node.js 和支持 `merge-tree --merge-base` 的 Git。[预演脚本](preview-upstream.mjs) 默认与兼容性工作流均读取 [candidate.json](upstream/candidate.json)，核对标签指向的完整提交及其 `concord` 子模块提交。`--ci` 限开发线。只读预演的范围不授予试编或签名权限。
 
 ```powershell
 node .agents/nikki-handoff/preview-upstream.mjs
@@ -85,7 +85,7 @@ node .agents/nikki-handoff/preview-upstream.mjs
 
 - `direct` 列出原始冲突，`mapped` 对上游基线与目标的 Android 源码模拟包名和目录替换。`review` 收集上游变动的关键文件。`identityReview` 单列未报映射冲突、但含原版标识或打包与协议常量的候选文件。按内容筛查会有误报，仍需核对打包脚本和卸载路径。
 - `migrations` 在 `lib/common` 和 `lib/database` 查找迁移表，`overlap` 给出上游新增范围内的重号，`conflicts` 列出双方函数名。未识别时检查 `needsReview`，不能把 `null` 当作无冲突。
-- 换目标先用 `node .agents/nikki-handoff/preview-upstream.mjs <tag> <完整提交SHA>` 只读预演。核对发布来源、返回的 `target` 和 `concord` 以及新版本的构建脚本后，再更新 `pin.json` 的三个字段并单独推送。不要跟踪浮动分支。
+- 换目标先用 `node .agents/nikki-handoff/preview-upstream.mjs <tag> <完整提交SHA>` 只读预演。核对发布来源、返回的 `target` 和 `concord` 以及新版本的构建脚本后，再单独更新 `candidate.json` 的三个字段。仅在隔离适配实际更新了上游基线时才同步更新 [构建锁 pin.json](upstream/pin.json)，其 Concord 必须与同一提交的 gitlink 一致。不要跟踪浮动分支。
 
 [Verify FlClash compatibility](../../.github/workflows/verify-flclash.yml) 只在开发分支推送上述脚本、`upstream/**` 验证文件或该工作流时运行。它读取仓库，不使用签名凭据，不写标签。Linux 在独立副本核对 JNI、FFI 与 IPC，检查 Android ARM64 JNI，运行会话、TUN 选项与 Windows 路由规划测试。Windows 编译上游 Helper，在临时副本中验证服务名、注册表键、管道前缀和协议号，不安装服务。摘要和日志给出预演结果。测试通过只表明这些接口与拟议适配可行，实际整合与双端构建见第 5 节。
 

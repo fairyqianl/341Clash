@@ -1,25 +1,16 @@
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { migrationInfo, migrationReview } from './upstream/migrations.mjs';
+import { previewTarget, verifyTarget } from './upstream/target.mjs';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
 const upstream = 'https://github.com/concord-net/FlClash.git';
-const args = process.argv.slice(2);
-const ci = args.length === 1 && args[0] === '--ci';
-const pin = ci || !args.length ?
-  JSON.parse(readFileSync(new URL('./upstream/pin.json', import.meta.url))) : null;
-const [tag, expected] = pin ? [pin.tag, pin.commit] : args;
-if (pin && (!/^[a-f0-9]{40}$/.test(expected) || !/^[a-f0-9]{40}$/.test(pin.concord))) {
-  throw Error('Missing pinned FlClash or Concord commit');
-}
-if (args.length > 2 || !/^v\d+\.\d+\.\d+[-+.\w]*$/.test(tag ?? '') ||
-    (expected && !/^[a-f0-9]{40}$/.test(expected))) {
-  throw Error('Usage: node .agents/nikki-handoff/preview-upstream.mjs [<tag> [expected SHA]]');
-}
+const expected = previewTarget(process.argv.slice(2));
+const { ci, tag } = expected;
 
 const parent = realpathSync(tmpdir());
 const scratch = mkdtempSync(join(parent, 'nikki-merge-'));
@@ -105,16 +96,15 @@ function mapAndroid(rev, branch) {
 
 try {
   const branch = git(['branch', '--show-current'], null, [0], repo).toString().trim();
-  if (!['codex/nikki-clash', 'codex/nikki-concord-096'].includes(branch)) {
+  if (ci ? branch !== 'codex/nikki-clash' : !branch.startsWith('codex/nikki-')) {
     throw Error('Run on a NikkiClash development or trial branch');
   }
   git(['init', '-q', '--bare']);
   git(['fetch', '-q', '--no-tags', '--no-recurse-submodules', '--depth=256', upstream, 'refs/tags/' + tag]);
   const target = read('rev-parse', 'FETCH_HEAD^{commit}');
-  if (expected && expected !== target) throw Error('Unexpected upstream commit: ' + target);
   git(['fetch', '-q', '--no-tags', '--no-recurse-submodules', '--update-shallow', repo, 'HEAD']);
   const concord = read('ls-tree', target, 'concord').match(/^160000 commit ([a-f0-9]{40})\tconcord$/)?.[1] ?? null;
-  if (pin && concord !== pin.concord) throw Error('Unexpected Concord gitlink: ' + concord);
+  verifyTarget(expected, target, concord);
   const head = read('rev-parse', 'FETCH_HEAD^{commit}');
   const base = read('merge-base', head, target);
   const changes = read('diff', '--name-only', base, target).split('\n').filter(Boolean);
