@@ -150,21 +150,18 @@ class _NikkiHeroMedallionState extends State<NikkiHeroMedallion>
           ),
           // 2. Ornate baroque golden botanical vine wreath + leaves + blossoms
           Positioned.fill(
-            child: AnimatedBuilder(
-              animation: _orbit,
-              builder: (_, _) => CustomPaint(
-                painter: _NikkiBotanicalWreathPainter(
-                  phase: _orbit.value * 0.05,
-                  goldColor: goldMain,
-                  goldLight: palette.champagneLight,
-                  accentColor: auraColor,
-                  isDark: palette.isDark,
-                  active: active,
-                  hovered: enabled && _hovered,
-                  focusRing: _focused
-                      ? focusRingSide(colorScheme, standsOff: true)
-                      : null,
-                ),
+            child: CustomPaint(
+              painter: _NikkiBotanicalWreathPainter(
+                orbit: _orbit,
+                goldColor: goldMain,
+                goldLight: palette.champagneLight,
+                accentColor: auraColor,
+                isDark: palette.isDark,
+                active: active,
+                hovered: enabled && _hovered,
+                focusRing: _focused
+                    ? focusRingSide(colorScheme, standsOff: true)
+                    : null,
               ),
             ),
           ),
@@ -288,7 +285,7 @@ class _WreathJewelClasp extends StatelessWidget {
 /// curved symmetrical leaves, top 5-petal blossom crest, and orbiting Whimstars.
 class _NikkiBotanicalWreathPainter extends CustomPainter {
   const _NikkiBotanicalWreathPainter({
-    required this.phase,
+    required this.orbit,
     required this.goldColor,
     required this.goldLight,
     required this.accentColor,
@@ -296,9 +293,9 @@ class _NikkiBotanicalWreathPainter extends CustomPainter {
     required this.active,
     required this.hovered,
     this.focusRing,
-  });
+  }) : super(repaint: orbit);
 
-  final double phase;
+  final Animation<double> orbit;
   final Color goldColor;
   final Color goldLight;
   final Color accentColor;
@@ -309,6 +306,7 @@ class _NikkiBotanicalWreathPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final phase = orbit.value * 0.05;
     final c = size.center(Offset.zero);
     final r = size.shortestSide / 2 - 4.0;
     final rect = Offset.zero & size;
@@ -514,7 +512,7 @@ class _NikkiBotanicalWreathPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_NikkiBotanicalWreathPainter oldDelegate) =>
-      oldDelegate.phase != phase ||
+      oldDelegate.orbit != orbit ||
       oldDelegate.goldColor != goldColor ||
       oldDelegate.goldLight != goldLight ||
       oldDelegate.accentColor != accentColor ||
