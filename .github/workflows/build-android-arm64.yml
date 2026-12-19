@@ -384,9 +384,9 @@ jobs:
             choco install innosetup -y --no-progress
           }
 
-      - name: Test Windows protocol and proxy ownership
+      - name: Test Windows network changes, protocol and proxy ownership
         shell: pwsh
-        run: cargo test --locked --manifest-path plugins/rust_api/rust/Cargo.toml --lib windows::tests
+        run: cargo test --locked --manifest-path plugins/rust_api/rust/Cargo.toml --lib -- windows::tests network::facts::tests
 
       - name: Test Windows Helper service
         shell: pwsh

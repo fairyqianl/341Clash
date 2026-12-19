@@ -61,6 +61,8 @@ Windows 的 `Tun.device` 默认取 `appName`。修改网卡名时同步检查[�
 - IPv4 使用 `192.168.174.101/30`。仅将单个上游默认 IPv6 地址替换为 `fd7a:3c91:e4b2::101/126`。IPv6 关闭、空列表和其他自定义地址不动。v0.9.5.5 启用默认 DNS 时 [sing-tun](https://github.com/MetaCubeX/sing-tun/blob/v0.4.29/tun.go#L163-L193) 取相邻地址 `192.168.174.102` 和 `fd7a:3c91:e4b2::102`。Windows 通过虚拟网卡直连子网到达 DNS，不套用 Android 的 VPN 路由 API。
 - [协议注册](../../plugins/rust_api/rust/src/launch/windows.rs) 尊重已有 `clash`、`clashmeta`、`flclash` 处理程序，只注册空缺项或修复已失效的本程序路径。[系统代理](../../plugins/rust_api/rust/src/proxy/windows.rs) 按 LAN 和拨号连接分别记录写入成功的设置，退出及注销时核对模式、服务器及绕过列表或 PAC URL。两程序写入完全一致的值时无法区分所有者。安装器清理失效代理仍沿用上游逻辑。
 
+- 网络变化判定沿用[上游 250ac34](https://github.com/concord-net/FlClash/commit/250ac34443a41bacb0489e3f6c8094e5e6852edd) 的修复。[地址集合](../../plugins/rust_api/rust/src/network/facts.rs) 忽略 `2001:0::/32` 的 Teredo 刷新，避免触发不必要的会话重置。局域网地址或有效默认路由变化仍需上报。同步新版时保留上游测试，勿重复打补丁。
+
 ### FlClash v0.9.6 隔离试编
 
 试编 #9 在 Release 目录验证了主程序、核心、Helper 和 `concord_tsnet.dll`，并核对两层 SHA-256 和核心内双栈网卡地址。统一工作流 #29 在临时 Windows 环境先安装 `v0.9.5.5`，再静默升级至 `0.9.6.1`，将安装目录和便携包内的 360 个文件逐一与构建目录比对，验证版本及静默卸载。未在用户机器安装服务、创建网卡或接管系统代理。
