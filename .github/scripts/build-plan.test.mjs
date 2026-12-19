@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { buildPlan } from './build-plan.mjs';
+
+const workflow = readFileSync(new URL('../workflows/build-android-arm64.yml', import.meta.url), 'utf8');
+const trial = /^ +-[ ]&trial (\S+)/m.exec(workflow)?.[1];
+const env = {
+  GITHUB_REF: 'refs/heads/codex/nikki-clash',
+  TRIAL_BRANCH: trial,
+  UPGRADE_FROM: '1.2.3.11',
+  GITHUB_EVENT_NAME: 'push',
+  GITHUB_SHA: 'a'.repeat(40),
+};
+const manual = { GITHUB_EVENT_NAME: 'workflow_dispatch', INPUT_PUBLISH: 'true' };
+const trialRef = 'refs/heads/' + trial;
+const tags = ['v1.2.3.2', 'v1.2.3.11', 'v1.2.3.33-pre', 'v1.2.4.1'];
+const plan = (options, commit = env.GITHUB_SHA) =>
+  buildPlan({ ...env, ...options }, '1.2.3', tags, () => commit);
+
+test('only an approved branch reaches a plan, only development can publish', () => {
+  assert.ok(trial && workflow.includes("github.ref == '" + trialRef + "'"));
+  assert.match(workflow, /TRIAL_BRANCH: \*trial/);
+  assert.equal((workflow.match(/TRIAL_BUILD: \$\{\{ needs.meta.outputs.trial \}\}/g) || []).length, 2);
+  assert.throws(() => plan({ GITHUB_REF: 'refs/heads/codex/nikki-other' }), /branch/);
+  assert.throws(() => plan({ GITHUB_REF: 'refs/tags/' + trial }), /branch/);
+  assert.throws(() => plan({ GITHUB_EVENT_NAME: 'pull_request' }), /event/);
+  for (const GITHUB_REF of [trialRef, 'refs/heads/main']) {
+    assert.equal(plan({ ...manual, GITHUB_REF }).should_publish, false);
+  }
+  assert.equal(plan({ ...manual, INPUT_PUBLISH: 'false' }).should_publish, false);
+  assert.equal(plan({}).should_publish, true);
+  assert.equal(plan({}).release_tag, 'v1.2.3.12');
+});
+
+test('a shallow tag list cannot silently reuse the previous release number', () => {
+  assert.throws(() => buildPlan(env, '1.2.3', [], () => null), /Missing upgrade baseline/);
+  assert.equal(plan({}).release_tag, 'v1.2.3.12');
+});
+
+test('single-platform markers only apply to trial pushes, tests cannot sign', () => {
+  const options = { GITHUB_REF: trialRef, COMMIT_MESSAGE: '[android only]' };
+  const android = plan(options);
+  assert.ok(android.trial && android.build_android && !android.build_windows && !android.should_publish);
+  const windows = plan({ ...options, COMMIT_MESSAGE: '[windows only]' });
+  assert.ok(!windows.build_android && windows.build_windows);
+  assert.ok(plan({ ...options, ...manual }).build_windows);
+  assert.ok(plan({ COMMIT_MESSAGE: '[android only]' }).build_windows);
+  assert.throws(() => plan({ ...options, COMMIT_MESSAGE: '[windows only] [android only]' }));
+  for (const tests of [{ TEST_ONLY: 'true' }, { ...manual, INPUT_PLATFORMS: 'tests' }]) {
+    const result = plan(tests);
+    assert.ok(!result.build_android && !result.build_windows && !result.should_publish);
+  }
+});
+
+test('a new single-platform build saves artifacts, a repair requires the tagged commit', () => {
+  const single = { ...manual, INPUT_PLATFORMS: 'windows' };
+  assert.equal(plan(single).should_publish, false);
+  const repair = { ...single, INPUT_TAG: '1.2.3.11' };
+  const result = plan(repair);
+  assert.ok(result.should_publish && result.repair && result.build_windows && !result.build_android);
+  assert.throws(() => plan(repair, 'b'.repeat(40)), /different commit/);
+  for (const INPUT_TAG of ['v1.2.3.0', '1.2.3.1000', '1.2.4.5', '1.2.3.7\nextra']) {
+    assert.throws(() => plan({ ...manual, INPUT_TAG }), /Expected/);
+  }
+});

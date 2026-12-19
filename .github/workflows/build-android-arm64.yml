@@ -5,7 +5,7 @@ on:
     branches:
       - main
       - codex/nikki-clash
-      - codex/nikki-concord-096
+      - &trial codex/nikki-concord-096
     paths-ignore:
       - '**.md'
       - '.agents/**'
@@ -41,6 +41,11 @@ concurrency:
 
 env:
   TEST_ONLY: ${{ inputs.platforms == 'tests' || contains(github.event.head_commit.message, '[test only]') }}
+  TRIAL_BRANCH: *trial
+  UPGRADE_FROM: '0.9.6.1'
+  UPGRADE_VERSION_CODE: '2027908001'
+  UPGRADE_APK_SHA256: 3504321e1f25df67ea8fd10c6331bffe82f554461570ad9ae34a57681c27b30b
+  UPGRADE_SETUP_SHA256: 5db5365b72b014bc73f45387b5719e2116068410e780f8ec51f212f85e6310a2
   FLUTTER_VERSION: '3.50.2'
   GO_VERSION: '1.27.3'
   NDK_VERSION: r28c
@@ -54,6 +59,7 @@ jobs:
     timeout-minutes: 45
     runs-on: ubuntu-latest
     outputs:
+      trial: ${{ steps.resolve.outputs.trial }}
       base_version: ${{ steps.resolve.outputs.base_version }}
       release_tag: ${{ steps.resolve.outputs.release_tag }}
       version_no_v: ${{ steps.resolve.outputs.version_no_v }}
@@ -87,104 +93,21 @@ jobs:
       - name: Check Windows TUN patch manager
         run: node --test tool/nikki/windows-tun.test.mjs
       - name: Check release assembly and single-platform repairs
-        run: node --test .github/scripts/prepare-release.test.mjs
+        run: node --test .github/scripts/*.test.mjs
 
       - name: Resolve release tag and platform selection
         if: env.TEST_ONLY != 'true'
         id: resolve
         shell: bash
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
           INPUT_TAG: ${{ inputs.source_tag }}
           INPUT_PUBLISH: ${{ inputs.publish_release }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           INPUT_PLATFORMS: ${{ inputs.platforms }}
         run: |
           set -euo pipefail
-          BASE_VERSION=$(tr -d '\r' < pubspec.yaml | sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n1)
-          test -n "$BASE_VERSION" || { echo 'Failed to parse base version from pubspec.yaml'; exit 1; }
-
           git fetch --no-recurse-submodules --tags --force origin
-
-          ESCAPED_BASE=$(printf '%s' "$BASE_VERSION" | sed 's/\./\\./g')
-          if [ -n "$INPUT_TAG" ]; then
-            RELEASE_TAG="v${INPUT_TAG#v}"
-            if ! [[ "$RELEASE_TAG" =~ ^v${ESCAPED_BASE}\.[1-9][0-9]*$ ]]; then
-              echo "::error::Expected v${BASE_VERSION}.N with a positive revision"
-              exit 1
-            fi
-          else
-            LAST_REV=$( (git tag -l "v${BASE_VERSION}.*" \
-              | sed -nE "s/^v${ESCAPED_BASE}\.([1-9][0-9]*)$/\1/p" \
-              | sort -n \
-              | tail -n1) || true )
-            NEXT_REV=$(( ${LAST_REV:-0} + 1 ))
-            RELEASE_TAG="v${BASE_VERSION}.${NEXT_REV}"
-          fi
-
-          SHOULD_PUBLISH="false"
-          if [ "$REF_NAME" = "codex/nikki-clash" ]; then
-            if [ "$EVENT_NAME" != "workflow_dispatch" ] || [ "$INPUT_PUBLISH" = "true" ]; then
-              SHOULD_PUBLISH="true"
-            fi
-          fi
-
-          PLATFORMS="${INPUT_PLATFORMS:-all}"
-          if [ "$EVENT_NAME" != "workflow_dispatch" ]; then
-            PLATFORMS="all"
-          fi
-          BUILD_ANDROID="false"
-          BUILD_WINDOWS="false"
-          case "$PLATFORMS" in
-            all)
-              BUILD_ANDROID="true"
-              BUILD_WINDOWS="true"
-              ;;
-            android)
-              BUILD_ANDROID="true"
-              ;;
-            windows)
-              BUILD_WINDOWS="true"
-              ;;
-            *)
-              echo "Unsupported platforms choice: $PLATFORMS"
-              exit 1
-              ;;
-          esac
-
-          if [[ "$REF_NAME" == codex/nikki-concord-096 && "$EVENT_NAME" == push ]]; then
-            case "$COMMIT_MESSAGE" in
-              *'[android only]'*) BUILD_WINDOWS=false ;;
-              *'[windows only]'*) BUILD_ANDROID=false ;;
-            esac
-          fi
-
-          REPAIR=false
-          if [ "$SHOULD_PUBLISH" = true ]; then
-            if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
-              if [ "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" != "$GITHUB_SHA" ]; then
-                echo "::error::Existing tag belongs to a different commit"
-                exit 1
-              fi
-              REPAIR=true
-            elif [ "$PLATFORMS" != all ]; then
-              echo "::notice::A new release needs both platforms. Saving build artifacts only."
-              SHOULD_PUBLISH=false
-            fi
-          fi
-
-          {
-            echo "repair=$REPAIR"
-            echo "base_version=$BASE_VERSION"
-            echo "release_tag=$RELEASE_TAG"
-            echo "version_no_v=${RELEASE_TAG#v}"
-            echo "should_publish=$SHOULD_PUBLISH"
-            echo "build_android=$BUILD_ANDROID"
-            echo "build_windows=$BUILD_WINDOWS"
-          } >> "$GITHUB_OUTPUT"
-
-          echo "::notice::Resolved BASE_VERSION=$BASE_VERSION RELEASE_TAG=$RELEASE_TAG SHOULD_PUBLISH=$SHOULD_PUBLISH ANDROID=$BUILD_ANDROID WINDOWS=$BUILD_WINDOWS"
+          node .github/scripts/build-plan.mjs
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -258,6 +181,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 80
     env:
+      TRIAL_BUILD: ${{ needs.meta.outputs.trial }}
       RELEASE_TAG: ${{ needs.meta.outputs.release_tag }}
       VERSION_NO_V: ${{ needs.meta.outputs.version_no_v }}
       BASE_VERSION: ${{ needs.meta.outputs.base_version }}
@@ -350,7 +274,7 @@ jobs:
             dist/NikkiClash-*-SHA256SUMS
             dist/manifest.json
           if-no-files-found: error
-          retention-days: ${{ github.ref == 'refs/heads/codex/nikki-concord-096' && 1 || 14 }}
+          retention-days: ${{ needs.meta.outputs.trial == 'true' && 1 || 14 }}
 
   windows-amd64:
     name: Build Windows AMD64
@@ -359,6 +283,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 80
     env:
+      TRIAL_BUILD: ${{ needs.meta.outputs.trial }}
       RELEASE_TAG: ${{ needs.meta.outputs.release_tag }}
       VERSION_NO_V: ${{ needs.meta.outputs.version_no_v }}
     steps:
@@ -430,7 +355,7 @@ jobs:
             dist/NikkiClash-*-SHA256SUMS
             dist/manifest.json
           if-no-files-found: error
-          retention-days: ${{ github.ref == 'refs/heads/codex/nikki-concord-096' && 1 || 14 }}
+          retention-days: ${{ needs.meta.outputs.trial == 'true' && 1 || 14 }}
 
   publish:
     permissions:

@@ -103,7 +103,8 @@ node .agents/nikki-handoff/preview-upstream.mjs
 隔离分支 `codex/nikki-concord-096` 使用与发版相同的 [四任务工作流](../../.github/workflows/build-android-arm64.yml)。原 `nikki-concord-trial.yml` 已停用。试编会计算候选四段版本，正常签名和打包，只在 Actions 中短期保存产物，不推标签也不创建 Release。试编包与正式版共用应用标识和签名，安装会覆盖原应用，测试前请备份配置。
 
 - 普通推送同时验证双端。只有试编分支推送可用 `[android only]` 或 `[windows only]` 单独验证一端，单端不会合并清单。不要混用单项标记。仅回归使用第 3 节的 `[test only]`。
-- 试编用 `v0.9.5.5` 的公开文件作基准，先复核固定 SHA-256。Android 核对新旧公开签名证书及包信息，Windows 在云端验证旧安装版覆盖更新。正常开发分支发版不依赖下载旧包。
+- 在工作流 `env` 只维护一份上一版基准。`UPGRADE_FROM`、`UPGRADE_VERSION_CODE`、`UPGRADE_APK_SHA256`、`UPGRADE_SETUP_SHA256` 分别取自已发布四段版本、最终 ARM64 APK 和两份已核实资产。当前为 `v0.9.6.1`，版本码 `2027908001`。不要根据文件名推断版本码。Android 固定签名证书指纹独立保留，新 APK 必须递增。仅试编下载基准包并先核验摘要，Android 校验证书与包信息，Windows 在一次性托管运行器覆盖安装。
+- [构建选择](../../.github/scripts/build-plan.mjs) 使用工作流 `&trial` 指定的单一精确分支。沿用既有授权，改名时同步调整 `meta.if` 的完整引用并运行 `node --test .github/scripts/*.test.mjs`，不要使用分支通配符。两个单端标记不能同时出现。发布还受开发分支和 `should_publish` 双重约束。
 - `tool/test.dart` 的复测统计见 [测试摘要](../../.github/scripts/flutter-failures.mjs)。首轮与复测通过数不能相加。Windows Helper 端口测试会写入和清除注册表，只在临时托管环境运行。
 
 ### 已验证范围

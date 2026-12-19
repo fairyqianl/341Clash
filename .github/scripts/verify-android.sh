@@ -1,12 +1,15 @@
 set -euo pipefail
+[[ "$UPGRADE_FROM" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[1-9][0-9]*$ &&
+   "$UPGRADE_VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ && "$UPGRADE_APK_SHA256" =~ ^[a-f0-9]{64}$ &&
+   "$TRIAL_BUILD" =~ ^(true|false)$ ]] || { echo '::error::Invalid upgrade baseline or trial flag'; exit 1; }
 expected=c75ef307c7b09d0b9c61ae724cbcd788c2aa3d62a3707741284a0064df56a3eb
 if [[ "${1:-}" == "--check-keystore" ]]; then
   digest=$(keytool -exportcert -keystore android/app/keystore.jks -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" | sha256sum)
   if [[ "${digest%% *}" != "$expected" ]]; then
-    echo "::error::The configured signing certificate differs from v0.9.5.5"
+    echo "::error::The configured signing certificate differs from v$UPGRADE_FROM"
     exit 1
   fi
-  echo "::notice::Configured signing certificate matches v0.9.5.5"
+  echo "::notice::Configured signing certificate matches v$UPGRADE_FROM"
   exit 0
 fi
 
@@ -30,19 +33,20 @@ package=$(grep '^package:' "$RUNNER_TEMP/badging.txt")
 code=$(sed -nE "s/.*versionCode='([0-9]+)'.*/\1/p" <<< "$package")
 if [[ "$package" != "package: name='com.sqlpxc.nikkiclash' "* ||
       "$package" != *"versionName='$BASE_VERSION'"* ||
-      ! "$code" =~ ^[0-9]+$ ]] || ((code <= 2026112401 || code > 2100000000)); then
+      ! "$code" =~ ^[0-9]+$ ]] || ((code <= UPGRADE_VERSION_CODE || code > 2100000000)); then
   echo "::error::Unexpected Android package metadata $package"
   exit 1
 fi
-if [[ "$GITHUB_REF" == refs/heads/codex/nikki-concord-096 ]]; then
+if [[ "$TRIAL_BUILD" == true ]]; then
   old="$RUNNER_TEMP/baseline.apk"
-  curl -fsSL --retry 3 -o "$old" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v0.9.5.5/NikkiClash-0.9.5.5-android-arm64.apk"
-  echo "21d6585e58455ecc9c3efb1a8bd5e31058f12da819d9be3691802a2aa6d8d26c  $old" | sha256sum -c -
+  curl -fsSL --retry 3 -o "$old" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$UPGRADE_FROM/NikkiClash-$UPGRADE_FROM-android-arm64.apk"
+  echo "$UPGRADE_APK_SHA256  $old" | sha256sum -c -
   verify_signer "$old"
-  "$tools/aapt" dump badging "$old" | grep -F "package: name='com.sqlpxc.nikkiclash' versionCode='2026112401' versionName='0.9.5'"
+  "$tools/aapt" dump badging "$old" > "$RUNNER_TEMP/baseline-badging.txt"
+  grep -F "package: name='com.sqlpxc.nikkiclash' versionCode='$UPGRADE_VERSION_CODE' versionName='${UPGRADE_FROM%.*}'" "$RUNNER_TEMP/baseline-badging.txt"
 fi
 verify_signer "$apk"
-echo "::notice::Verified NikkiClash v0.9.5.5 signer, versionName=$BASE_VERSION versionCode=$code"
+echo "::notice::Verified NikkiClash v$UPGRADE_FROM signer, versionName=$BASE_VERSION versionCode=$code"
 for file in libcore_jni.so libconcord.so libconcord_tsnet.so; do
   unzip -t "$apk" "lib/arm64-v8a/$file"
 done

@@ -23,16 +23,21 @@ if ($apps.Count -ne 1) { throw 'Invalid portable app layout' }
 $root = $apps[0].DirectoryName
 if (Test-Path -LiteralPath (Join-Path $root 'unins000.exe')) { throw 'Unexpected portable uninstaller' }
 $destination = '/DIR="' + $target + '"'
-if ($env:GITHUB_REF -eq 'refs/heads/codex/nikki-concord-096') {
+if ($env:TRIAL_BUILD -notin @('true', 'false')) { throw 'Missing trial flag' }
+if ($env:TRIAL_BUILD -eq 'true') {
+    $version = $env:UPGRADE_FROM
+    if ($version -notmatch '^\d+\.\d+\.\d+\.[1-9]\d*$' -or $env:UPGRADE_SETUP_SHA256 -notmatch '^[a-f0-9]{64}$') {
+        throw 'Invalid Windows upgrade baseline'
+    }
     $old = Join-Path $stage 'baseline.exe'
-    $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/v0.9.5.5/NikkiClash-0.9.5.5-windows-amd64-setup.exe"
+    $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/v$version/NikkiClash-$version-windows-amd64-setup.exe"
     Invoke-WebRequest -Uri $url -OutFile $old -MaximumRetryCount 2
-    if ((Get-FileHash -LiteralPath $old).Hash -ne '9cdf566488a2a2910ff9a40acb113fb38ee54ada729f0258d595d9132a2d1cde') {
-        throw 'Unexpected v0.9.5.5 installer digest'
+    if ((Get-FileHash -LiteralPath $old).Hash -ne $env:UPGRADE_SETUP_SHA256) {
+        throw "Unexpected v$version installer digest"
     }
     Invoke-NikkiInstaller $old @($destination)
-    if ((Get-ItemProperty -LiteralPath $key).DisplayVersion -ne '0.9.5.5') { throw 'Missing baseline install' }
-    Write-Output '::notice::Verified v0.9.5.5 install before in-place upgrade'
+    if ((Get-ItemProperty -LiteralPath $key).DisplayVersion -ne $version) { throw 'Missing baseline install' }
+    Write-Output "::notice::Verified v$version install before in-place upgrade"
 }
 Invoke-NikkiInstaller "$prefix-setup.exe" @($destination)
 if ((Get-ItemProperty -LiteralPath $key).DisplayVersion -ne $env:VERSION_NO_V -or !(Test-Path -LiteralPath $uninstaller)) {
