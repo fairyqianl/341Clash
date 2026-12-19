@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/widgets/icon.dart';
 import 'package:flutter/widgets.dart';
@@ -15,6 +16,67 @@ import '../helpers/test_database_providers.dart';
 
 void main() {
   setUp(useTestDatabase);
+
+  testWidgets('hidden group changes only prefetch the latest visible icons', (
+    tester,
+  ) async {
+    const cover = 'https://example.com/cover.svg';
+    const sets = [
+      IconSet(
+        id: 1,
+        name: 'Icons',
+        icons: [IconSetIcon(name: 'Cover', url: cover)],
+      ),
+    ];
+    final container = ProviderContainer(
+      overrides: [
+        safeModeProvider.overrideWithValue(true),
+        iconSetsProvider.overrideWith(() => TestIconSets(sets)),
+      ],
+    );
+    addTearDown(container.dispose);
+    final maxBytes = imageCache.maximumSizeBytes;
+    final maxEntries = imageCache.maximumSize;
+    addTearDown(() {
+      imageCache.maximumSizeBytes = maxBytes;
+      imageCache.maximumSize = maxEntries;
+      readRemoteIcon = null;
+      clearIconMemoryCaches();
+    });
+
+    final reads = <String>[];
+    readRemoteIcon = (src) {
+      reads.add(src);
+      return Stream.value(Uint8List(1));
+    };
+    final screens = container.read(screensSeenProvider.notifier);
+    screens.value = false;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const AppStateManager(child: SizedBox()),
+      ),
+    );
+    final groups = container.read(groupsProvider.notifier);
+    Group group(int index) => Group(
+      type: GroupType.URLTest,
+      name: 'Auto',
+      icon: 'https://example.com/$index.svg',
+    );
+
+    for (var index = 0; index < 40; index++) {
+      groups.value = [group(index)];
+      await tester.pump();
+    }
+    expect(reads.length, 0);
+    screens.value = true;
+    await tester.pump();
+    expect(reads, unorderedEquals([group(39).icon, cover]));
+    groups.value = [group(40)];
+    await tester.pump();
+    expect(reads, unorderedEquals([group(39).icon, cover, group(40).icon]));
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('background trim evicts icons without resetting sessions', (
     tester,

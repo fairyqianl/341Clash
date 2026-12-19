@@ -46,18 +46,36 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         ref.read(storeActionProvider.notifier).savePreferencesDebounce();
       }
     });
+    var pendingGroups = false;
+    var pendingCovers = false;
+    void warmGroups() {
+      pendingGroups = !ref.read(appVisibleProvider);
+      if (pendingGroups) return;
+      final groups = ref.read(groupsProvider);
+      unawaited(precacheTargetIcons(groups.map((group) => group.icon)));
+    }
+
+    void warmCovers() {
+      pendingCovers = !ref.read(appVisibleProvider);
+      if (pendingCovers) return;
+      if (ref.read(iconSetsProvider).value case final iconSets?) {
+        unawaited(precacheTargetIcons(iconSets.map((set) => set.cover)));
+      }
+    }
+
     ref.listenManual(groupsProvider, (prev, next) {
-      if (prev != next) {
-        unawaited(precacheTargetIcons(next.map((group) => group.icon)));
-      }
+      if (prev != next) warmGroups();
     }, fireImmediately: true);
-    ref.listenManual(iconSetsProvider, (_, next) {
-      if (next.value case final iconSets?) {
-        unawaited(
-          precacheTargetIcons(iconSets.map((iconSet) => iconSet.cover)),
-        );
-      }
-    }, fireImmediately: true);
+    ref.listenManual(
+      iconSetsProvider,
+      (_, _) => warmCovers(),
+      fireImmediately: true,
+    );
+    ref.listenManual(appVisibleProvider, (_, visible) {
+      if (!visible) return;
+      if (pendingGroups) warmGroups();
+      if (pendingCovers) warmCovers();
+    });
     ref.listenManual(needUpdateGroupsProvider, (prev, next) {
       if (prev != next) {
         ref.read(proxiesActionProvider.notifier).updateGroupsDebounce();
