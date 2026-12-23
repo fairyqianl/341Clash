@@ -33,6 +33,15 @@ test('only an approved branch reaches a plan, only development can publish', () 
   assert.equal(plan({}).release_tag, 'v1.2.3.12');
 });
 
+test('a dual-platform trial never publishes or repairs an existing release', () => {
+  for (const options of [{}, { ...manual, INPUT_TAG: 'v1.2.3.11' }]) {
+    const result = plan({ ...options, GITHUB_REF: trialRef });
+    assert.ok(result.trial && result.build_android && result.build_windows);
+    assert.equal(result.should_publish, false);
+    assert.equal(result.repair, false);
+  }
+});
+
 test('a shallow tag list cannot silently reuse the previous release number', () => {
   assert.throws(() => buildPlan(env, '1.2.3', [], () => null), /Missing upgrade baseline/);
   assert.equal(plan({}).release_tag, 'v1.2.3.12');
