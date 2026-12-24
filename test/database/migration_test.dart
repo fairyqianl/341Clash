@@ -7,6 +7,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+part 'migration_fixtures.dart';
+
 void main() {
   group('Migration', () {
     test('returns current config without rewriting storage', () async {
@@ -341,6 +343,84 @@ void main() {
         expect((await upgrade(6)).primaryColor, 0xFF007AFF);
       });
 
+      test('keeps the chosen vermilion as well as '
+          'every other color', () async {
+        Future<ThemeProps> upgrade(int from, int? color) async {
+          final configMap = _createConfigMap();
+          (configMap['themeProps']! as Map<String, Object?>)
+            ..['primaryColor'] = color
+            ..['primaryColors'] = [0xFFF04D13, 0xFF007AFF, 0xFF123456];
+          final store = _FakeMigrationStore(
+            configMap: configMap,
+            version: Migration.currentVersion,
+            upgradeVersion: from,
+          );
+          return (await Migration(store: store).run()).themeProps;
+        }
+
+        final followed = await upgrade(7, 0xFFF04D13);
+        expect(followed.primaryColor, 0xFFF04D13);
+        expect(followed.primaryColors, [
+          0xFFF04D13,
+          0xFF007AFF,
+          0xFF123456,
+        ]);
+        expect((await upgrade(7, 0xFF123456)).primaryColor, 0xFF123456);
+        expect((await upgrade(7, null)).primaryColor, isNull);
+        expect((await upgrade(8, 0xFFF04D13)).primaryColor, 0xFFF04D13);
+      });
+
+      group('the Nikki system red preset', () {
+        Future<ThemeProps> upgrade(
+          int color,
+          List<int> colors, {
+          int from = 8,
+        }) async {
+          final configMap = _createConfigMap();
+          (configMap['themeProps']! as Map<String, Object?>)
+            ..['primaryColor'] = color
+            ..['primaryColors'] = colors;
+          final store = _FakeMigrationStore(
+            configMap: configMap,
+            version: Migration.currentVersion,
+            upgradeVersion: from,
+          );
+          return (await Migration(store: store).run()).themeProps;
+        }
+
+        test('keeps the existing preset list', () async {
+          final theme = await upgrade(0xFF007AFF, const [
+            defaultPrimaryColor,
+            0xFF007AFF,
+            0xFFFF383C,
+            0xFF007AFF,
+          ]);
+          expect(theme.primaryColor, 0xFF007AFF);
+          expect(theme.primaryColors, [defaultPrimaryColor, 0xFF007AFF, 0xFFFF383C, 0xFF007AFF]);
+        });
+
+        test('stays selected when picked', () async {
+          final theme = await upgrade(0xFFFF383C, const [
+            0xFF007AFF,
+            0xFFFF383C,
+          ]);
+          expect(theme.primaryColor, 0xFFFF383C);
+          expect(theme.primaryColors, [0xFF007AFF, 0xFFFF383C]);
+        });
+
+        test('leaves a theme without it alone, as does a later '
+            'launch', () async {
+          const colors = [0xFF007AFF, 0xFF123456];
+          final theme = await upgrade(0xFF123456, colors);
+          expect(theme.primaryColor, 0xFF123456);
+          expect(theme.primaryColors, colors);
+
+          final later = await upgrade(0xFFFF383C, const [0xFFFF383C], from: 9);
+          expect(later.primaryColor, 0xFFFF383C);
+          expect(later.primaryColors, [0xFFFF383C]);
+        });
+      });
+
       test('channel migration preserves the chosen status card', () async {
         final configMap = _createConfigMap()
           ..['appSettingProps'] = {'statusCardStyle': 'classic'};
@@ -637,97 +717,4 @@ void main() {
       expect(store.version, Migration.currentVersion);
     });
   });
-}
-
-Map<String, Object?> _createConfigMap({DAVProps? davProps}) {
-  return jsonDecode(
-        jsonEncode(Config(themeProps: defaultThemeProps, davProps: davProps)),
-      )
-      as Map<String, Object?>;
-}
-
-Map<String, Object?> _createClashConfigMap({required int mixedPort}) {
-  return jsonDecode(jsonEncode(PatchClashConfig(mixedPort: mixedPort)))
-      as Map<String, Object?>;
-}
-
-class _FakeMigrationStore implements MigrationStore {
-  final Map<String, Object?>? configMap;
-  final Map<String, Object?>? clashConfigMap;
-  final bool configSaveResult;
-  final bool available;
-  final List<String> events = [];
-
-  int version;
-  int upgradeVersion;
-  Config? savedConfig;
-  MigrationData? restoredData;
-  bool didClearClashConfig = false;
-
-  _FakeMigrationStore({
-    required this.configMap,
-    required this.version,
-    this.upgradeVersion = Migration.upgradeVersion,
-    this.clashConfigMap,
-    this.configSaveResult = true,
-    this.available = true,
-  });
-
-  @override
-  Future<bool> get isAvailable async {
-    events.add('isAvailable');
-    return available;
-  }
-
-  @override
-  Future<void> clearClashConfig() async {
-    events.add('clearClashConfig');
-    didClearClashConfig = true;
-  }
-
-  @override
-  Future<Map<String, Object?>?> getClashConfigMap() async {
-    events.add('getClashConfigMap');
-    return clashConfigMap;
-  }
-
-  @override
-  Future<Map<String, Object?>?> getConfigMap() async {
-    events.add('getConfigMap');
-    return configMap;
-  }
-
-  @override
-  Future<int> getVersion() async {
-    events.add('getVersion');
-    return version;
-  }
-
-  @override
-  Future<void> restore(MigrationData data) async {
-    events.add('restore');
-    restoredData = data;
-  }
-
-  @override
-  Future<bool> saveConfig(Config config) async {
-    events.add('saveConfig');
-    savedConfig = config;
-    return configSaveResult;
-  }
-
-  @override
-  Future<void> setVersion(int version) async {
-    events.add('setVersion');
-    this.version = version;
-  }
-
-  @override
-  Future<int> getUpgradeVersion() async => upgradeVersion;
-
-  @override
-  Future<void> setUpgradeVersion(int version) async {
-    events.add('setUpgradeVersion');
-    upgradeVersion = version;
-  }
 }

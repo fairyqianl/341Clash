@@ -65,9 +65,7 @@ class _TakeoverRow extends ConsumerWidget {
     final title = _titleOf(context, kind);
     final value = systemProxy
         ? ref.watch(networkSettingProvider.select((state) => state.systemProxy))
-        : ref.watch(
-            patchClashConfigProvider.select((state) => state.tun.enable),
-          );
+        : ref.watch(patchClashConfigProvider.select((s) => s.tun.enable));
     final on = systemProxy
         ? appLocalizations.portValue(
             ref.watch(
@@ -79,9 +77,7 @@ class _TakeoverRow extends ConsumerWidget {
         ? ref
               .read(networkSettingProvider.notifier)
               .update((state) => state.copyWith(systemProxy: value))
-        : ref
-              .read(patchClashConfigProvider.notifier)
-              .update((state) => state.copyWith.tun(enable: value));
+        : ref.read(setupActionProvider.notifier).setTun(value);
     return DashboardSwitchRow(
       glyph: systemProxy ? AppGlyphs.shuffle : AppGlyphs.vpn,
       nikkiBadge: systemProxy

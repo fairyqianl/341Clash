@@ -1,9 +1,5 @@
 package com.sqlpxc.clash341.service
 
-import com.sqlpxc.clash341.common.NikkiDefaults.IPV4_ADDRESS
-import com.sqlpxc.clash341.common.NikkiDefaults.IPV6_ADDRESS
-import com.sqlpxc.clash341.common.NikkiDefaults.DNS
-import com.sqlpxc.clash341.common.NikkiDefaults.DNS6
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
@@ -20,8 +16,7 @@ import com.sqlpxc.clash341.common.R as CommonR
 import com.sqlpxc.clash341.core.Core
 import com.sqlpxc.clash341.core.TunOptions
 import com.sqlpxc.clash341.service.models.VpnOptions
-import com.sqlpxc.clash341.service.models.addRoutes
-import com.sqlpxc.clash341.service.models.toCIDR
+import com.sqlpxc.clash341.service.models.configureTun
 import com.sqlpxc.clash341.service.models.tunMtu
 import com.sqlpxc.clash341.service.modules.ServiceModules
 import java.net.InetSocketAddress
@@ -68,23 +63,6 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
         return uidPackageNameMap.putIfAbsent(uid, packageName) ?: packageName
     }
 
-    private val VpnOptions.tunAddress
-        get(): List<String> = buildList {
-            add(IPV4_ADDRESS)
-            if (ipv6) add(IPV6_ADDRESS)
-        }
-
-    private val VpnOptions.tunDns
-        get(): List<String> {
-            if (dnsHijacking) {
-                return listOf(NET_ANY)
-            }
-            return buildList {
-                add(DNS)
-                if (ipv6) add(DNS6)
-            }
-        }
-
     override fun onLowMemory() {
         lowCoreMemory()
         super.onLowMemory()
@@ -124,9 +102,14 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
     }
 
     override fun openTunnel(options: VpnOptions): Tunnel {
-        val fd = with(Builder()) {
-            addAddressAndRoutes(options)
-            addDnsServers(options)
+        val builder = Builder()
+        val tun = options.configureTun(
+            addAddress = { ip, prefix -> builder.addAddress(ip, prefix) },
+            addRoute = { ip, prefix -> builder.addRoute(ip, prefix) },
+            addDns = { builder.addDnsServer(it) },
+            onIpv6Failure = { GlobalState.log("IPv6 VPN address rejected, disabling IPv6: $it") },
+        )
+        val fd = with(builder) {
             setMtu(options.tunMtu)
             configureAccessControl(options)
             setSession(getString(CommonR.string.app_name))
@@ -159,8 +142,8 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
                     resolvePackage = this@VpnService::resolvePackage,
                     options = TunOptions(
                         mtu = options.tunMtu,
-                        address = options.tunAddress,
-                        dns = options.tunDns,
+                        address = tun.address,
+                        dns = tun.dns,
                         congestionController = options.congestionController,
                     ),
                 )
@@ -171,29 +154,6 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
             override fun detach() {
                 Core.stopTun()
             }
-        }
-    }
-
-    private fun Builder.addAddressAndRoutes(options: VpnOptions) {
-        val ipv4Address = IPV4_ADDRESS.toCIDR()
-        addAddress(ipv4Address.address, ipv4Address.prefixLength)
-        if (options.ipv6) {
-            try {
-                val ipv6Address = IPV6_ADDRESS.toCIDR()
-                addAddress(ipv6Address.address, ipv6Address.prefixLength)
-            } catch (_: Exception) {
-                GlobalState.log("IPv6 VPN address is not supported")
-            }
-        }
-        options.addRoutes { address, prefix -> addRoute(address, prefix) }
-    }
-
-    private fun Builder.addDnsServers(options: VpnOptions) {
-        addDnsServer(DNS)
-        addRoute(DNS, 32)
-        if (options.ipv6) {
-            addDnsServer(DNS6)
-            runCatching { addRoute(DNS6, 128) }
         }
     }
 
@@ -242,7 +202,6 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
     override fun stopModules() = modules.stop()
 
     companion object {
-        private const val NET_ANY = "0.0.0.0"
         private const val LOCAL_HOST = "127.0.0.1"
     }
 }

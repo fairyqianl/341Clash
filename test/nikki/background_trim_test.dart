@@ -30,7 +30,7 @@ void main() {
     ];
     final container = ProviderContainer(
       overrides: [
-        safeModeProvider.overrideWithValue(true),
+        isDeveloperBuildProvider.overrideWithValue(true),
         iconSetsProvider.overrideWith(() => TestIconSets(sets)),
       ],
     );
@@ -85,7 +85,7 @@ void main() {
     when(() => mocks.api.releaseMemory()).thenAnswer((_) async {});
     final container = ProviderContainer(
       overrides: [
-        safeModeProvider.overrideWithValue(true),
+        isDeveloperBuildProvider.overrideWithValue(true),
         coreHandlerProvider.overrideWithValue(mocks.controller),
         iconSetsProvider.overrideWith(TestIconSets.new),
       ],

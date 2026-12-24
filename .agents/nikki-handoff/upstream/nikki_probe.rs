@@ -21,7 +21,7 @@ fn android_inherited_addresses_and_dns() {
             tun.dns.push(DNS6.into());
             dns.push(format!("[{DNS6}]:53"));
         }
-        let (options, _) = vpn_options(&tun).unwrap();
+        let (options, _) = vpn_options(&tun, &ResourceProfile::default()).unwrap();
         assert!(!options.auto_route);
         assert_eq!(options.inet4_address, [Prefix::parse(V4).unwrap()]);
         assert_eq!(options.inet6_address, Prefix::parse(V6).filter(|_| ipv6).as_slice());
@@ -43,7 +43,7 @@ fn windows_gateways_after_override() {
         for pool in [None, Some(IpCidr::parse("28.0.0.1/8").unwrap())] {
             let inferred = inet4_of(pool);
             assert_ne!(inferred, Prefix::parse(V4));
-            let mut options = options_of(&TunConfig::default(), inferred, ipv6);
+            let mut options = options_of(&TunConfig::default(), inferred, ipv6, &ResourceProfile::default());
             options.auto_route = true;
             override_windows(&mut options);
             let plan = plan_desktop(Os::Windows, &options, &iface);

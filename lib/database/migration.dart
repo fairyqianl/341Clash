@@ -60,7 +60,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 7;
+  static const upgradeVersion = 9;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,

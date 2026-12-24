@@ -12,57 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_channel.dart';
 
-Future<void> settle() => Future<void>.delayed(Duration.zero);
-
-JsonMap _object(Object? value) => value as JsonMap;
-
-(int, String?) _eventWithIsolate(JsonMap event) =>
-    (event['n'] as int, Isolate.current.debugName);
-
-Map<String, Object?> _limits(int maxMessage) => {
-  'limits': {'maxMessage': maxMessage, 'maxBatchBytes': 65536},
-};
-
-final _tooLarge = throwsA(
-  isA<CoreMethodException>().having(
-    (error) => error.code,
-    'code',
-    'payload_too_large',
-  ),
-);
-
-/// Lets pending microtasks run but no event, such as an isolate's result.
-Future<void> _runMicrotasks() async {
-  for (var turn = 0; turn < 20; turn++) {
-    await Future<void>.value();
-  }
-}
-
-/// A channel that cannot write to one connection in particular, as the Android ones cannot.
-class _Plain implements FrameChannel {
-  _Plain(this.inner);
-
-  final FakeFrameChannel inner;
-
-  @override
-  Stream<Uint8List> get frames => inner.frames;
-
-  @override
-  Stream<ChannelEvent> get events => inner.events;
-
-  @override
-  int? get generation => inner.generation;
-
-  @override
-  Future<int> waitUntilConnected(Duration timeout) =>
-      inner.waitUntilConnected(timeout);
-
-  @override
-  void send(List<int> frame) => inner.send(frame);
-
-  @override
-  Future<void> close() => inner.close();
-}
+part 'core_client_fixtures.dart';
 
 void main() {
   late FakeFrameChannel channel;
@@ -130,6 +80,21 @@ void main() {
       expect(channel.calls('core.hello'), hasLength(2));
       channel.answerHello();
       await second;
+    });
+
+    test('keeps an unclassified disconnect as a transport error', () async {
+      await connect();
+      final hello = client.ready();
+      await settle();
+      channel.disconnect(error: StateError('pipe closed'));
+      await expectLater(
+        hello,
+        throwsA(
+          isA<CoreMethodException>()
+              .having((e) => e.code, 'code', 'transport_error')
+              .having((e) => e.details, 'details', 'Bad state: pipe closed'),
+        ),
+      );
     });
 
     test('reports a Core that never connects as unavailable', () async {
@@ -1410,6 +1375,47 @@ void main() {
       });
       expect(await result, 42);
       expect(channel.lastCall(r'$/cancel')['params'], {'id': id});
+    });
+
+    test('fails unsent, as a call for that connection does, when the '
+        'connection it said hello to is replaced', () async {
+      await connect();
+      channel.sentListener = (message) {
+        switch (message['method']) {
+          case 'core.hello':
+            channel.answerHello();
+            if (channel.calls('core.hello').length == 1) {
+              channel.replaceSilently();
+            }
+          case 'proxy.watch':
+            channel.answer(message['id'], {'sub': 3, 'snapshot': 42});
+          case 'config.patch':
+            channel.answer(message['id'], null);
+        }
+      };
+      final superseded = throwsA(
+        isA<CoreMethodException>().having(
+          (error) => error.code,
+          'code',
+          'session_superseded',
+        ),
+      );
+
+      await expectLater(
+        client.snapshot<Object?>('proxy.watch', decode: (s) => s),
+        superseded,
+      );
+      expect(channel.calls('core.hello'), hasLength(1));
+      await expectLater(
+        client.call<Object?>(
+          'config.patch',
+          decode: (result) => result,
+          generation: 1,
+        ),
+        superseded,
+      );
+      expect(channel.calls('proxy.watch'), isEmpty);
+      expect(channel.calls('config.patch'), isEmpty);
     });
   });
 

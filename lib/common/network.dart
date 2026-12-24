@@ -13,6 +13,15 @@ NetworkInterfaceLister listNetworkInterfaces =
 
 final _tunName = RegExp(r'^tun\d+$');
 
+Uri? httpUri(String text) {
+  final uri = Uri.tryParse(text);
+  return uri != null &&
+          (uri.isScheme('http') || uri.isScheme('https')) &&
+          uri.host.isNotEmpty
+      ? uri
+      : null;
+}
+
 extension NetworkInterfaceExt on NetworkInterface {
   bool get isTunnel => name == NikkiIdentity.name || _tunName.hasMatch(name);
 

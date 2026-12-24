@@ -11,7 +11,6 @@ const _accents = [
   'blue',
   'purple',
   'pink',
-  'red',
   'orange',
   'yellow',
   'green',
@@ -54,8 +53,8 @@ Map<String, Color> _fixedRoles(ColorScheme scheme) => {
 
 ColorScheme _scheme(int index, Brightness brightness) => seededColorScheme(
   seedColor: index == 0
-      ? const Color(0xFFF04D13)
-      : Color(defaultPrimaryColors[index]),
+      ? const Color(0xFFF44847)
+      : Color(defaultPrimaryColors.where((c) => c != 0xFFFF383C).elementAt(index)),
   brightness: brightness,
   style: ColorStyle.vivid,
 );

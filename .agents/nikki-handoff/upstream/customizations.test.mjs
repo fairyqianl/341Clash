@@ -44,6 +44,9 @@ function validate(load) {
     assert.equal(checks.length, 2, key);
     for (const line of checks) assert.ok(line.includes('and OwnsRegistration(Value, ' + kind + ') then'), key);
   }
+  requireText('android/service/src/main/java/com/sqlpxc/clash341/service/models/TunAddresses.kt',
+    'Endpoint(inet4Address, NikkiDefaults.IPV4_ADDRESS, NikkiDefaults.DNS, false)',
+    'Endpoint(inet6Address, NikkiDefaults.IPV6_ADDRESS, NikkiDefaults.DNS6, true)');
   const addresses = ['192.168.174.101/30', 'fd7a:3c91:e4b2::101/126'];
   requireText('tool/nikki/windows-tun.patch', ...addresses.map(ip => 'Prefix::parse("' + ip + '")'));
   requireText('android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt',

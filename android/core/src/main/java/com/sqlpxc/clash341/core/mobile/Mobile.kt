@@ -1,11 +1,17 @@
 package com.sqlpxc.clash341.core.mobile
 
+import android.util.Log
 import com.sqlpxc.clash341.core.FrameReceiver
 import com.sqlpxc.clash341.core.PlatformHost
 
 object Mobile {
     init {
-        System.loadLibrary("core_jni")
+        val start = System.nanoTime()
+        try {
+            System.loadLibrary("core_jni")
+        } finally {
+            Log.d("FlClash", "Core startup Core.load ${(System.nanoTime() - start) / 1000} us")
+        }
     }
 
     fun touch() {}

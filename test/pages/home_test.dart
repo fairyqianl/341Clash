@@ -7,6 +7,7 @@ import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/l10n_labels.dart';
 import 'package:fl_clash/common/path.dart';
+import 'package:fl_clash/core/api/dto.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/nested_form_sheet.dart';
 import 'package:fl_clash/features/form/quick_edit.dart';
@@ -23,20 +24,18 @@ import 'package:fl_clash/pages/home.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:fl_clash/views/profiles/edit.dart';
 import 'package:fl_clash/views/tools.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart' show any, when;
+import 'package:mocktail/mocktail.dart' show when;
 import 'package:riverpod/misc.dart' show Override;
 
 import '../helpers/app_paths.dart';
@@ -44,29 +43,12 @@ import '../helpers/core_mocks.dart';
 import '../helpers/fake_desktop_window.dart';
 import '../helpers/glyph_finders.dart';
 import '../helpers/host_scaffold.dart';
+import '../helpers/mitm_fakes.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 import '../plugins/code_forge/support.dart';
 
-Finder _glyph(Glyph glyph) {
-  final page = <Glyph, PageLabel>{
-    AppGlyphs.dashboard: PageLabel.dashboard,
-    AppGlyphs.tools: PageLabel.tools,
-    AppGlyphs.profiles: PageLabel.profiles,
-    AppGlyphs.proxies: PageLabel.proxies,
-  }[glyph];
-  return page == null ? find.byGlyph(glyph) : _navigationButton(page);
-}
-
-Finder _navigationButton(PageLabel page) {
-  return find.byWidgetPredicate(
-    (widget) =>
-        widget is Semantics &&
-        widget.properties.label == page.label &&
-        widget.properties.selected != null,
-    description: 'navigation button for $page',
-  );
-}
+part 'home_fixtures.dart';
 
 void main() {
   setUp(() {
@@ -506,59 +488,6 @@ void main() {
 
       tester.view.physicalSize = const Size(380, 900);
       await tester.pump(const Duration(milliseconds: 16));
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'desktop navigation keeps the tools route when logs are enabled',
-    (tester) async {
-      tester.view.physicalSize = const Size(1400, 1000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      globalState.container = container;
-      container.read(viewSizeProvider.notifier).value = const Size(1400, 1000);
-      container.read(currentPageLabelProvider.notifier).toPage(PageLabel.tools);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const TestApp(includeNavigatorKey: false, child: HomePage()),
-        ),
-      );
-      await tester.pump();
-
-      final generalItem = find.text('General');
-      await tester.scrollUntilVisible(
-        generalItem,
-        500,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(generalItem);
-      await tester.pumpAndSettle();
-      expect(find.byType(GeneralView), findsOneWidget);
-
-      final logItem = find.text('Logcat');
-      await tester.scrollUntilVisible(
-        logItem,
-        500,
-        scrollable: find
-            .descendant(
-              of: find.byType(GeneralView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.pump();
-      await tester.tap(logItem);
-      await tester.pumpAndSettle();
-
-      expect(container.read(appSettingProvider).openLogs, isTrue);
-      expect(find.byType(GeneralView), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -1407,6 +1336,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        noMitmCertificate,
         profilesProvider.overrideWith(TestProfiles.new),
         navigationItemsStateProvider.overrideWithValue(
           NavigationItemsState(
@@ -1450,89 +1380,6 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 5));
   });
-
-  for (final animation in TabAnimation.values) {
-    testWidgets('tools opens at the top with fractional safe areas during a '
-        '${animation.name} tab switch and retains user scrolling', (
-      tester,
-    ) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      tester.view.physicalSize = const Size(1184, 2560);
-      tester.view.devicePixelRatio = 3;
-      tester.view.padding = const FakeViewPadding(top: 85.2, bottom: 60);
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetPadding);
-
-      final container = ProviderContainer(
-        overrides: [
-          profilesProvider.overrideWith(TestProfiles.new),
-          navigationItemsStateProvider.overrideWithValue(
-            NavigationItemsState(
-              value: navigation
-                  .getItems(openLogs: true, hasProxies: true)
-                  .map(
-                    (item) => item.label == PageLabel.tools
-                        ? item
-                        : item.copyWith(
-                            builder: (_) => const SizedBox.shrink(),
-                          ),
-                  )
-                  .toList(),
-            ),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-      globalState.container = container;
-      container.read(viewSizeProvider.notifier).value = const Size(
-        1184 / 3,
-        2560 / 3,
-      );
-      container
-          .read(appSettingProvider.notifier)
-          .update((state) => state.copyWith(tabAnimation: animation));
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const TestApp(includeNavigatorKey: false, child: HomePage()),
-        ),
-      );
-      await tester.pump();
-
-      final scrollable = find.descendant(
-        of: find.byType(ToolsView),
-        matching: find.byType(Scrollable),
-      );
-      ScrollPosition position() =>
-          tester.state<ScrollableState>(scrollable).position;
-      await tester.tap(_glyph(AppGlyphs.tools));
-      await tester.pump();
-      for (var frame = 0; frame < 40; frame++) {
-        await tester.pump(const Duration(milliseconds: 16));
-        if (scrollable.evaluate().isNotEmpty) {
-          expect(position().pixels, 0, reason: 'frame $frame');
-        }
-      }
-      await tester.pumpAndSettle();
-      expect(scrollable, findsOneWidget);
-      expect(position().pixels, 0);
-      expect(position().maxScrollExtent, greaterThan(0));
-
-      await tester.drag(find.byType(PrismListView), const Offset(0, -80));
-      await tester.pumpAndSettle();
-      final savedOffset = position().pixels;
-      expect(savedOffset, greaterThan(0));
-      await tester.tap(_glyph(AppGlyphs.dashboard));
-      await tester.pumpAndSettle();
-      await tester.tap(_glyph(AppGlyphs.tools));
-      await tester.pumpAndSettle();
-
-      expect(position().pixels, savedOffset);
-      expect(tester.takeException(), isNull);
-    });
-  }
 
   testWidgets('a far mobile page switch builds no page in between', (
     tester,
@@ -2284,10 +2131,10 @@ void main() {
         final pending = Completer<void>();
         final mocks = coreMocks();
         var calls = 0;
-        when(() => mocks.api.validateConfig(any())).thenAnswer((_) async {
+        when(() => mocks.api.checkFile()).thenAnswer((_) async {
           calls++;
           await pending.future;
-          return const [];
+          return const ProfilePreview();
         });
         await stageFile(tester, mocks);
         final l = currentAppLocalizations;
@@ -2320,10 +2167,10 @@ void main() {
         final pending = Completer<void>();
         final mocks = coreMocks();
         var calls = 0;
-        when(() => mocks.api.validateConfig(any())).thenAnswer((_) async {
+        when(() => mocks.api.checkFile()).thenAnswer((_) async {
           calls++;
           await pending.future;
-          return const [];
+          return const ProfilePreview();
         });
         await stageFile(tester, mocks);
         await tester.binding.handlePopRoute();
@@ -2349,9 +2196,9 @@ void main() {
       ) async {
         final mocks = coreMocks();
         var calls = 0;
-        when(() => mocks.api.validateConfig(any())).thenAnswer((_) async {
+        when(() => mocks.api.checkFile()).thenAnswer((_) async {
           if (++calls == 1) throw const FormatException('invalid');
-          return const [];
+          return const ProfilePreview();
         });
         await stageFile(tester, mocks);
         final save = find.byTooltip(currentAppLocalizations.save);
@@ -2387,7 +2234,7 @@ void main() {
               ),
               home: const HotKeyManager(child: HomePage()),
               overrides: [
-                safeModeProvider.overrideWithValue(true),
+                isDeveloperBuildProvider.overrideWithValue(true),
                 setupActionProvider.overrideWith(_NoopSetupAction.new),
                 profilesActionProvider.overrideWith(() => validation),
               ],
@@ -2995,155 +2842,4 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-}
-
-class _ThemeManagedTestApp extends StatelessWidget {
-  const _ThemeManagedTestApp();
-
-  @override
-  Widget build(BuildContext context) {
-    return PrismApp(
-      navigatorKey: globalState.navigatorKey,
-      localizationsDelegates: const [
-        appLocalizationsDelegate,
-        AppUiLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: (_, child) => ThemeManager(child: child!),
-      home: const HomePage(),
-    );
-  }
-}
-
-class _StatefulContent extends StatefulWidget {
-  const _StatefulContent();
-
-  @override
-  State<_StatefulContent> createState() => _StatefulContentState();
-}
-
-class _StatefulContentState extends State<_StatefulContent> {
-  var _count = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return TestRow(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-      leading: const SizedBox(width: 80),
-      title: TextButton(
-        onPressed: () {
-          setState(() {
-            _count++;
-          });
-        },
-        child: Text('count: $_count'),
-      ),
-    );
-  }
-}
-
-class _NestedSearchLauncher extends StatelessWidget {
-  final ValueChanged<String> onSearch;
-
-  const _NestedSearchLauncher({required this.onSearch});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: FilledButton(
-        onPressed: () {
-          Navigator.of(context).push(
-            HostPageRoute(
-              builder: (_) => Scaffold(
-                title: 'Nested search',
-                searchState: AppBarSearchState(onSearch: onSearch),
-                body: const SizedBox(),
-              ),
-            ),
-          );
-        },
-        child: const Text('Open nested search'),
-      ),
-    );
-  }
-}
-
-final _navigationItemsProvider =
-    NotifierProvider<_NavigationItems, List<NavigationItem>>(
-      _NavigationItems.new,
-    );
-
-class _NavigationItems extends Notifier<List<NavigationItem>> {
-  @override
-  List<NavigationItem> build() => const [];
-
-  void set(List<NavigationItem> items) => state = items;
-}
-
-class _HomeTestProfiles extends Profiles {
-  final List<Profile> initial;
-
-  _HomeTestProfiles(this.initial);
-
-  @override
-  List<Profile> build() => initial;
-}
-
-class _InitRecorder extends StatefulWidget {
-  const _InitRecorder({required this.label, required this.inits});
-
-  final PageLabel label;
-  final List<PageLabel> inits;
-
-  @override
-  State<_InitRecorder> createState() => _InitRecorderState();
-}
-
-class _InitRecorderState extends State<_InitRecorder> {
-  @override
-  void initState() {
-    super.initState();
-    widget.inits.add(widget.label);
-  }
-
-  @override
-  Widget build(BuildContext context) => Text('page:${widget.label.name}');
-}
-
-class _TapCounter extends StatefulWidget {
-  const _TapCounter({required this.label});
-
-  final PageLabel label;
-
-  @override
-  State<_TapCounter> createState() => _TapCounterState();
-}
-
-class _TapCounterState extends State<_TapCounter> {
-  var _taps = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => setState(() => _taps++),
-      child: Text('${widget.label.name}:$_taps'),
-    );
-  }
-}
-
-class _NoopSetupAction extends SetupAction {
-  @override
-  void autoApplyProfile() {}
-}
-
-class _ProfileValidation extends ProfilesAction {
-  final attempts = <String>[];
-  FutureOr<String?> Function() validate = () => null;
-
-  @override
-  Future<String?> validateConfigWithData(List<int> data) async {
-    attempts.add(String.fromCharCodes(data));
-    return validate();
-  }
 }

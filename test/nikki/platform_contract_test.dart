@@ -32,12 +32,14 @@ void main() {
     expect(components, contains('PACKAGE_NAME = "$packageName"'));
     final defaults = _read('$common/NikkiDefaults.kt');
     expect(defaults, contains('APP_NAME = "$appName"'));
-    final vpn = _read(
-      'android/service/src/main/java/com/sqlpxc/clash341/service/VpnService.kt',
-    );
-    for (final route in ['DNS, 32', 'DNS6, 128']) {
-      expect(vpn, contains('addRoute($route)'));
-    }
+    const service = 'android/service/src/main/java/com/sqlpxc/clash341/service';
+    final vpn = _read('$service/VpnService.kt');
+    expect(vpn, contains('options.configureTun('));
+    expect(vpn, contains('builder.addRoute(ip, prefix)'));
+    final tun = _read('$service/models/TunAddresses.kt');
+    expect(tun, contains('var needsRoute = true'));
+    expect(tun, contains('endpoint.cover(ip, prefix)'));
+    expect(tun, contains('addRoute(endpoint.dns, endpoint.dns.address.size * 8)'));
   });
 
   test('Windows packaging and native clients share a service and pipe', () {

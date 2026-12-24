@@ -5,7 +5,12 @@ import 'package:fl_clash/models/models.dart';
 const nikkiUpgrades = <int, Config Function(Config)>{
   6: _migratePrimary,
   7: nikkiInstallDefaults,
+  8: _keepNikkiColors,
+  9: _keepNikkiColors,
 };
+
+// The upstream icon and red preset changes do not apply to this palette.
+Config _keepNikkiColors(Config config) => config;
 
 const _legacyUpstreamBlues = {
   0xFF007AFF,

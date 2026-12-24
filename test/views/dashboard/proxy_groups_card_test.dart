@@ -4,6 +4,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/nikki/nikki_group_badge.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/views/dashboard/widgets/proxy_groups.dart';
@@ -382,7 +383,7 @@ void main() {
     ),
   ]) {
     testWidgets('the sheet bar of the ${type.name} layout keeps search and '
-        'the delay test beside close', (tester) async {
+        'the layout actions beside close', (tester) async {
       container
           .read(proxiesStyleSettingProvider.notifier)
           .update((state) => state.copyWith(type: type));
@@ -415,6 +416,32 @@ void main() {
       await tester.tap(find.byType(ProxyGroupsSummaryCard));
       await tester.pumpAndSettle();
       expect(barButtons(), mobile);
+      if (type == ProxiesType.tab) {
+        final actions = inSheet(find.byType(AppBarActionButton).hitTestable());
+        final bolt = find.descendant(
+          of: actions,
+          matching: find.byWidgetPredicate(
+            (w) => w is GlyphIcon && w.glyph == AppGlyphs.bolt,
+          ),
+        );
+        expect(
+          tester.widget<GlyphIcon>(bolt).fill ??
+              IconTheme.of(tester.element(bolt)).fill,
+          1,
+        );
+        final testing = container.read(delayTestingGroupsProvider.notifier);
+        testing.start('Auto');
+        await tester.pump();
+        expect(
+          find.descendant(
+            of: actions,
+            matching: find.byType(ActivityIndicator),
+          ),
+          findsOneWidget,
+        );
+        testing.stop('Auto');
+        await tester.pumpAndSettle();
+      }
       expect(inSheet(find.byType(SearchField)), findsOneWidget);
     });
   }

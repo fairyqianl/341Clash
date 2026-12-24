@@ -33,18 +33,41 @@ const patch = readFileSync('tool/nikki/windows-tun.patch', 'utf8');
 execFileSync('git', ['apply', '--check', '--ignore-space-change', '-'], {
   cwd: join(app, 'concord'), input: patch,
 });
-const vpn = read('android/service/src/main/java/com/follow/clash/service/VpnService.kt');
+const service = 'android/service/src/main/java/com/follow/clash/service/';
+assert.ok(read(service + 'VpnService.kt').includes('options.configureTun('));
+const vpn = read(service + 'models/TunAddresses.kt');
+assert.match(vpn, /Endpoint\(inet4Address, "198\.18\.0\.1\/30", "198\.18\.0\.2", false\)/);
+assert.match(vpn, /Endpoint\(inet6Address, "fdfe:dcba:9876::1\/126", "fdfe:dcba:9876::2", true\)/);
 const tun = 'concord/crates/engine/src/tun.rs';
 let probe = readFileSync(new URL('nikki_probe.rs', import.meta.url), 'utf8');
 for (const key of ['IPV4_ADDRESS', 'IPV6_ADDRESS', 'DNS', 'DNS6']) {
   const value = defaults.match(new RegExp('const val ' + key + ' = "([a-fA-F0-9.:/]+)"'))[1];
   if (key.endsWith('_ADDRESS')) assert.ok(patch.includes('"' + value + '"'), key);
-  assert.ok(vpn.includes('add(' + key + ')'), key);
   probe = probe.replaceAll('@' + key + '@', value);
 }
 assert.match(core('crates/tun/src/device/windows.rs'), /first\.next_host\(\)\.filter\(\|_\| options\.auto_route\)/);
-assert.match(core('crates/engine/src/engine/tun.rs'), /options_of\(&applied\.tun, applied\.tun_inet4, ipv6\)/);
+assert.match(core('crates/engine/src/engine/tun.rs'), /options_of\(\s*&desired\.config,\s*desired\.inet4,\s*desired\.ipv6,\s*&self\.shared\.host\.resources,\s*\)/);
 assert.ok(!read(tun).includes('mod nikki_probe'));
+const compose = 'concord/crates/engine/src/compose_tests.rs';
+assert.ok(read(compose).includes('fn a_recipe_makes_its_document_in_order()'));
+appendFileSync(join(app, compose), `
+#[test]
+fn nikki_provider_cache_paths() {
+    let mut root = json!({
+        "proxy-providers": {"remote": {"url":"https://example.com/proxy.yaml"}},
+        "rule-providers": {"remote": {"url":"https://example.com/rule.yaml"}}
+    });
+    confine_providers(root.as_object_mut().unwrap(), "providers/7");
+    for (section, kind, file) in [
+        ("proxy-providers", "proxies", "proxy.yaml"),
+        ("rule-providers", "rules", "rule.yaml"),
+    ] {
+        let key = format!("remote@https://example.com/{file}");
+        let hash = hex(&Md5::digest(key.as_bytes()));
+        assert_eq!(root[section]["remote"]["path"], format!("providers/7/{kind}/{hash}"));
+    }
+}
+`);
 const namespace = defaults.match(/^package (\S+)\.common/m)[1];
 assert.equal(className, 'com.follow.clash.core.mobile.Mobile');
 writeFileSync(join(app, jni, 'glue.rs'), glue.replaceAll('com.follow.clash', namespace));

@@ -2,7 +2,7 @@ name: Verify FlClash compatibility
 
 on:
   push:
-    branches: [codex/nikki-clash]
+    branches: [codex/nikki-clash, codex/nikki-concord-097]
     paths:
       - '.github/workflows/verify-flclash.yml'
       - '.agents/nikki-handoff/preview-upstream.mjs'
@@ -79,12 +79,13 @@ jobs:
           set -euo pipefail
           log="$RUNNER_TEMP/concord-tests.log"
           if ! cargo test --locked -p concord-engine -p concord-ipc -p concord-ffi --lib -- \
-            tun::tests:: tun::nikki_probe:: auth::tests:: a_session_answers_hello \
+            tun::tests:: tun::nikki_probe:: compose::tests:: auth::tests:: a_session_answers_hello \
             a_callback_session_answers 2>&1 | tee "$log"; then
             grep -E '^(error|test .*FAILED|.*panicked at|  (left|right):)' "$log" | head -12 | sed 's/^/::error::/' || true
             exit 1
           fi
           test "$(grep -cE '^test tun::nikki_probe::.* \.\.\. ok$' "$log")" -eq 3
+          grep -q '^test compose::tests::nikki_provider_cache_paths .* ok$' "$log"
           grep -q '^test auth::tests::.* ok$' "$log"
           grep -q '^test tests::a_callback_session_answers.* ok$' "$log"
           grep '^test result:' "$log" | tee -a "$GITHUB_STEP_SUMMARY" | sed 's/^/::notice::/'

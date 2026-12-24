@@ -73,7 +73,7 @@ function identityPaths(rev) {
   ];
   const matches = git(['grep', '-l', '-I', '-E', names.join('|'), rev, '--',
     'build_config.yaml', 'lib/common', 'lib/core', 'windows', 'services/helper',
-    'plugins/setup/setup_hooks/lib', 'plugins/rust_api/rust/src', 'tool/src/package',
+    'plugins/setup/setup_hooks/lib', 'plugins/native/rust/src', 'tool/src/package',
     'android/core/jni'], null, [0, 1]);
   return new Set(matches.toString().trimEnd().split('\n').filter(Boolean)
     .map(line => line.slice(line.indexOf(':') + 1)));
@@ -121,7 +121,8 @@ function overlay(rev, branch, edits, records = []) {
 
 try {
   const branch = git(['branch', '--show-current'], null, [0], repo).toString().trim();
-  if (ci ? branch !== 'codex/nikki-clash' : !branch.startsWith('codex/nikki-')) {
+  const trial = git(['show', 'HEAD:.github/workflows/build-android-arm64.yml'], null, [0], repo).toString().match(/&trial (codex\/nikki-[\w-]+)/)?.[1];
+  if (ci ? !['codex/nikki-clash', trial].includes(branch) : !branch.startsWith('codex/nikki-')) {
     throw Error('Run on a NikkiClash development or trial branch');
   }
   git(['init', '-q', '--bare']);
@@ -138,7 +139,7 @@ try {
   const changes = read('diff', '--name-only', base, target).split('\n').filter(Boolean);
   const identity = identityPaths(target);
   const review = changes.filter(f => identity.has(f)
-    || /^(build_config.yaml|pubspec.yaml|core\/(config|lifecycle)\.go|lib\/common\/(constant|path|migration|network|link_receiver|release_asset|release_version)\.dart|lib\/pages\/home\.dart|lib\/manager\/app_manager\.dart|tool\/src\/package\/(windows|release_contract)\.dart|windows\/CMakeLists\.txt|plugins\/rust_api\/rust\/src\/(proxy|launch)\/windows\.rs)$/.test(f)
+    || /^(build_config.yaml|pubspec.yaml|core\/(config|lifecycle)\.go|lib\/common\/(constant|path|migration|network|link_receiver|release_asset|release_version)\.dart|lib\/pages\/home\.dart|lib\/manager\/app_manager\.dart|tool\/src\/package\/(windows|release_contract)\.dart|windows\/CMakeLists\.txt|plugins\/native\/rust\/src\/(proxy|launch)\/windows\.rs)$/.test(f)
     || /^(concord|lib\/database\/migration\.dart|lib\/core\/(desktop\/ipc_auth|api\/channels\/ffi_channel)\.dart|android\/core\/jni\/src\/(glue|concord)\.rs|plugins\/setup\/setup_hooks\/lib\/src\/(artifact_set|core_builder|rust_builder)\.dart)$/.test(f)
     || /^(services\/helper\/(build\.rs|names\.txt|src\/service\/(core|protocol|windows)\.rs)|tool\/src\/package\/tsnet_pin\.dart|android\/core\/(build\.gradle\.kts|consumer-rules\.pro))$/.test(f)
     || /\/(ServiceController|ServiceState|ServiceStateHost|VpnService|NativeCore|Mobile|CoreClient|ServiceStateMachine|State|AppPlugin|MainActivity)\.kt$/.test(f));

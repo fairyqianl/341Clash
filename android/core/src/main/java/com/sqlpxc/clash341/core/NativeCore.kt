@@ -2,8 +2,10 @@ package com.sqlpxc.clash341.core
 
 import com.sqlpxc.clash341.core.mobile.Mobile
 
-fun interface FrameReceiver {
+interface FrameReceiver {
     fun onFrame(frame: ByteArray): Boolean
+
+    fun onClosed()
 }
 
 interface PlatformHost {

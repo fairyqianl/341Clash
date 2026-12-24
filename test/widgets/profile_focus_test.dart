@@ -317,6 +317,7 @@ void main() {
     final previous = debugOnRebuildDirtyWidget;
     debugOnRebuildDirtyWidget = (element, _) {
       if (element.widget.key == profilesStoreKey ||
+          element.widget is CustomScrollView ||
           element.widget is ProfileItem ||
           element.widget is ChipTitle) {
         rebuilds++;
@@ -388,16 +389,16 @@ void main() {
       firstFrameOnly: true,
       size: const Size(390, 800),
     );
-    final view = find.byKey(profilesStoreKey);
-    CustomScrollView grid() => tester.widget<CustomScrollView>(view);
+    RefreshScrollView grid() =>
+        tester.widget<RefreshScrollView>(find.byKey(profilesStoreKey));
     int columns() {
       final sliver = tester.widget<SliverGrid>(
-        find.descendant(of: view, matching: find.byType(SliverGrid)),
+        find.descendant(of: find.byKey(profilesStoreKey), matching: find.byType(SliverGrid)),
       );
       return (sliver.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
           .crossAxisCount;
     }
-    final position = grid().controller!.position;
+    final position = grid().controller.position;
     final initialExtent = position.maxScrollExtent;
     final initialColumns = columns();
     position.jumpTo(400);
@@ -410,7 +411,7 @@ void main() {
     container.read(viewSizeProvider.notifier).value = wide;
     await tester.pumpAndSettle();
     expect(columns(), greaterThan(initialColumns));
-    expect(grid().controller!.position, same(position));
+    expect(grid().controller.position, same(position));
     expect(position.maxScrollExtent, lessThan(initialExtent));
     expect(position.pixels, 400);
     expect(grid().semanticChildCount, profiles.length);

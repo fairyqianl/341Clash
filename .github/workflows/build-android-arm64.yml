@@ -5,7 +5,7 @@ on:
     branches:
       - main
       - codex/nikki-clash
-      - &trial codex/nikki-concord-096
+      - &trial codex/nikki-concord-097
     paths-ignore:
       - '**.md'
       - '.agents/**'
@@ -42,11 +42,11 @@ concurrency:
 env:
   TEST_ONLY: ${{ inputs.platforms == 'tests' || contains(github.event.head_commit.message, '[test only]') }}
   TRIAL_BRANCH: *trial
-  UPGRADE_FROM: '0.9.6.1'
-  UPGRADE_VERSION_CODE: '2027908001'
-  UPGRADE_APK_SHA256: 3504321e1f25df67ea8fd10c6331bffe82f554461570ad9ae34a57681c27b30b
-  UPGRADE_SETUP_SHA256: 5db5365b72b014bc73f45387b5719e2116068410e780f8ec51f212f85e6310a2
-  FLUTTER_VERSION: '3.50.2'
+  UPGRADE_FROM: '0.9.6.2'
+  UPGRADE_VERSION_CODE: '2027908002'
+  UPGRADE_APK_SHA256: 628634290a304a443518edac0b3eb3a0a088ffbe9000c96fe5873dea235d07b4
+  UPGRADE_SETUP_SHA256: 56e3f9e81b9eae30e363250f736631ce5d8bf13c27a143036e2fc0e0896f47ab
+  FLUTTER_VERSION: '3.50.3'
   GO_VERSION: '1.27.3'
   NDK_VERSION: r28c
   CA_BUNDLE: cacert-2026-09-25.pem
@@ -55,7 +55,7 @@ env:
 jobs:
   meta:
     name: Release checks
-    if: github.ref == 'refs/heads/codex/nikki-clash' || github.ref == 'refs/heads/codex/nikki-concord-096' || github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/codex/nikki-clash' || github.ref == 'refs/heads/codex/nikki-concord-097' || github.ref == 'refs/heads/main'
     timeout-minutes: 45
     runs-on: ubuntu-latest
     outputs:
@@ -111,7 +111,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: plugins/rust_api/rust
+          workspaces: plugins/native/rust
           cache-directories: .dart_tool/hooks_runner
       - name: Analyze release sources
         shell: bash
@@ -124,6 +124,18 @@ jobs:
             exit 1
           fi
           grep -E 'warning (•|-)' "$log" | head -50 | paste -d' ' - - - - - | sed 's/^/::warning::/' || true
+      - name: Check profile recipes against Concord for full regressions
+        if: env.TEST_ONLY == 'true' && !contains(github.event.head_commit.message, 'Tests:')
+        shell: bash
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_INCREMENTAL: '0'
+        run: |
+          set -euo pipefail
+          (cd concord && cargo build --locked -p concord-desktop)
+          dart tool/check_sent_config.dart
+          test -x concord/target/debug/concord
+          echo "CONCORD_BIN=$GITHUB_WORKSPACE/concord/target/debug/concord" >> "$GITHUB_ENV"
       - name: Test release contracts or requested regression
         timeout-minutes: 32
         env:
@@ -143,7 +155,7 @@ jobs:
               test/common/proxy_test.dart test/core/transport_test.dart \
               test/common/release_version_test.dart test/database/migration_test.dart \
               test/database/migration_v1_to_v2_test.dart test/views/subscription_trust_test.dart \
-              test/core/api/core_client_test.dart test/common/task_test.dart \
+              test/core/api/core_client_test.dart test/common/task_test.dart test/common/recipe_test.dart \
               test/lint/superellipse_corners_test.dart test/lint/ui_layering_test.dart \
               test/common/request_test.dart test/core/desktop/helper_service_key_test.dart \
               test/tool test/core/desktop/transport_test.dart \
@@ -266,7 +278,7 @@ jobs:
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/nikki-android-tests.log"
-          ./gradlew :common:testDebugUnitTest :service:testDebugUnitTest :app:testDebugUnitTest :core:testDebugUnitTest \
+          ./gradlew :common:testDebugUnitTest :service:testDebugUnitTest :app:testDebugUnitTest :core:testDebugUnitTest :observer:testDebugUnitTest \
             -Ptarget-platform=android-arm64 \
             -x :app:compileFlutterBuildDebug -x :app:copyFlutterAssetsDebug \
             2>&1 | tee "$log" || {
@@ -331,7 +343,7 @@ jobs:
 
       - name: Test Windows network changes, protocol and proxy ownership
         shell: pwsh
-        run: cargo test --locked --manifest-path plugins/rust_api/rust/Cargo.toml --lib -- windows::tests network::facts::tests
+        run: cargo test --locked --manifest-path plugins/native/rust/Cargo.toml --lib -- windows::tests network::facts::tests
 
       - name: Test Windows Helper service
         shell: pwsh
