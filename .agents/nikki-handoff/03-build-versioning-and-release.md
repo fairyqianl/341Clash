@@ -1,10 +1,10 @@
 # 03 · 版本号体系、双端云端编译与统一 Pre-release 发布流程
 
-> 本页描述 `v0.9.6` 正式开发线（`codex/nikki-clash`）的新版工作流；隔离试编分支 `codex/nikki-concord-096` 已通过 `8c378ac` 快进合入。原版 `main` / `codex/341clash-v0.9.5` 仍保留 `v0.9.5.5` 实现。
+> 以下以 `codex/nikki-concord-097` 的 v0.9.7 试编为准。`codex/nikki-clash` 是唯一发布分支，`main` 和 `codex/341clash-v0.9.5` 保持冻结。
 
 ## 1. 对齐主线的四段版本号规则（`vX.Y.Z.N`）
 
-- **前三位 `X.Y.Z`**：严格锁死对齐 `pubspec.yaml` 的上游 FlClash 主线版本（当前正式开发线 `0.9.6`），**不要私自修改前三位**。
+- **前三位 `X.Y.Z`**：严格锁死对齐 `pubspec.yaml` 的上游 FlClash 主线版本（当前试编 `0.9.7`），**不要私自修改前三位**。
 - **第 4 位 `.N`**：NikkiClash 修订序号，CI 自动递推（`v0.9.5.1` → `v0.9.5.2` → `v0.9.5.3` ...）。
 - **将来合并上游新版（如 `0.9.6`）时**：`pubspec.yaml` 更新为 `0.9.6+...` 后，CI 自动识别新基线并从 `v0.9.6.1` 起步。
 
@@ -22,7 +22,7 @@ Android 的版本名保持 `X.Y.Z`。四段版的 [构建号](../../tool/src/pac
      - Windows 便携版：`NikkiClash-0.9.5.2-windows-amd64-portable.zip`（解压即用，更新时跳转 Release 页）
      - 统一校验文件：`NikkiClash-0.9.5.2-SHA256SUMS`（Android 与 Windows 所有产物哈希合并在同一文件中）
 3. [`lib/database/migration.dart`](../../lib/database/migration.dart)：
-   - `currentVersion = 1` 管备份兼容，`upgradeVersion = 7` 管一次性设置。[`lib/nikki/upgrades.dart`](../../lib/nikki/upgrades.dart) 在原有 1–5 之后注册 6（旧默认蓝）和 7（切到预览通道）。首次安装先应用 `nikkiInstallDefaults` 再一次保存；升级保存失败不推进编号；已完成第 7 步的用户保留手动选择。
+   - `currentVersion = 1` 管备份兼容，`upgradeVersion = 9` 管一次性设置。[`lib/nikki/upgrades.dart`](../../lib/nikki/upgrades.dart) 在原有 1–5 之后注册 6（旧默认蓝）和 7（切到预览通道）。首次安装先应用 `nikkiInstallDefaults` 再一次保存；升级保存失败不推进编号；已完成第 7 步的用户保留手动选择。 暖暖版 8、9 透传配置，保留原有主色、色板和用户选择。数据库仍为 schema 27。
 4. [`tool/src/package/windows.dart`](../../tool/src/package/windows.dart)：
    - Inno Setup 的 `APP_VERSION` 使用 `context.version`（如 `0.9.5.2`）而非 `pubspecVersion`，与 Release 标签保持一致。
 
@@ -60,13 +60,13 @@ Android 的版本名保持 `X.Y.Z`。四段版的 [构建号](../../tool/src/pac
 ### 4 个 Job 流程
 
 1. **meta** 核对 [Concord 固定提交](upstream/pin.json)、应用 [TUN 补丁](../../tool/nikki/windows-tun.patch)、校验 CA 并生成本地化。运行发布脚本测试、静态分析、`test/tool`、`test/nikki` 和定向回归，覆盖旧库升级、URL 订阅信任、配置路径、暂停订阅、更新、隔离、网络和界面。仅在测试时关闭 setup 构建钩子。两端打包各自检出新副本，共用相同的依赖准备步骤。
-2. **android-arm64** 使用 Flutter 3.50.2、Go 1.27.3、Java 17 与 NDK r28c。先预演，再运行 `dart tool/package.dart android`。签名只在这个步骤使用原有 4 项 Secrets。退出时清除临时签名文件，保留运行 Gradle 单测所需的 SDK 路径。[APK 检查](../../.github/scripts/verify-android.sh) 要求签名匹配、包名无 `.dev` 后缀，核对版本、核心接口及网卡参数。随后运行四模块单测。
+2. **android-arm64** 使用 Flutter 3.50.3、Go 1.27.3、Java 17 与 NDK r28c。先预演，再运行 `dart tool/package.dart android`。签名只在这个步骤使用原有 4 项 Secrets。退出时清除临时签名文件，保留运行 Gradle 单测所需的 SDK 路径。[APK 检查](../../.github/scripts/verify-android.sh) 要求签名匹配、包名无 `.dev` 后缀，核对版本、核心接口及网卡参数。随后运行五模块单测，包括 `observer` 的多版本网络回放。
 3. **windows-amd64** 使用 Windows 2022、NASM、LLVM 和 Inno Setup 6，运行 Helper 与插件测试。生成安装版和便携包，检查网卡地址、DLL → Core → Helper 摘要。[安装验证](../../.github/scripts/verify-windows.ps1) 仅在 GitHub 托管的临时 Windows 环境运行，核对安装注册项、卸载器和两种包中的文件。
 4. **publish** 对完整双端包先用 [prepare-release.mjs](../../.github/scripts/prepare-release.mjs) 核对文件名、版本、提交、大小和摘要，再独立运行 `dart tool/package.dart merge` 与 `check`。要求两份 SHA-256 清单一致，逐件复算。只有 `refs/heads/codex/nikki-clash` 且 `should_publish=true` 才执行发布步骤。单端补发必须属于同一提交的现有预发布，保留端摘要从 GitHub API 获取，最后更新总清单。
 
 **独立回归**。手动选 `platforms=tests` 或在最后一条提交信息中写入 `[test only]`。此时仅运行 meta，跳过签名、打包和发布，保留 Rust 构建钩子。
 
-- 默认运行 `dart run tool/test.dart -- --reporter expanded`，不采集用不到的覆盖率，30 分钟超时。初测失败时由上游工具单独重跑相关文件，[报告脚本](../../.github/scripts/flutter-failures.mjs) 分开标明初测和复测结果。以整体退出码判断是否通过。
+- 完整回归先构建调试版 Concord，检查 `tool/check_sent_config.dart` 并设置 `CONCORD_BIN`，再运行 `dart run tool/test.dart -- --reporter expanded`，不采集用不到的覆盖率，30 分钟超时。初测失败时由上游工具单独重跑相关文件，[报告脚本](../../.github/scripts/flutter-failures.mjs) 分开标明初测和复测结果。以整体退出码判断是否通过。
 - 定向复测时，在带标记的提交末尾单独写一行 `Tests: test/pages/home_test.dart test/views/dashboard/layout_test.dart`。文件名用空格分隔，只接受已存在的 `test/**/…_test.dart` 路径。使用 `flutter test` 单独运行这些文件。提交信息会公开，只写仓库相对路径。
 
 本机可用 `node --test .github/scripts/prepare-release.test.mjs` 检查双端发布和两种补包。`tool/package.dart check` 检查合并目录下的暖暖版三份产物与校验清单。`test/tool/flutter_pin_test.dart` 读取现行工作流；Telegram、Homebrew 等上游检查读取 `upstream-build-reference.yaml.disabled`，不要恢复 `build.yaml` 来修测试。
@@ -75,7 +75,7 @@ Android 的版本名保持 `X.Y.Z`。四段版的 [构建号](../../tool/src/pac
 
 ## 4. 未来合并上游 FlClash 主线的参考步骤
 
-在 `codex/nikki-*` 分支根目录使用带内置 `fetch` 的 Node.js（已测 24）和支持 `merge-tree --merge-base` 的 Git。[预演脚本](preview-upstream.mjs) 默认与兼容性工作流均读取 [candidate.json](upstream/candidate.json)，核对标签指向的完整提交及其 `concord` 子模块提交。`--ci` 限开发线。只读预演的范围不授予试编或签名权限。
+在 `codex/nikki-*` 分支根目录使用带内置 `fetch` 的 Node.js（已测 24）和支持 `merge-tree --merge-base` 的 Git。[预演脚本](preview-upstream.mjs) 默认与兼容性工作流均读取 [candidate.json](upstream/candidate.json)，核对标签指向的完整提交及其 `concord` 子模块提交。`--ci` 限开发线和工作流指定的试编分支。只读预演的范围不授予试编或签名权限。
 
 ```powershell
 node .agents/nikki-handoff/preview-upstream.mjs
@@ -94,13 +94,13 @@ node .agents/nikki-handoff/preview-upstream.mjs --preview
 - `migrations` 分别报告新增重号 `overlap`、已复用且语义可能不同的 `reused`、新增或改名步骤 `changed`。版本不明、表缺号、重号或不识别的展开会中止。只比较步骤名无法识别同名函数体变化，务必核对迁移源码。暖暖版保留 6、7。若候选含 `_followIconColor` 或 `_dropSystemRed`，不要把用户的橙色 `0xFFF04D13` 和红色 `0xFFFF383C` 跟随上游改写或从色板移除。不能只抬版本号。
 - 换目标先用 `node .agents/nikki-handoff/preview-upstream.mjs <tag> <完整提交SHA>` 只读预演。核对发布来源、返回的 `target` 和 `concord` 以及新版本的构建脚本后，再单独更新 `candidate.json` 的三个字段。仅在隔离适配实际更新了上游基线时才同步更新 [构建锁 pin.json](upstream/pin.json)，其 Concord 必须与同一提交的 gitlink 一致。不要跟踪浮动分支。
 
-[Verify FlClash compatibility](../../.github/workflows/verify-flclash.yml) 只在开发分支推送上述脚本、`upstream/**` 验证文件或该工作流时运行。它读取仓库，不使用签名凭据，不写标签。Linux 在独立副本核对 JNI、FFI 与 IPC，检查 Android ARM64 JNI，运行会话、TUN 选项与 Windows 路由规划测试。Windows 编译上游 Helper，在临时副本中验证服务名、注册表键、管道前缀和协议号，不安装服务。摘要和日志给出预演结果。测试通过只表明这些接口与拟议适配可行，实际整合与双端构建见第 5 节。
+[Verify FlClash compatibility](../../.github/workflows/verify-flclash.yml) 只在开发分支或指定试编分支推送上述脚本、`upstream/**` 验证文件或该工作流时运行。它读取仓库，不使用签名凭据，不写标签。Linux 在独立副本核对 JNI、FFI 与 IPC，检查 Android ARM64 JNI，运行会话、配置合成和提供者缓存路径、TUN 选项与 Windows 路由规划测试。Windows 编译上游 Helper，在临时副本中验证服务名、注册表键、管道前缀和协议号，不安装服务。摘要和日志给出预演结果。测试通过只表明这些接口与拟议适配可行，实际整合与双端构建见第 5 节。
 
 1. 保持 `main` 冻结。核对候选提交、共同祖先和[历史冲突](04-pitfalls-and-changelog.md)，在隔离分支逐项适配。独立检查上游发版脚本与依赖变动，特别是编译期间能接触签名的代码。
 2. 重点核查以下定制冲突热点：
    - **版本与更新**：`lib/common/constant.dart`、`release_version.dart`、`release_asset.dart`、`lib/database/migration.dart`、`network.dart`、`link_receiver.dart`、`lib/common/nikki_identity.dart`、`lib/nikki/upgrades.dart`（先核对 [04 §1](04-pitfalls-and-changelog.md) 的重号处理）、`test/common/app_update_test.dart`、`test/tool/package_test.dart`。
    - **Android 定制**：`android/app/build.gradle.kts`、`MainActivity.kt`、`AppPlugin.kt`、`NikkiDefaults.kt`、`VpnService.kt`、`lib/nikki/home_shell.dart`、`lib/plugins/app.dart`。
-   - **Windows 定制**：[`tool/nikki/windows-tun.patch`](../../tool/nikki/windows-tun.patch)、`plugins/rust_api/rust/src/{launch,proxy}/windows.rs`、`build_config.yaml`、`lib/common/path.dart`、`windows/{CMakeLists.txt,runner/*,packaging/exe/*}`、`services/helper/{build.rs,names.txt,src/service/{hub,protocol,peer,windows}.rs}`、`tool/src/package/windows.dart`。
+   - **Windows 定制**：[`tool/nikki/windows-tun.patch`](../../tool/nikki/windows-tun.patch)、`plugins/native/rust/src/{launch,proxy}/windows.rs`、`build_config.yaml`、`lib/common/path.dart`、`windows/{CMakeLists.txt,runner/*,packaging/exe/*}`、`services/helper/{build.rs,names.txt,src/service/{hub,protocol,peer,windows}.rs}`、`tool/src/package/windows.dart`。
    - **Nikki UI 与素材**：`lib/nikki/*`、`lib/ui/nikki/*`、`lib/ui/scaffold/*`、`lib/manager/{app_manager,window_manager}.dart`、`lib/providers/state/theme.dart`、`lib/views/{about,tools,dashboard/*,proxies/*,profiles/profiles,connection/requests*}.dart`、`pubspec.yaml`。
    - **CI**：`.github/workflows/build-android-arm64.yml`（确认固定 `CA_BUNDLE`、Flutter/Go/NDK 版本与上游新要求一致）。
 3. 本地检查通过后，按第 5 节在获准的试编分支验证回归、签名、覆盖安装和双端成品。核对关于页、隔离标识、后台长连接、主题和备份恢复。若涉及共享基础改动，再核对完整回归。记录同一提交的双端产物与摘要。
@@ -108,10 +108,10 @@ node .agents/nikki-handoff/preview-upstream.mjs --preview
 
 ## 5. Concord 隔离试编
 
-隔离分支 `codex/nikki-concord-096` 使用与发版相同的 [四任务工作流](../../.github/workflows/build-android-arm64.yml)。原 `nikki-concord-trial.yml` 已停用。试编会计算候选四段版本，正常签名和打包，只在 Actions 中短期保存产物，不推标签也不创建 Release。试编包与正式版共用应用标识和签名，安装会覆盖原应用，测试前请备份配置。
+隔离分支 `codex/nikki-concord-097` 使用与发版相同的 [四任务工作流](../../.github/workflows/build-android-arm64.yml)。原 `nikki-concord-trial.yml` 已停用。试编会计算候选四段版本，正常签名和打包，只在 Actions 中短期保存产物，不推标签也不创建 Release。试编包与正式版共用应用标识和签名，安装会覆盖原应用，测试前请备份配置。
 
 - 普通推送同时验证双端。只有试编分支推送可用 `[android only]` 或 `[windows only]` 单独验证一端，单端不会合并清单。不要混用单项标记。仅回归使用第 3 节的 `[test only]`。
-- 在工作流 `env` 只维护一份上一版基准。`UPGRADE_FROM`、`UPGRADE_VERSION_CODE`、`UPGRADE_APK_SHA256`、`UPGRADE_SETUP_SHA256` 分别取自已发布四段版本、最终 ARM64 APK 和两份已核实资产。本轮验证基准为 `v0.9.6.1`，版本码 `2027908001`。下一次试编前将四项一起更新到 `v0.9.6.2`，版本码和摘要见下方发布记录。不要根据文件名推断版本码。Android 固定签名证书指纹独立保留，新 APK 必须递增。仅试编下载基准包并先核验摘要，Android 校验证书与包信息，Windows 在一次性托管运行器覆盖安装。
+- 在工作流 `env` 只维护一份上一版基准。`UPGRADE_FROM`、`UPGRADE_VERSION_CODE`、`UPGRADE_APK_SHA256`、`UPGRADE_SETUP_SHA256` 分别取自已发布四段版本、最终 ARM64 APK 和两份已核实资产。本轮验证基准为 `v0.9.6.2`，最终版本码 `2027908002`，摘要见下方发布记录。不要根据文件名推断版本码。Android 固定签名证书指纹独立保留，新 APK 必须递增。仅试编下载基准包并先核验摘要，Android 校验证书与包信息，Windows 在一次性托管运行器覆盖安装。
 - [构建选择](../../.github/scripts/build-plan.mjs) 使用工作流 `&trial` 指定的单一精确分支。沿用既有授权，改名时同步调整 `meta.if` 的完整引用并运行 `node --test .github/scripts/*.test.mjs`，不要使用分支通配符。两个单端标记不能同时出现。发布还受开发分支和 `should_publish` 双重约束。
 - `tool/test.dart` 的复测统计见 [测试摘要](../../.github/scripts/flutter-failures.mjs)。首轮与复测通过数不能相加。Windows Helper 端口测试会写入和清除注册表，只在临时托管环境运行。
 

@@ -7,7 +7,7 @@
 - 统一工作流 #28 按文本提取签名指纹时校验失败，日志不足以确定原因。#29 在打包前用 `keytool` 核对签名证书，打包后用 [apksigner](https://developer.android.com/tools/apksigner) 验证新旧 APK 并各导出唯一证书，对 DER 字节计算 SHA-256。三处均与固定指纹一致。不要依赖输出标签或跳过签名检查。
 - `codex/nikki-concord-096` 的 #6 和 #9 都曾单独重跑 `test/providers/setup_action_test.dart`。#9 单跑 290 项通过，#10 首轮未复现。该文件在当前分组中独占入口，首次失败原因未确定。复发时查看摘要中的 `Before retry` 和 `First failure`。
 - 上游第 6、7 步迁移与暖暖版重号。保留暖暖版玫瑰粉和更新通道迁移，不重跑上游重号迁移。第 7 步完成后保留手动选择的更新通道。
-- **schema 26→27 与订阅信任**：上游 v0.9.6 将 schema 升到 27，只给 `profiles` 增加 `trust_inbounds`（默认 0，属于上游既有改动，不是暖暖迁移）。升级后旧 URL 订阅默认不信任，应用时移除 `listeners`、`tunnels`、`ss-config`、`vmess-config` 并关闭 `tuic-server`；`iptables`、`ntp.write-to-system` 和自定义 TLS 证书无论是否信任都会关闭或移除。需要保留入站时在订阅编辑页开启「信任此订阅」，该开关可逆；手动 `custom` 与本地 `file` 配置不经过该裁剪。恢复 26 备份会迁移并按 `false` 处理；27 备份仍被 0.9.5 当作未来 schema 拒绝。不要修改迁移 6/7、上游安全策略或备份恢复语义。回归见 `test/database/migration_v1_to_v2_test.dart`（v27 默认值与开关）、`test/views/subscription_trust_test.dart`（开关入口与提示）和 `test/common/task_test.dart`（裁剪范围与计数）。
+- **schema 26→27 与订阅信任**：上游 v0.9.6 将 schema 升到 27，只给 `profiles` 增加 `trust_inbounds`（默认 0，属于上游既有改动，不是暖暖迁移）。升级后旧 URL 订阅默认不信任，应用时移除 `listeners`、`tunnels`、`ss-config`、`vmess-config` 并关闭 `tuic-server`；`iptables`、`ntp.write-to-system` 和自定义 TLS 证书无论是否信任都会关闭或移除。需要保留入站时在订阅编辑页开启「信任此订阅」，该开关可逆；手动 `custom` 与本地 `file` 配置不经过该裁剪。恢复 26 备份会迁移并按 `false` 处理；27 备份仍被 0.9.5 当作未来 schema 拒绝。不要修改迁移 6/7、上游安全策略或备份恢复语义。回归见 `test/database/migration_v1_to_v2_test.dart`（v27 默认值与开关）、`test/views/subscription_trust_test.dart`（开关入口与提示）和 `test/common/recipe_test.dart`（配置合成输入）和 Concord 的配置合成测试。
 - 资源目录按文件保留暖暖素材。整目录覆盖会丢掉上游新增的 `backup_rules.xml` 与 `data_extraction_rules.xml`。Android release 编译让 Flutter 刷新插件注册，避免残留 `integration_test` 引用。
 - 两端试编都检查成品内的网卡地址。Android 另查 DNS、5 个 JNI 和 8 个 C 接口，Windows 核对 DLL → Core → Helper 摘要。Windows 云端覆盖安装和卸载已验证，Android 真机安装、应用内下载更新和双端路由仍待验收。
 - **Windows TUN 补丁统一入口。** `tool/nikki/windows-tun.mjs` 复用 `pin.json` 与 `windows-tun.patch`，区分未应用、完整应用、部分应用、版本不匹配和本地修改；CI 与 `tool/package.dart` 实际打包都调用它，路径经 stdin 传补丁并按目标文件换行符应用，命令级禁用 `core.autocrlf`，避免 Windows/Linux 换行差异。直接 `flutter build windows` 仍不经过该入口，须保留成品地址检查。
@@ -17,8 +17,8 @@
 2. **前台显存飙到 643.9 MB**：4 个 `KeepScope` 标签页叠加 20+ 个 `BackdropFilter` 导致 Impeller 分配海量离屏纹理 → 仅在移动端底部悬浮 Dock 保留模糊，所有卡片/按钮用 `NikkiGlassSurface` 渐变+描边；所有图片设 `cacheWidth`。
 3. **Android 后台释放 `FlutterEngine` 切勿误伤桌面端或子页面**：
    - `lib/nikki/home_shell.dart` 的 `_NikkiHomeShellState.initState` 在注册监听前通过 `if (!system.isAndroid) return;` 隔离桌面端。
-   - 仅在首页根路由（`ModalRoute.of(context)?.isCurrent == true`）、`initProvider == true`、启动完成、配置落盘、无更新和待重启 VPN 设置，且代理 `RunState.STARTED` 时允许调用普通 `finish()`（绝不用 `finishAndRemoveTask()`）。
-4. **改 Android TUN 为私网地址必须补 DNS 路由**：`privateRouteAddress` 排除 `192.168.0.0/16` 与 `fc00::/7`，因此 [`VpnService.kt`](../../android/service/src/main/java/com/sqlpxc/clash341/service/VpnService.kt) 的 `addDnsServers()` 必须保留 `addRoute(DNS, 32)` 和 `runCatching { addRoute(DNS6, 128) }`；**严禁用公网 IP（如 `12.6.12.6`）做 TUN**，否则 WebRTC 会报严重公网泄露。
+   - 仅在首页根路由（`ModalRoute.of(context)?.isCurrent == true`）、`initProvider == true`、启动完成、配置落盘、无更新和待重启 VPN 设置，且代理 `RunState.STARTED` 时允许调用普通 `finish()`（绝不用 移除最近任务的 finishAndRemoveTask()）。
+4. **Android 私网 DNS 路由**。`privateRouteAddress` 排除 `192.168.0.0/16` 和 `fc00::/7`。上游 v0.9.7 只为自定义地址检查 DNS 路由，暖暖版默认地址也在排除范围内。[TunAddresses.kt](../../android/service/src/main/java/com/sqlpxc/clash341/service/models/TunAddresses.kt) 对每个实际启用的地址族检查覆盖情况。遗漏时补精确主机路由，避免绕过私网后 DNS 不通。虚拟网卡使用约定的私网地址。
 
 ### Windows 桌面端
 5. **Windows 共存隔离 8 处标识必须同步**：一旦改动 `NikkiClash` / `NikkiClashCore` / `NikkiClashHelperService` 中任何一项，必须同步检查 `build_config.yaml`、`lib/common/{constant,path}.dart`、`services/helper/{build.rs,names.txt,src/service/{hub,protocol,peer,windows}.rs}`、`windows/{CMakeLists.txt,runner/*,packaging/exe/*}`，否则 Helper 权限鉴权、命名管道通信或安装覆盖杀进程会直接失败。
@@ -28,7 +28,7 @@
 ### 无本地编译器时的 Dart / Kotlin / CI 防错
 8. **曾出现的云端编译错误模式**：
    - `GlyphIcon` 需显式导入 `package:fl_clash/ui/icons/icons.dart`（`b4d525c`）。
-   - `Canvas.clipPath` 无 `clipOp` 参数，镂空裁剪须用 `PathFillType.evenOdd`（`b4d525c`）。
+   - `Canvas.clipPath` 无 名为 clipOp 的 参数，镂空裁剪须用 `PathFillType.evenOdd`（`b4d525c`）。
    - `IconButtonData.isSelected` 是 `bool?`，须写 `data.isSelected ?? false`（`b04aaec`）。
    - `preferences.saveConfig(...)` 返回 `Future<bool>`，不要写 `.catchError((_) {})`，应用 `try / catch (_) {}` 包裹 `await`。
    - `await` 后访问 `ModalRoute.of(context)` 前必须检查 `if (!mounted)`。
@@ -50,9 +50,9 @@
 - **第三阶段正式版预演。** `3087c90` 对照 [v0.9.6](https://github.com/concord-net/FlClash/tree/dc3f620159197a3bfeb99f6d70185266d314de42)，共同祖先 `deba70d`。上游改动 1,187 个路径，直接冲突 116 个，模拟映射后 71 个，Android 从 60 个降至 15 个。另有 15 个标识复核候选文件未出现在映射冲突列表。上游 `lib/database/migration.dart` 仍使用第 6、7 步，`lib/pages/home.dart` 在正式版再次冲突。合入时保留暖暖版已发布的迁移步骤和 `NikkiHomeShell`。
 - **独立验证范围。** [Concord 固定提交](https://github.com/concord-net/concord/tree/1a5fa60285bc2a864a5cd539c55a81f13b31eba0) 在第三阶段仅用于临时验证，第四阶段已用于隔离试编。上游正式版 ARM64 APK、Windows 便携 ZIP 的 SHA-256 均与发布清单和 GitHub 摘要一致。APK 含 5 个 JNI 方法名和 8 个 Concord C 接口名。Windows 包内 DLL、Core、Helper 的摘要依赖见 [05 §4](05-windows-desktop.md)。没有安装或启动上游软件。
 - **Windows 本地测试的换行差异。** `.github/scripts/issue-gate.js` 按 LF 拆分 Issue 表单，CRLF 工作树下原有 7 项测试失败。同一提交用 `git -c core.autocrlf=false archive` 导出表单和脚本到临时目录后全部通过。无需改全局 Git 配置。
-- **配置迁移存在重号。** 固定目标 `8605122` 把上游版本从 5 提到 7。其第 6 步 `_followDefaultColor` 处理未改过的配色和色板，第 7 步 `_adoptBloomStatusCard` 写入 `StatusCardStyle.bloom`。暖暖版已发布的 6 和 7 分别迁移主色与更新通道。合入时保留暖暖版编号和用户选择，先判断是否需要上游行为。需要的部分使用后续空号，不能复用 6/7 或只抬高版本。试编线用 `test/database/migration_test.dart` 回归已有 5、6、7、新装和重试。
+- **配置迁移存在重号。** 固定目标 `8605122` 把上游版本从 5 提到 7。其第 6 步 （旧名 _followDefaultColor） 处理未改过的配色和色板，第 7 步 （旧名 _adoptBloomStatusCard） 写入 `StatusCardStyle.bloom`。暖暖版已发布的 6 和 7 分别迁移主色与更新通道。合入时保留暖暖版编号和用户选择，先判断是否需要上游行为。需要的部分使用后续空号，不能复用 6/7 或只抬高版本。试编线用 `test/database/migration_test.dart` 回归已有 5、6、7、新装和重试。
 - **上游预发布已换核心。** 以 `deba70d` 为共同祖先，在临时裸仓库用 `git merge-tree` 对照 [FlClash v0.9.6-pre.3+1](https://github.com/concord-net/FlClash/tree/86051228eff663700ad0bb88a5e30da493ab3e29)。`f38a0cf` 直接合并有 97 个冲突路径。仅在实验副本中对上游基线和目标同时映射 Android 包名与目录后剩 56 个，Android 从 55 个降至 14 个。这只衡量文本和路径冲突。正式同步需按实际目标重新预演。
-- **第二阶段预演对照。** 同一目标 `8605122` 下，`a1e3021` → `88e98e5` 的直接冲突为 97 → 100，模拟映射后为 56 → 60，其中 Android 为 14 → 15。两种预演均消除了 `lib/pages/home.dart` 冲突，新增 `test/common/migration_test.dart` 和 `test/tool/{flutter_pin,publish,release_contract}_test.dart` 四处测试冲突。保留原版独立检查和暖暖版双端用例。模拟映射还新增 `VpnService.kt` 冲突，整合新服务时检查 `NikkiDefaults`、地址、DNS 主机路由和虚拟网卡实际生效值。
+- **第二阶段预演对照。** 同一目标 `8605122` 下，`a1e3021` → `88e98e5` 的直接冲突为 97 → 100，模拟映射后为 56 → 60，其中 Android 为 14 → 15。两种预演均消除了 `lib/pages/home.dart` 冲突，新增 旧的迁移测试（现为 `test/database/migration_test.dart`） 和 `test/tool/{flutter_pin,publish,release_contract}_test.dart` 四处测试冲突。保留原版独立检查和暖暖版双端用例。模拟映射还新增 `VpnService.kt` 冲突，整合新服务时检查 `NikkiDefaults`、地址、DNS 主机路由和虚拟网卡实际生效值。
 - `44cd3ac` 针对同一目标再次预演。上游变动 1,049 个路径，直接冲突 102 个，模拟映射后 62 个，其中 Android 55 → 15。相对 `88e98e5` 新增两个测试冲突，分别在 `test/common/mitm_export_test.dart` 和 `test/views/dashboard/current_outbound_test.dart`。已确认 `migrations.overlap` 输出 `[6, 7]`。这些数字仅用于估算复核工作量，尚未合并上游。
 - **自动合并仍需核对接口。** 该预发布改用 Rust Concord 和 JNI，`pubspec.yaml` 仍为 `0.9.5+2026110401`。检查 Flutter 3.50.2、`concord/assets/ca-certificates.crt`、JNI 类名、`ServiceController.runtime` 的替代状态、`api.releaseMemory()` 和新增的 `coreFileName`。首页即使自动合并，也要检查 `HomePage` 仍挂载 `NikkiHomeShell`，保留导航、背景与 Android 后台释放许可。
 - **单端补发须保留另一端校验。** 旧流程先创建 `existing_sums.txt` 再用 `gh release download --output` 写同名文件，失败后可能覆盖旧清单。[新流程](03-build-versioning-and-release.md) 直接校验留存资产的摘要，禁止缺端的新预发布。应用的预览通道仍按清单名查找版本，手工发布也应保持三个产物齐全。
@@ -102,7 +102,7 @@
   - `lib/plugins/app.dart`、`lib/nikki/home_shell.dart`、`lib/pages/home.dart`、`lib/manager/app_manager.dart`
   - `lib/common/background_ui_release.dart`、`lib/providers/actions/common.dart`、`test/common/background_ui_release_test.dart`
 - **Windows 原生、Helper 与打包**：
-  - `tool/nikki/windows-tun.patch`、`plugins/rust_api/rust/src/{launch,proxy}/windows.rs`
+  - `tool/nikki/windows-tun.patch`、`plugins/native/rust/src/{launch,proxy}/windows.rs`
   - `build_config.yaml`、`windows/{CMakeLists.txt,runner/Runner.rc,runner/main.cpp,runner/resources/app_icon.ico}`
   - `windows/packaging/exe/{make_config.yaml,inno_setup.iss}`
   - `services/helper/{build.rs,names.txt,src/service/{hub,protocol,peer,windows}.rs}`

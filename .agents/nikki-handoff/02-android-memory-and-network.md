@@ -32,7 +32,7 @@
 1. **阶段一（切后台 1.5s–1.8s，热恢复秒开）**：
    - [`MainActivity.kt`](../../android/app/src/main/kotlin/com/sqlpxc/clash341/MainActivity.kt) 在 `onStop()` 及 `onTrimMemory(>= TRIM_MEMORY_UI_HIDDEN)` 立即调用 `sendMemoryPressureWarning()`。
    - [`lib/nikki/home_shell.dart`](../../lib/nikki/home_shell.dart)（`_NikkiHomeShellState`）在 Android 后台持续 `1.5s` 且处于首页根路由时，卸载 4 个标签页子树改为纯色占位，并清理 `clearNonCoreUiCaches()` + `clearIconMemoryCaches()`。
-   - [`lib/manager/app_manager.dart`](../../lib/manager/app_manager.dart) 在界面隐藏约 `1.8s` 后只清理 UI 及图标缓存。Concord `1a5fa60` 的 `core.releaseMemory` 会先重置出站会话，`AppStateManager` 不得在退后台时自动调用。保留[内存详情页手动释放](../../lib/views/dashboard/widgets/memory_detail.dart)和系统内存压力处理。参见[双端回归](../../test/nikki/background_trim_test.dart)。
+   - [`lib/manager/app_manager.dart`](../../lib/manager/app_manager.dart) 在界面隐藏约 `1.8s` 后只清理 UI 及图标缓存。Concord `1a5fa60` 的手动释放会先重置出站会话。`75f4014` 的 [实现](../../concord/crates/engine/src/oom/host.rs) 已改为释放共享池和平台空闲内存。[上游回归](../../concord/crates/engine/tests/e2e/inbounds.rs) 覆盖使用中的连接。保留 `AppStateManager` 后台不调用 `core.releaseMemory` 的策略。保留[内存详情页手动释放](../../lib/views/dashboard/widgets/memory_detail.dart)和系统内存压力处理。参见[双端回归](../../test/nikki/background_trim_test.dart)。
 
 2. **阶段二（切后台约 11.5s = 1.5s 休眠 + 10s 宽限，自动销毁 `FlutterEngine`）**：
    - 调用链路：[`lib/nikki/home_shell.dart`](../../lib/nikki/home_shell.dart) → [`lib/plugins/app.dart`](../../lib/plugins/app.dart)（`setBackgroundUiReleaseAllowed`）→ [`AppPlugin.kt`](../../android/app/src/main/kotlin/com/sqlpxc/clash341/plugins/AppPlugin.kt) → [`MainActivity.kt`](../../android/app/src/main/kotlin/com/sqlpxc/clash341/MainActivity.kt)。
@@ -42,7 +42,7 @@
      3. **配置保存成功**。[释放许可](../../lib/common/background_ui_release.dart) 在保存前后检查条件。`saveConfig` 返回 `false` 或抛异常时不授权。前台恢复、组件销毁、配置或 VPN 变化、更新开始会取消当前许可，过期的保存结果也不能重新授权。
      4. **Activity 仍处后台且状态稳定**：`isActivityStopped && backgroundUiReleaseAllowed && !isFinishing && !isDestroyed && !isChangingConfigurations`；回到前台的 `onStart()` / `onResume()` 立即清空标志并取消定时。
      5. **代理核心稳定运行中**：`ServiceState.runState.value == RunState.STARTED && ServiceState.isRunRequested && ServiceState.machine.runtime != null`（代理未开启或处于 `STARTING`/`STOPPING` 过渡态时不销毁）。
-   - **关键细节**：调用普通 `finish()`，**切勿改为 `finishAndRemoveTask()`**，以免国产 OEM ROM 误判为用户划卡强杀而连带杀掉后台 VPN 服务。
+   - **关键细节**：调用普通 `finish()`，**切勿改为 移除最近任务的 finishAndRemoveTask()**，以免国产 OEM ROM 误判为用户划卡强杀而连带杀掉后台 VPN 服务。
    - 此保护只约束应用主动释放引擎。系统强制回收、安装器终止进程及用户手动结束应用仍可中断内存中的任务。
 
 ---
@@ -63,7 +63,7 @@ Windows 试编使用 [独立补丁](../../tool/nikki/windows-tun.patch)。Androi
 - **IPv6 TUN**：`fd7a:3c91:e4b2::101/126` + **DNS6**：`fd7a:3c91:e4b2::102`（普通 RFC 4193 ULA）。
 - **DNS 路由兼容补丁（不可删除）**：
   - 开启「绕过私有路由地址（`bypassPrivateRoute`）」时，`privateRouteAddress` 会排除 `192.168.0.0/16` 与 `fc00::/7`。
-  - `VpnService.kt` 的 `addDnsServers()` 中显式补加 `addRoute(DNS, 32)` 与 `runCatching { addRoute(DNS6, 128) }`，为虚拟 DNS 地址添加精确路由，其余局域网私网照常直连。
+  - `VpnService.kt` 调用 [configureTun](../../android/service/src/main/java/com/sqlpxc/clash341/service/models/TunAddresses.kt)。默认和自定义 DNS 都要检查已安装的路由。未覆盖时只补 IPv4 `/32` 和 IPv6 `/128`，不接管其余私网。若系统拒绝 IPv6 地址，不下发对应 DNS 和路由。[单测](../../android/tests/service/VpnOptionsTest.kt) 覆盖旧快照、已覆盖的路由、自定义地址和单栈回退。
 - **严禁事项**：**绝不可改用公网 IP（如 `12.6.12.6`）**，否则检测站会直接报「严重 WebRTC 公网 IP 泄露 / 与代理出口不一致」。
 - **彻底零泄露补充**：若个别严格检测站连普通 `192.168.x.x` 也标本地泄露，需在浏览器侧禁用或 mDNS 匿名化 WebRTC。
 
@@ -71,4 +71,4 @@ Windows 试编使用 [独立补丁](../../tool/nikki/windows-tun.patch)。Androi
 
 旧的 `ServiceController.runtime` 已停用。实际状态在 `ServiceState.machine.runtime`，`isRunRequested` 表示运行意图。Dart 在保存配置前后均核对服务状态，要求已知、稳定、未暂停且正在运行的有效 VPN 参数与请求一致。原生侧仍核对前后台、页面许可和运行状态。手动释放调用 `coreHandlerProvider` 返回对象的 `api.releaseMemory()`。
 
-新链路由 `Mobile.kt`、`libcore_jni.so` 与 `libconcord.so` 组成，正式 APK 还带 `libconcord_tsnet.so`。映射命名空间时同步检查 `glue.rs` 的 JNI 类名、回调接口和 `consumer-rules.pro`。上游 `VpnService` 通过 `tunAddress` 和 `tunDns` 把参数交给 Concord。保留现有双栈地址和精确 DNS 路由，实机测试 IPv6 开关、绕过私网及 VPN 重启。[FilesProvider](../../android/service/src/main/java/com/sqlpxc/clash341/service/FilesProvider.kt) 同时保护 `NikkiClash.lock` 和旧的 `FlClash.lock`。
+新链路由 `Mobile.kt`、`libcore_jni.so` 与 `libconcord.so` 组成，正式 APK 还带 `libconcord_tsnet.so`。映射命名空间时同步检查 `glue.rs` 的 JNI 类名、回调接口和 `consumer-rules.pro`。从 v0.9.7 起，`VpnService` 通过 `TunAddresses` 把实际启用的地址和 DNS 交给 Concord。保留现有双栈地址和精确 DNS 路由，实机测试 IPv6 开关、绕过私网及 VPN 重启。[FilesProvider](../../android/service/src/main/java/com/sqlpxc/clash341/service/FilesProvider.kt) 同时保护 `NikkiClash.lock` 和旧的 `FlClash.lock`。

@@ -615,7 +615,7 @@ void main() {
       });
 
       test('never replays a completed Nikki step', () async {
-        for (final from in [6, 7, Migration.upgradeVersion + 1]) {
+        for (final from in [6, 7, 8, 9, Migration.upgradeVersion + 1]) {
           final map = _createConfigMap();
           (map['themeProps']! as Map<String, Object?>)['primaryColor'] =
               0xFF007AFF;

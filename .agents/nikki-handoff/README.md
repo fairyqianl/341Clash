@@ -28,7 +28,7 @@
 | --- | --- |
 | 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，应用内更新免 Token 开箱即用） |
 | 上游主线基线 | 正式开发线已对齐 FlClash `v0.9.6`（`dc3f620`），`pubspec.yaml` 为 `0.9.6+2026110401`；原版备用分支 `main` / `codex/341clash-v0.9.5` 保持 `v0.9.5`（`deba70d`）。同步下一版先看[版本发现和预演](03-build-versioning-and-release.md)。预演使用 `candidate.json`，正式构建使用 `pin.json`。 |
-| 隔离试编 | `codex/nikki-concord-096` 保留在 `9a83310`，已通过 `--ff-only` 合入开发线。Concord 固定在 `1a5fa60`，Flutter 固定在 `3.50.2`。下一次试编从含 Android 修复的开发线出发，见 [03 §5](03-build-versioning-and-release.md)。 |
+| 隔离试编 | `codex/nikki-concord-097` 对齐 FlClash `v0.9.7`（`d488ab6`）、Concord `75f4014`、Prism UI `c661c80` 和 Flutter `3.50.3`。升级起点为 `v0.9.6.2`。旧试编线 `codex/nikki-concord-096` 保留在 `9a83310`。见 [03 §5](03-build-versioning-and-release.md)。 |
 | 试编结果 | #32 的 `9885a59` 通过双端试编、签名和 Windows 覆盖安装检查。#33 的 `9a83310` 通过完整 Flutter 回归 6,862 项，跳过 8 项，未打包。 |
 | 签名打包 | [统一工作流 #36](https://github.com/fairyqianl/341Clash/actions/runs/51512379209) 在 `4b4d6e4` 通过 715 项定向测试、Android 四模块单测和双端打包。已发布 `v0.9.6.2` Pre-release，三份资产均已核对统一清单与 GitHub 摘要，见 [03 §5](03-build-versioning-and-release.md)。 |
 | 定制入口 | [品牌与隔离标识](../../lib/common/nikki_identity.dart)、[一次性配置迁移](../../lib/nikki/upgrades.dart)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络默认值](../../android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt)。纯展示组件保留在 `lib/ui/nikki/`。 |
@@ -49,7 +49,7 @@
   - **全部编译、Rust Helper 单测、签名与 Pre-release 发布均由 GitHub Actions 云端执行**（`ubuntu-latest` 编 Android ARM64、`windows-2022` 编 Windows AMD64 `setup.exe` + `portable.zip`、末尾合并统一 `SHA256SUMS` 发版）。
 - **本机 Git**：
   - Windows PowerShell 下若 `git` 不在默认 `PATH`，可在 `$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/git/cmd/git.exe` 查找。
-  - 本地分支默认未设 upstream tracking，发布和试编要分开。先核对当前分支，试编使用 `git push origin codex/nikki-concord-096`，开发线使用 `git push origin codex/nikki-clash`。
+  - 本地分支默认未设 upstream tracking，发布和试编要分开。先核对当前分支，试编使用 `git push origin codex/nikki-concord-097`，开发线使用 `git push origin codex/nikki-clash`。
   - 认证走 HTTPS + Git Credential Manager，**严禁读取、打印或导出任何凭据或仓库 Secrets**。
 - **无本地编译器时的防错铁律**：
   1. 任何新增或引用的 Dart / Kotlin / Rust / Go / Inno Setup 符号、参数名、可空性与返回值类型，**必须先读真实源码确认，绝不凭记忆猜测**。

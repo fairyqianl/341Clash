@@ -24,7 +24,7 @@ Android 与 Windows 共用同一套**绘本卡通珠宝琉璃风**，不退回�
 - **应用与托盘图标**：
   - 公共源图：`assets/images/icon.png`（512×512 淡紫粉底 + 金色圆环 + 挥手花仙暖暖）。
   - Android：非 TV 各 DPI `ic_launcher.png` / `ic_launcher_round.png`（TV 图标保留不动）。
-  - Windows：`assets/images/icon.ico`、`windows/runner/resources/app_icon.ico`，以及 4 态系统托盘图标 `assets/images/tray/windows/status_1..4.ico`。
+  - Windows：`assets/images/icon.ico`、`windows/runner/resources/app_icon.ico`，以及 4 态系统托盘图标 `assets/images/tray/windows/` 下的 `status_1.ico` 至 `status_4.ico`。
 
 ---
 
@@ -63,7 +63,7 @@ Android 与 Windows 共用同一套**绘本卡通珠宝琉璃风**，不退回�
 - **主壳与背景分层**：
   - [`lib/pages/home.dart`](../../lib/pages/home.dart)：首帧占位色按 `NikkiPalette` 渲染防止闪白/闪黑；移动端由 [`lib/nikki/home_shell.dart`](../../lib/nikki/home_shell.dart) 中的 `NikkiHomeShell` 渲染 `NikkiBackdropCanvas`，桌面端关闭窗口模糊时由 `AppSidebarContainer` 铺满全窗（避免侧边栏与内容区背景错位）。
 - **仪表盘（`lib/views/dashboard/`）**：
-  - `dashboard.dart`、`edit.dart`、`style.dart` 及 `widgets/` 下全部卡片统一接入 `NikkiGlassSurface`；`traffic.dart` 无流量时渲染柔和 `_IdleSpeedWave` 装饰曲线。
+  - `dashboard.dart`、`edit.dart`、`style.dart` 及 `widgets/` 下全部卡片统一接入 `NikkiGlassSurface`；`traffic.dart` 无流量时渲染柔和 `_IdleSpeedWavePainter` 装饰曲线。
 - **代理页（`lib/views/proxies/`）**：
   - `proxies.dart`、`list.dart`、`card.dart`、`group_tabs.dart` 全部琉璃金边化；展开策略组后的快速定位与全节点测速按钮改用 `NikkiJewelButtonGroup`。
 - **配置页（`lib/views/profiles/profiles.dart`）**：
@@ -76,7 +76,7 @@ Android 与 Windows 共用同一套**绘本卡通珠宝琉璃风**，不退回�
 - **尺寸切换**。`AppSidebarContainer` 和 `NikkiHomeShell` 在桌面、移动和窗口模糊模式下保持同一层级，切换背景时保留内容和导航状态。侧栏退场时宽度不超过 72 dp，图标须能放进扣除边框的空间。配置行高度包含加载指示器、标题间距和用量条。仪表盘状态徽章跟随 `DashboardDensityScope.scaleOf`，连接表内边距不能为负。出站模式选择器在窄屏大字号下换行，代理分组固定标题的背景单独切换，展开和收起后保留操作按钮焦点。
 - **回归入口**。[首页](../../test/pages/home_test.dart) 覆盖窗口恢复和连续缩放。[导航](../../test/widgets/navigation_dock_test.dart) 在真实首页检查暖暖底栏点击，原版镜片手势在独立的 `NavigationDock` 组件上验证。[仪表盘](../../test/views/dashboard/layout_test.dart) 用 `NikkiAssets.iconStatus` 核对列对齐，并检查字体放大后有无裁切。试编线在连接时短暂转动花环，随后停止逐帧刷新。键盘动画的边距计算放在 `_SidePaddingRemoved` 内，避免连带重建侧栏。
 - **桌面侧边栏与窗体背景**：[`lib/manager/app_manager.dart`](../../lib/manager/app_manager.dart) 接入 `NikkiNavigationSidebar`，并在无系统模糊时在最底层铺设贯穿侧边栏与内容区的 `NikkiBackdropCanvas`。
-- **窗口标题栏与品牌徽标**：[`lib/manager/window_manager.dart`](../../lib/manager/window_manager.dart) 新增 `_NikkiWindowBrand`（19×19 金边圆形暖暖头像 + `NikkiClash` 标题）及与琉璃风格协调的窗口栏装饰。
+- **窗口标题栏与品牌徽标**：[`lib/manager/window_manager.dart`](../../lib/manager/window_manager.dart) 新增 `NikkiWindowBrand`（19×19 金边圆形暖暖头像 + `NikkiClash` 标题）及与琉璃风格协调的窗口栏装饰。
 - **桌面窗口模糊着色**：[`lib/providers/state/theme.dart`](../../lib/providers/state/theme.dart) 的 `windowBlurRequest` 改为 Nikki 浅粉/暮紫/纯黑染色。
 - **桌面连接/请求页**：[`lib/views/connection/requests.dart`](../../lib/views/connection/requests.dart) 非移动端且非 Sheet 时背景透明透出花庭画布；[`lib/views/connection/requests_detail_pane.dart`](../../lib/views/connection/requests_detail_pane.dart) 详情面板改用 `NikkiGlassSurface`（`blurSigma: 0.0`, `ornateCorners: true`）。
 
