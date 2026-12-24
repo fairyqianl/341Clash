@@ -176,7 +176,7 @@ class ProfilesCard extends ConsumerWidget {
           spacing: 8,
           children: [
             Text(
-              '${_percentOf(usage.share)} ${appLocalizations.usedShort}',
+              '${usage.share.percentText} ${appLocalizations.usedShort}',
               maxLines: 1,
               style: AppTextStyle.caption1
                   .of(context, emphasized: true)
