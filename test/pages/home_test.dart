@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 import 'package:code_forge/code_forge.dart';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/app_ports.dart';
-import 'package:fl_clash/common/l10n_labels.dart';
 import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/core/api/dto.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -42,6 +41,7 @@ import '../helpers/app_paths.dart';
 import '../helpers/core_mocks.dart';
 import '../helpers/fake_desktop_window.dart';
 import '../helpers/glyph_finders.dart';
+import '../helpers/home_navigation.dart';
 import '../helpers/host_scaffold.dart';
 import '../helpers/mitm_fakes.dart';
 import '../helpers/test_app.dart';
@@ -311,7 +311,7 @@ void main() {
   });
 
   testWidgets(
-    'list content stays valid while resizing through the breakpoint',
+    'dark theme: list content stays valid while resizing through the breakpoint',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 800);
       tester.view.devicePixelRatio = 1;
@@ -320,6 +320,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          noMitmCertificate,
           navigationItemsStateProvider.overrideWithValue(
             NavigationItemsState(
               value: [
@@ -342,12 +343,7 @@ void main() {
       globalState.container = container;
       container.read(viewSizeProvider.notifier).value = const Size(1200, 800);
 
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const TestApp(includeNavigatorKey: false, child: HomePage()),
-        ),
-      );
+      await tester.pumpWidget(_darkToolsHome(container));
       await tester.pump();
 
       for (var width = 1180.0; width >= 380; width -= 20) {
@@ -362,7 +358,7 @@ void main() {
   );
 
   testWidgets(
-    'tools page survives widening past the breakpoint with more items',
+    'dark theme: tools page survives widening past the breakpoint with more items',
     (tester) async {
       tester.view.physicalSize = const Size(500, 800);
       tester.view.devicePixelRatio = 1;
@@ -371,6 +367,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          noMitmCertificate,
           navigationItemsStateProvider.overrideWithValue(
             NavigationItemsState(
               value: [
@@ -412,12 +409,7 @@ void main() {
       container.read(viewSizeProvider.notifier).value = const Size(500, 800);
       container.read(currentPageLabelProvider.notifier).toPage(PageLabel.tools);
 
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const TestApp(includeNavigatorKey: false, child: HomePage()),
-        ),
-      );
+      await tester.pumpWidget(_darkToolsHome(container));
       await tester.pump();
       expect(find.byType(ToolsView), findsOneWidget);
       expect(find.byType(NikkiNavigationDock), findsOneWidget);
@@ -702,7 +694,7 @@ void main() {
 
     await tester.tap(_glyph(AppGlyphs.tools));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(_navigationButton(PageLabel.logs));
+    await tester.tap(homeNavigationButton(PageLabel.logs));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(_glyph(AppGlyphs.profiles));
     await tester.pumpAndSettle();

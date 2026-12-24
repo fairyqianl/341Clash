@@ -7,18 +7,17 @@ Finder _glyph(Glyph glyph) {
     AppGlyphs.profiles: PageLabel.profiles,
     AppGlyphs.proxies: PageLabel.proxies,
   }[glyph];
-  return page == null ? find.byGlyph(glyph) : _navigationButton(page);
+  return page == null ? find.byGlyph(glyph) : homeNavigationButton(page);
 }
 
-Finder _navigationButton(PageLabel page) {
-  return find.byWidgetPredicate(
-    (widget) =>
-        widget is Semantics &&
-        widget.properties.label == page.label &&
-        widget.properties.selected != null,
-    description: 'navigation button for $page',
-  );
-}
+Widget _darkToolsHome(ProviderContainer container) => UncontrolledProviderScope(
+  container: container,
+  child: const TestApp(
+    includeNavigatorKey: false,
+    themeMode: ThemeMode.dark,
+    child: HomePage(),
+  ),
+);
 
 class _ThemeManagedTestApp extends StatelessWidget {
   const _ThemeManagedTestApp();

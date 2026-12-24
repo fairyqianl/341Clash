@@ -161,7 +161,7 @@ jobs:
               test/tool test/core/desktop/transport_test.dart \
               test/common/network_test.dart test/common/link_receiver_test.dart \
               test/common/mitm_export_test.dart test/widgets/update_dialog_test.dart \
-              test/lint/typography_test.dart test/pages/home_test.dart \
+              test/lint/typography_test.dart test/pages/home_test.dart test/pages/home_tools_test.dart \
               test/widgets/navigation_dock_test.dart test/widgets/tv_search_back_test.dart \
               test/widgets/profile_focus_test.dart test/views/dashboard/layout_test.dart \
               test/views/dashboard/current_outbound_test.dart test/views/dashboard/outbound_mode_test.dart \

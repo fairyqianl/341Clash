@@ -42,7 +42,7 @@ file-lines test/manager/window_manager_test.dart 792
 file-lines test/models/config_test.dart 1786
 file-lines test/pages/editor_keyboard_test.dart 710
 file-lines test/pages/editor_load_test.dart 836
-file-lines test/pages/home_test.dart 2841
+file-lines test/pages/home_test.dart 2833
 file-lines test/pages/scan_test.dart 850
 file-lines test/plugins/code_forge/editing_test.dart 1697
 file-lines test/plugins/code_forge/folding_test.dart 855

@@ -1,6 +1,8 @@
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/nikki/nikki_navigation_dock.dart';
+import 'package:fl_clash/nikki/nikki_sidebar.dart';
 import 'package:fl_clash/pages/home.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -14,12 +16,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../helpers/glyph_finders.dart';
+import '../helpers/home_navigation.dart';
 import '../helpers/mitm_fakes.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
-
-Finder _glyph(Glyph glyph) => find.byGlyph(glyph);
 
 void main() {
   setUp(() {
@@ -137,7 +137,7 @@ void main() {
       );
       await tester.pump();
       expect(find.byType(ToolsView), findsOneWidget);
-      expect(find.byType(FloatingNavigationBar), findsOneWidget);
+      expect(find.byType(NikkiNavigationDock), findsOneWidget);
 
       for (var width = 520.0; width <= 1200; width += 20) {
         tester.view.physicalSize = Size(width, 800);
@@ -148,7 +148,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 301));
       expect(tester.takeException(), isNull);
       expect(find.byType(ToolsView), findsOneWidget);
-      expect(find.byType(NavigationSidebar), findsOneWidget);
+      expect(find.byType(NikkiNavigationSidebar), findsOneWidget);
       expect(container.read(currentPageLabelProvider), PageLabel.tools);
 
       for (var width = 1180.0; width >= 500; width -= 20) {
@@ -276,7 +276,7 @@ void main() {
       );
       ScrollPosition position() =>
           tester.state<ScrollableState>(scrollable).position;
-      await tester.tap(_glyph(AppGlyphs.tools));
+      await tester.tap(homeNavigationButton(PageLabel.tools));
       await tester.pump();
       for (var frame = 0; frame < 40; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
@@ -293,9 +293,9 @@ void main() {
       await tester.pumpAndSettle();
       final savedOffset = position().pixels;
       expect(savedOffset, greaterThan(0));
-      await tester.tap(_glyph(AppGlyphs.dashboard));
+      await tester.tap(homeNavigationButton(PageLabel.dashboard));
       await tester.pumpAndSettle();
-      await tester.tap(_glyph(AppGlyphs.tools));
+      await tester.tap(homeNavigationButton(PageLabel.tools));
       await tester.pumpAndSettle();
 
       expect(position().pixels, savedOffset);
