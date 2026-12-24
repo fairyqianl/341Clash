@@ -259,13 +259,31 @@ jobs:
         run: bash .github/scripts/verify-android.sh
 
       - name: Run Android module tests
+        shell: bash
         working-directory: android
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/nikki-android-tests.log"
           ./gradlew :common:testDebugUnitTest :service:testDebugUnitTest :app:testDebugUnitTest :core:testDebugUnitTest \
             -Ptarget-platform=android-arm64 \
-            -x :app:compileFlutterBuildDebug -x :app:copyFlutterAssetsDebug
+            -x :app:compileFlutterBuildDebug -x :app:copyFlutterAssetsDebug \
+            2>&1 | tee "$log" || {
+              status=$?
+              awk '
+                match($0, /^(> Task :[[:alnum:]_:-]+ FAILED|[[:alnum:]_.$]+ > [[:alnum:]_.$()]+ FAILED|[0-9]+ tests? completed, [0-9]+ failed)/) ||
+                match($0, /[[:alnum:]_]+(Exception|Error) at [[:alnum:]_]+\.kt:[0-9]+|[[:alnum:]_]+\.kt:[0-9]+:[0-9]+/) ||
+                match($0, /Received status code [0-9][0-9][0-9]|No space left on device|Gradle build daemon disappeared|Could not resolve all files|Could not (GET|HEAD)|Read timed out/) {
+                  reason = substr($0, RSTART, RLENGTH)
+                  if (!seen[reason]++) {
+                    print "::error::Android modules - " reason
+                    if (++shown >= 12) exit
+                  }
+                }
+              ' "$log"
+              exit "$status"
+            }
 
       - name: Upload Android artifact
         uses: actions/upload-artifact@v4
