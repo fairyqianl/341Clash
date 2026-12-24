@@ -25,6 +25,7 @@
 自 `v0.9.6.1` 起使用 Concord。前台 VPN 服务可独立于 Flutter 引擎运行。
 - `MainActivity.onDestroy()` 取消释放定时并调用 `ServiceState.detachFlutterEngine`，不主动停止 VPN。
 - 再次打开应用时，`SetupAction._restoreStatus()` 核对恢复快照和最新运行请求。服务仍在线且期间没有新意图时可恢复已有会话。持续连接与恢复耗时须用真机复核。
+- Android 服务通过 [CoreClient](../../android/core/src/main/java/com/sqlpxc/clash341/core/CoreClient.kt) 监听流量。已超时的请求可能仍在待处理表中，收到回复时先检查完成状态。每条事件交付前和返还额度前都检查订阅是否关闭。同步上游时保留[超时、批次内关闭和正常返还额度的回归](../../android/tests/core/CoreClientTest.kt)。
 
 ### 两段式完整时序
 
