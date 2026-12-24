@@ -1,6 +1,6 @@
 # NikkiClash 长期维护与助手无损交接入口（Start Here）
 
-本目录是 **NikkiClash（Android + Windows 双端个人定制版，正式开发线已对齐 `FlClash v0.9.6`，使用 Concord）** 的唯一权威上下文与长期维护手册。根目录 [`AGENTS.md`](../../AGENTS.md) 已将本页设为 `codex/nikki-clash` 分支的首选入口。
+本目录是 **NikkiClash（Android + Windows 双端个人定制版，正式开发线已对齐 `FlClash v0.9.7`，使用 Concord）** 的唯一权威上下文与长期维护手册。根目录 [`AGENTS.md`](../../AGENTS.md) 已将本页设为 `codex/nikki-clash` 分支的首选入口。
 
 **任何新接手的 AI 助手（Claude Code、Codex、Antigravity、Cursor、OpenCode 等），先读本页再按任务阅读对应专题文档，即可在零历史对话依赖下无损继续开发、排查与发版。**
 
@@ -27,15 +27,15 @@
 | 项目 | 当前状态 |
 | --- | --- |
 | 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，应用内更新免 Token 开箱即用） |
-| 上游主线基线 | 正式开发线已对齐 FlClash `v0.9.6`（`dc3f620`），`pubspec.yaml` 为 `0.9.6+2026110401`；原版备用分支 `main` / `codex/341clash-v0.9.5` 保持 `v0.9.5`（`deba70d`）。同步下一版先看[版本发现和预演](03-build-versioning-and-release.md)。预演使用 `candidate.json`，正式构建使用 `pin.json`。 |
+| 上游主线基线 | 正式开发线已对齐 FlClash `v0.9.7`（`d488ab6`），`pubspec.yaml` 为 `0.9.7+2026110401`；原版备用分支 `main` / `codex/341clash-v0.9.5` 保持 `v0.9.5`（`deba70d`）。同步下一版先看[版本发现和预演](03-build-versioning-and-release.md)。预演使用 `candidate.json`，正式构建使用 `pin.json`。 |
 | 隔离试编 | `codex/nikki-concord-097` 对齐 FlClash `v0.9.7`（`d488ab6`）、Concord `75f4014`、Prism UI `c661c80` 和 Flutter `3.50.3`。升级起点为 `v0.9.6.2`。旧试编线 `codex/nikki-concord-096` 保留在 `9a83310`。见 [03 §5](03-build-versioning-and-release.md)。 |
-| 试编结果 | #32 的 `9885a59` 通过双端试编、签名和 Windows 覆盖安装检查。#33 的 `9a83310` 通过完整 Flutter 回归 6,862 项，跳过 8 项，未打包。 |
-| 签名打包 | [统一工作流 #36](https://github.com/fairyqianl/341Clash/actions/runs/51512379209) 在 `4b4d6e4` 通过 715 项定向测试、Android 四模块单测和双端打包。已发布 `v0.9.6.2` Pre-release，三份资产均已核对统一清单与 GitHub 摘要，见 [03 §5](03-build-versioning-and-release.md)。 |
+| 试编结果 | [#43](https://github.com/fairyqianl/341Clash/actions/runs/51602100808) 的 `2372abd` 完整回归按上游复测规则通过。[#44](https://github.com/fairyqianl/341Clash/actions/runs/51602257636) 的 `79b91c0` 只扩充定向测试清单，双端打包和 Windows 覆盖安装通过。 |
+| 签名打包 | [统一工作流 #45](https://github.com/fairyqianl/341Clash/actions/runs/51607536974) 通过双端打包，发布 [v0.9.7.1 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.7.1)。三份资产已复算 SHA-256，见 [03 §5](03-build-versioning-and-release.md)。 |
 | 定制入口 | [品牌与隔离标识](../../lib/common/nikki_identity.dart)、[一次性配置迁移](../../lib/nikki/upgrades.dart)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络默认值](../../android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt)。纯展示组件保留在 `lib/ui/nikki/`。 |
 | 原版备用分支 | `main`（`603aa66`）/ `codex/341clash-v0.9.5` —— 原版 `341Clash`（Android `com.sqlpxc.clash341`）；平时保持冻结，仅在原版出问题需重编时使用 |
 | 当前活跃分支 | **`codex/nikki-clash`** —— Android + Windows 双端持续更新线（小范围自用） |
-| 最新功能提交 | `4b4d6e4` 修复 Android 流量监听超时或关闭后仍可能收到回调的问题。此版还调整了后台会话保留、图标预取和缓存、花环重绘及 Windows 卸载清理。详见 [验证记录](04-pitfalls-and-changelog.md)。 |
-| 已发布 Pre-release | `v0.9.5`（`43f8b0f`，Android）→ `v0.9.5.1`（`8f683d8`，Android）→ `v0.9.5.2`（`7c18f03`，开始双端统一发布）→ `v0.9.5.3`（`f38a0cf`）→ `v0.9.5.4`（`de1ffe5`）→ `v0.9.5.5`（`44cd3ac`）→ `v0.9.6.1`（`8c378ac`）→ **`v0.9.6.2`**（`4b4d6e4`，FlClash `v0.9.6` / Concord `1a5fa60`，Android ARM64 + Windows AMD64） |
+| 最新功能提交 | `79b91c0` 通过快进合入，保留暖暖版主题、双端标识、后台释放保护和双栈默认地址。设置迁移到 9，数据库仍是 schema 27。见[里程碑](04-pitfalls-and-changelog.md)。 |
+| 已发布 Pre-release | `v0.9.5`（`43f8b0f`，Android）→ `v0.9.5.1`（`8f683d8`，Android）→ `v0.9.5.2`（`7c18f03`，开始双端统一发布）→ `v0.9.5.3`（`f38a0cf`）→ `v0.9.5.4`（`de1ffe5`）→ `v0.9.5.5`（`44cd3ac`）→ `v0.9.6.1`（`8c378ac`）→ `v0.9.6.2`（`4b4d6e4`）→ **`v0.9.7.1`**（`79b91c0`，FlClash `v0.9.7` / Concord `75f4014`，Android ARM64 + Windows AMD64） |
 | Android 标识 | `applicationId = "com.sqlpxc.nikkiclash"`；Kotlin `namespace` 与 MethodChannel 保持 `com.sqlpxc.clash341` |
 | Windows 标识 | `NikkiClash.exe` / `NikkiClashCore.exe` / `NikkiClashHelperService` / `\\.\pipe\NikkiClashCore_*` / `com.sqlpxc\NikkiClash` / Inno `app_id = 9E4A2D18-7B3F-4C6E-A195-3D8F6B2E40C7` |
 | 统一 CI 文件 | [`.github/workflows/build-android-arm64.yml`](../../.github/workflows/build-android-arm64.yml)。回归用 `[test only]` 或 `platforms=tests`，详见 [03 §3](03-build-versioning-and-release.md)。 |
@@ -72,7 +72,7 @@
    - 除非明确要求，不改设置菜单翻译（`lib/l10n/`、`arb/`）与 `core/` 代理核心逻辑。
    - 遵守 `AGENTS.md` 脱敏要求：**严禁向仓库文件写入本机用户名、本机绝对路径、主机名或个人邮箱**。
 4. **版本与发布红线**：
-   - 前三位严格对齐 `pubspec.yaml` 主线版本号（正式线 `0.9.6`），NikkiClash 修订只递增第 4 位（`vX.Y.Z.N`）。
+   - 前三位严格对齐 `pubspec.yaml` 主线版本号（正式线 `0.9.7`），NikkiClash 修订只递增第 4 位（`vX.Y.Z.N`）。
    - NikkiClash **永远发布为 Pre-release（绝不设为 Latest）**，且必须附带合并后的 `NikkiClash-<version>-SHA256SUMS`。
 
 ---

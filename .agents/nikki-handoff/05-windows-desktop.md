@@ -74,7 +74,7 @@ Windows 的 `Tun.device` 默认取 `appName`。修改网卡名时同步检查[�
 
 ## 5. Windows 真机待核验清单
 
-> 已复核 `v0.9.5.5` 的 APK 和便携 ZIP。`classes.dex` 与 `NikkiClashCore.exe` 均含 `192.168.174.101/30` 和 `fd7a:3c91:e4b2::101/126`。Android 另含两个 DNS 地址，该版本的 Windows 由 sing-tun 推导，Go 测试已验证。当前 Windows 使用 Concord，须重新验证网卡、DNS、路由和停用清理。单元测试不创建真实虚拟网卡，也不切换宿主机系统代理。以下场景需实机核验。
+> [试编 #44](https://github.com/fairyqianl/341Clash/actions/runs/51602257636) 已在托管环境验证从 `v0.9.6.2` 覆盖安装、便携包与静默卸载。已检查双栈默认地址和 Windows 路由规划。未创建真实虚拟网卡或切换宿主机系统代理，实机仍须核验 DNS、路由、停用清理和与原版共存。
 1. 安装版首次安装、卸载清理及与原版 `FlClash` / `341Clash` 同时运行是否完全独立无冲突。
 2. 开启 TUN 模式时 `NikkiClashHelperService` 的安装、提权启动、命名管道 `\\.\pipe\NikkiClashCore_*` 握手及卸载服务是否正常。
 3. 明暗切换、纯黑模式、开启/关闭「侧边栏模糊」以及 1280×720 / 高 DPI 缩放下侧边栏、标题栏、请求页与 4 态托盘图标显示是否清晰协调。

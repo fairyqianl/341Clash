@@ -1,12 +1,12 @@
 # 03 · 版本号体系、双端云端编译与统一 Pre-release 发布流程
 
-> 以下以 `codex/nikki-concord-097` 的 v0.9.7 试编为准。`codex/nikki-clash` 是唯一发布分支，`main` 和 `codex/341clash-v0.9.5` 保持冻结。
+> 正式开发线 `codex/nikki-clash` 已对齐 FlClash `v0.9.7`。隔离试编分支 `codex/nikki-concord-097` 已快进合入。原版 `main` 和 `codex/341clash-v0.9.5` 保持冻结。
 
 ## 1. 对齐主线的四段版本号规则（`vX.Y.Z.N`）
 
-- **前三位 `X.Y.Z`**：严格锁死对齐 `pubspec.yaml` 的上游 FlClash 主线版本（当前试编 `0.9.7`），**不要私自修改前三位**。
+- **前三位 `X.Y.Z`**：严格锁死对齐 `pubspec.yaml` 的上游 FlClash 主线版本（当前正式开发线 `0.9.7`），**不要私自修改前三位**。
 - **第 4 位 `.N`**：NikkiClash 修订序号，CI 自动递推（`v0.9.5.1` → `v0.9.5.2` → `v0.9.5.3` ...）。
-- **将来合并上游新版（如 `0.9.6`）时**：`pubspec.yaml` 更新为 `0.9.6+...` 后，CI 自动识别新基线并从 `v0.9.6.1` 起步。
+- **合并上游新版（如 `0.9.7`）时**：`pubspec.yaml` 更新为 `0.9.7+...` 后，CI 自动识别新基线并从 `v0.9.7.1` 起步。
 
 Android 的版本名保持 `X.Y.Z`。四段版的 [构建号](../../tool/src/package/android.dart) 为 `2027000000 + ((X × 100 + Y) × 100 + Z) × 1000 + N`。旧版 `v0.9.5.5` 的 ARM64 APK 实际版本码为 `2026112401`。Flutter 切分 ABI 时还会增加偏移，判定能否覆盖安装要查 APK 中的最终值。拒绝 X 超过 6、Y 或 Z 超过 99、N 超过 999 的标签，超出时先重新规划编号。相同标签重复打包保持相同编号。
 
@@ -124,3 +124,10 @@ node .agents/nikki-handoff/preview-upstream.mjs --preview
 - [试编 #32](https://github.com/fairyqianl/341Clash/actions/runs/51245398446) 对 `9885a59` 构建候选 `v0.9.6.2`。715 项定向测试通过。Android 签名与上一版一致，ARM64 版本码升至 `2027908002`。Windows 在托管运行器上验证从 `v0.9.6.1` 覆盖安装、便携包和静默卸载。双端三份产物的统一校验通过，发布步骤已跳过。
 - [完整回归 #33](https://github.com/fairyqianl/341Clash/actions/runs/51245888150) 的 `9a83310` 仅增加试编分支不得发布或修复已有标签的测试。Flutter 通过 6,862 项，跳过 8 项，未打包。合入带有仅测试标记的提交时，核对最终推送的末条提交消息和整批路径，避免误选测试流程。
 - [统一工作流 #36](https://github.com/fairyqianl/341Clash/actions/runs/51512379209) 的 `4b4d6e4` 四项任务全部成功，发布 [v0.9.6.2 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.6.2)。715 项 Flutter 定向测试和 Android 四模块单测通过。APK 签名与 `v0.9.6.1` 相同，ARM64 版本码为 `2027908002`。发布后独立复算 APK `628634290a304a443518edac0b3eb3a0a088ffbe9000c96fe5873dea235d07b4`、便携版 `0a520b0a643e134de42aa066913458eea48e1720cfa536e5b3dc2c77c34257cd`、安装版 `56e3f9e81b9eae30e363250f736631ce5d8bf13c27a143036e2fc0e0896f47ab`，均与 `NikkiClash-0.9.6.2-SHA256SUMS` 及 GitHub 资产摘要一致。覆盖安装证据来自 #32，后台持续联网和资源占用仍需真机复测。
+
+### v0.9.7 同步与发布
+
+- 从 `57dc409` 建立隔离分支，合入 [FlClash v0.9.7](https://github.com/concord-net/FlClash/releases/tag/v0.9.7) 的 `d488ab6`，合并提交为 `de5a3f7`。构建使用 Concord `75f4014`、Prism UI `c661c80` 和 Flutter `3.50.3`。本地 40 项 Node 测试通过。
+- [完整回归 #43](https://github.com/fairyqianl/341Clash/actions/runs/51602100808) 的 `2372abd` 构建 Concord 并验证配置。首轮 7,196 项通过、8 项跳过。两个用量记录开关测试在共享进程失败，按上游规则单独运行 `test/plugins/service_test.dart` 后 27 项全部通过。不要把复测数累加到首轮。
+- [隔离试编 #44](https://github.com/fairyqianl/341Clash/actions/runs/51602257636) 在 `79b91c0` 增加四个定向测试文件，应用源码与 #43 相同。799 项通过，25 项需要外部核心的配置合成测试由完整回归执行。APK 证书与 `v0.9.6.2` 一致。Windows 托管运行器验证从 `v0.9.6.2` 覆盖安装、便携包和静默卸载。试编发布步骤跳过。
+- [兼容性 #8](https://github.com/fairyqianl/341Clash/actions/runs/51607537075) 和[正式构建 #45](https://github.com/fairyqianl/341Clash/actions/runs/51607536974) 均通过。正式构建定向回归 799 项通过、25 项跳过。Android 五模块测试通过，最终 ARM64 版本码 `2027909001`。发布 [v0.9.7.1 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.7.1) 后，独立复算 APK `cddd8c7fa61b1e6f9af54cf072052da6c47c6b4872fb91bb62029da49e3e153f`、便携版 `00645e0dee102969831750337c0896676d1fc02a4c926f7087b3519cab1858a1`、安装版 `bca42e67472c40472b73cf3579c788f5edc372191f8cba76daa75d2d2ee70f50`，均匹配统一清单和 GitHub 资产摘要。真机联网、交互、资源占用仍待验证。
