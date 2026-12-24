@@ -1,51 +1,11 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:fl_clash/common/link_receiver.dart';
 import 'package:fl_clash/common/network.dart';
 import 'package:fl_clash/common/nikki_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeAddress implements InterfaceAddress {
-  _FakeAddress(this.address, this.type);
-
-  @override
-  final String address;
-
-  @override
-  final InternetAddressType type;
-
-  @override
-  Uint8List get rawAddress => InternetAddress(address).rawAddress;
-
-  @override
-  bool get isLoopback => InternetAddress(address).isLoopback;
-
-  @override
-  bool get isLinkLocal => InternetAddress(address).isLinkLocal;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeInterface implements NetworkInterface {
-  _FakeInterface(this.name, this.addresses);
-
-  @override
-  final String name;
-
-  @override
-  final List<InterfaceAddress> addresses;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-InterfaceAddress _v4(String address) =>
-    _FakeAddress(address, InternetAddressType.IPv4);
-
-InterfaceAddress _v6(String address) =>
-    _FakeAddress(address, InternetAddressType.IPv6);
+import '../helpers/network_interfaces.dart';
 
 void main() {
   tearDown(() {
@@ -61,47 +21,47 @@ void main() {
   group('isWifi', () {
     test('recognises the usual wireless interface names', () {
       for (final name in ['wlan0', 'Wi-Fi', 'WLAN1', 'en0', 'eth0', 'ETH0']) {
-        expect(_FakeInterface(name, const []).isWifi, isTrue, reason: name);
+        expect(FakeInterface(name, const []).isWifi, isTrue, reason: name);
       }
     });
 
     test('does not match an unrelated or suffixed interface', () {
       for (final name in ['en1', 'eth1', 'utun3', 'lo0', '']) {
-        expect(_FakeInterface(name, const []).isWifi, isFalse, reason: name);
+        expect(FakeInterface(name, const []).isWifi, isFalse, reason: name);
       }
     });
   });
 
   test('includesIPv4 only counts IPv4 addresses', () {
-    expect(_FakeInterface('en1', [_v4('10.0.0.2')]).includesIPv4, isTrue);
-    expect(_FakeInterface('en1', [_v6('fe80::1')]).includesIPv4, isFalse);
-    expect(_FakeInterface('en1', const []).includesIPv4, isFalse);
+    expect(FakeInterface('en1', [fakeV4('10.0.0.2')]).includesIPv4, isTrue);
+    expect(FakeInterface('en1', [fakeV6('fe80::1')]).includesIPv4, isFalse);
+    expect(FakeInterface('en1', const []).includesIPv4, isFalse);
   });
 
   test('isIPv4 reads the address type', () {
-    expect(_v4('10.0.0.2').isIPv4, isTrue);
-    expect(_v6('fe80::1').isIPv4, isFalse);
+    expect(fakeV4('10.0.0.2').isIPv4, isTrue);
+    expect(fakeV6('fe80::1').isIPv4, isFalse);
   });
 
   for (final name in ['tun0', 'tun12', NikkiIdentity.name]) {
     test('LAN display and link sharing skip $name', () async {
-      final tunnel = _FakeInterface(name, [_v4('192.168.174.101')]);
+      final tunnel = FakeInterface(name, [fakeV4('192.168.174.101')]);
       listing([tunnel]);
       expect(await getLocalIpAddress(), isEmpty);
-      expect(LinkReceiver.lanHost([tunnel]), isNull);
+      expect(LinkReceiver.lanAddress([tunnel]), isNull);
 
-      final lan = _FakeInterface('LAN', [_v4('192.168.174.20')]);
+      final lan = FakeInterface('LAN', [fakeV4('192.168.174.20')]);
       listing([tunnel, lan]);
       expect(await getLocalIpAddress(), '192.168.174.20');
-      expect(LinkReceiver.lanHost([tunnel, lan]), '192.168.174.20');
+      expect(LinkReceiver.lanAddress([tunnel, lan]), '192.168.174.20');
     });
   }
 
   group('getLocalIpAddress', () {
     test('prefers a wireless interface over a wired one', () async {
       listing([
-        _FakeInterface('utun0', [_v4('10.9.0.1')]),
-        _FakeInterface('wlan0', [_v4('192.168.1.20')]),
+        FakeInterface('utun0', [fakeV4('10.9.0.1')]),
+        FakeInterface('wlan0', [fakeV4('192.168.1.20')]),
       ]);
 
       expect(await getLocalIpAddress(), '192.168.1.20');
@@ -111,8 +71,8 @@ void main() {
       'prefers an IPv4-carrying interface when neither is wireless',
       () async {
         listing([
-          _FakeInterface('utun0', [_v6('fe80::1')]),
-          _FakeInterface('utun1', [_v4('10.9.0.1')]),
+          FakeInterface('utun0', [fakeV6('fe80::1')]),
+          FakeInterface('utun1', [fakeV4('10.9.0.1')]),
         ]);
 
         expect(await getLocalIpAddress(), '10.9.0.1');
@@ -121,7 +81,7 @@ void main() {
 
     test('prefers the IPv4 address inside the chosen interface', () async {
       listing([
-        _FakeInterface('wlan0', [_v6('fe80::1'), _v4('192.168.1.20')]),
+        FakeInterface('wlan0', [fakeV6('fe80::1'), fakeV4('192.168.1.20')]),
       ]);
 
       expect(await getLocalIpAddress(), '192.168.1.20');
@@ -129,8 +89,8 @@ void main() {
 
     test('skips an interface that carries no address at all', () async {
       listing([
-        _FakeInterface('wlan0', const []),
-        _FakeInterface('utun0', [_v4('10.9.0.1')]),
+        FakeInterface('wlan0', const []),
+        FakeInterface('utun0', [fakeV4('10.9.0.1')]),
       ]);
 
       expect(await getLocalIpAddress(), '10.9.0.1');

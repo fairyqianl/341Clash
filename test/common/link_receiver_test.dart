@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:fl_clash/common/link_receiver.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/network_interfaces.dart';
+
 const _texts = (
   title: 'Send a link',
   hint: 'Link',
@@ -43,20 +45,20 @@ void main() {
     test('skips loopback, link-local and FlClash TUN addresses', () {
       expect(
         LinkReceiver.lanAddress([
-          for (final value in [
-            '127.0.0.1',
-            '198.18.0.1',
-            '169.254.3.4',
-            '192.168.1.20',
-          ])
-            InternetAddress(value),
+          FakeInterface('Wi-Fi', [
+            fakeV4('127.0.0.1'),
+            fakeV4('198.18.0.1'),
+            fakeV4('169.254.3.4'),
+            fakeV4('192.168.1.20'),
+          ]),
         ]),
         '192.168.1.20',
       );
     });
 
     test('finds nothing without a private network', () {
-      expect(LinkReceiver.lanAddress([InternetAddress('100.72.1.9')]), isNull);
+      final lan = FakeInterface('LAN', [fakeV4('100.72.1.9')]);
+      expect(LinkReceiver.lanAddress([lan]), isNull);
     });
   });
 

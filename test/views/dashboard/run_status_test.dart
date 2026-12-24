@@ -470,7 +470,7 @@ void main() {
                       .first,
                 )
                 .painter;
-            return painter.ring as BorderSide?;
+            return painter.focusRing as BorderSide?;
           }
 
           expect(ring(), isNull);

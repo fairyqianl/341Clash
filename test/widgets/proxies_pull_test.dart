@@ -11,6 +11,7 @@ import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/proxies/proxies.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
@@ -116,13 +117,13 @@ void main() {
   });
 
   Iterable<String?> barButtons(WidgetTester tester) => tester
-      .widgetList<IconButton>(
+      .widgetList<Tooltip>(
         find.descendant(
           of: find.byType(AppBar),
-          matching: find.byType(IconButton),
+          matching: find.byType(Tooltip),
         ),
       )
-      .map((button) => button.tooltip);
+      .map((tooltip) => tooltip.message);
 
   void stubDelay(Completer<DelayResult> reply, List<String> calls) {
     when(
@@ -167,7 +168,10 @@ void main() {
     await tester.pump();
     expect(calls, ['node-B']);
     final busy = find.descendant(
-      of: find.byType(AppBarActionButton),
+      of: find.byWidgetPredicate(
+        (w) => w is NikkiJewelGroupItem && w.tooltip == 'Delay test' ||
+            w is NikkiJewelButton && w.tooltip == 'Delay test',
+      ),
       matching: find.byType(ActivityIndicator),
     );
     expect(busy, findsOneWidget);

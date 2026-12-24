@@ -62,17 +62,7 @@ class LinkReceiver {
     final interfaces = await NetworkInterface.list(
       type: InternetAddressType.IPv4,
     );
-    return lanHost(interfaces);
-  }
-
-  @visibleForTesting
-  static String? lanHost(Iterable<NetworkInterface> interfaces) {
-    final candidates = interfaces.where((i) => !i.isTunnel);
-    final ordered = [
-      ...candidates.where((i) => _preferredInterface.hasMatch(i.name)),
-      ...candidates.where((i) => !_preferredInterface.hasMatch(i.name)),
-    ];
-    return lanAddress(ordered.expand((interface) => interface.addresses));
+    return lanAddress(interfaces);
   }
 
   Future<void> close() {
@@ -90,8 +80,13 @@ class LinkReceiver {
   }
 
   @visibleForTesting
-  static String? lanAddress(Iterable<InternetAddress> addresses) {
-    for (final address in addresses) {
+  static String? lanAddress(Iterable<NetworkInterface> interfaces) {
+    final candidates = interfaces.where((i) => !i.isTunnel);
+    final ordered = [
+      ...candidates.where((i) => _preferredInterface.hasMatch(i.name)),
+      ...candidates.where((i) => !_preferredInterface.hasMatch(i.name)),
+    ];
+    for (final address in ordered.expand((i) => i.addresses)) {
       final bytes = address.rawAddress;
       if (bytes.length != 4 || address.isLoopback || address.isLinkLocal) {
         continue;

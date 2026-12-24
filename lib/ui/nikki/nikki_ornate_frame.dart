@@ -786,6 +786,11 @@ class NikkiAppBarGlyph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = IconTheme.of(context).color ?? NikkiPalette.of(context).inkPrimary;
-    return GlyphIcon(glyph, size: size, color: color);
+    return GlyphIcon(
+      glyph,
+      size: size,
+      color: color,
+      fill: glyph == AppGlyphs.bolt ? 1 : null,
+    );
   }
 }

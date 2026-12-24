@@ -160,7 +160,10 @@ class _NikkiHeroMedallionState extends State<NikkiHeroMedallion>
                 active: active,
                 hovered: enabled && _hovered,
                 focusRing: _focused
-                    ? focusRingSide(colorScheme, standsOff: true)
+                    ? focusRingSide(
+                        colorScheme,
+                        standsOff: true,
+                      ).copyWith(color: colorScheme.onSurface)
                     : null,
               ),
             ),

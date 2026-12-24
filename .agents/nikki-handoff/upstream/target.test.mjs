@@ -44,7 +44,7 @@ test('dependency review includes Android modules and upstream SDK pins', () => {
   const inputs = [
     '.github/workflows/build.yaml', 'android/observer/build.gradle.kts',
     'android/settings.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties',
-    'plugins/rust_api/rust/Cargo.lock', 'pubspec.yaml', '.gitmodules',
+    'plugins/native/rust/Cargo.lock', 'pubspec.yaml', '.gitmodules',
   ];
   assert.deepEqual([...inputs, 'test/pubspec.yaml.txt', 'lib/app.dart'].filter(dependencyFile), inputs);
 });

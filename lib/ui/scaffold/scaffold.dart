@@ -426,6 +426,31 @@ class ScaffoldState extends State<Scaffold>
     );
   }
 
+  Widget _actionGroup(
+    Iterable<IconButtonData> buttons,
+    IconButtonData? lead,
+    bool nikkiStyled,
+  ) {
+    final children = <Widget>[];
+    for (final data in buttons) {
+      final item = nikkiStyled
+          ? _nikkiGroupItem(data)
+          : AppBarActionButton(data: data);
+      children.add(
+        identical(data, lead)
+            ? _SearchLead(
+                key: _searchLeadKey,
+                motion: _searchMotion,
+                child: item,
+              )
+            : item,
+      );
+    }
+    return nikkiStyled
+        ? NikkiJewelButtonGroup(children: children)
+        : TonalButtonGroup(children: children);
+  }
+
   List<Widget> _buildActions(
     bool hasSearch,
     IconButtonData? primaryAction,
@@ -496,32 +521,7 @@ class ScaffoldState extends State<Scaffold>
                 : GlyphIcon(lead.glyph),
           ),
         ),
-      if (grouped != null)
-        nikkiStyled
-            ? NikkiJewelButtonGroup(
-                children: [
-                  for (final data in grouped)
-                    identical(data, lead)
-                        ? _SearchLead(
-                            key: _searchLeadKey,
-                            motion: _searchMotion,
-                            child: _nikkiGroupItem(data),
-                          )
-                        : _nikkiGroupItem(data),
-                ],
-              )
-            : TonalButtonGroup(
-                children: [
-                  for (final data in grouped)
-                    identical(data, lead)
-                        ? _SearchLead(
-                            key: _searchLeadKey,
-                            motion: _searchMotion,
-                            child: AppBarActionButton(data: data),
-                          )
-                        : AppBarActionButton(data: data),
-                ],
-              ),
+      if (grouped != null) _actionGroup(grouped, lead, nikkiStyled),
       for (final data in buttons.skip(grouped?.length ?? 0))
         nikkiStyled ? _nikkiBarButton(data) : _barButton(data),
       ...selection.build(),
