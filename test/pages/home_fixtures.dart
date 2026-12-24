@@ -170,3 +170,15 @@ class _ProfileValidation extends ProfilesAction {
     return validate();
   }
 }
+
+Future<void> _resizeFrame(
+  WidgetTester tester,
+  ProviderContainer container,
+  double width,
+) async {
+  final size = Size(width, 800);
+  tester.view.physicalSize = size;
+  container.read(viewSizeProvider.notifier).value = size;
+  await tester.pump(const Duration(milliseconds: 16));
+  expect(tester.takeException(), isNull, reason: 'width: $width');
+}

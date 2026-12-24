@@ -1029,7 +1029,7 @@ void main() {
       expect(held.where((image) => !image.debugDisposed), isEmpty);
     });
 
-    testWidgets('uploads globe textures at twice the badge pixel size', (
+    testWidgets('uploads globe textures at twice the flag pixel size', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1600, 1200);
@@ -1041,8 +1041,11 @@ void main() {
       await load(tester);
       await tester.pumpAndSettle();
 
-      final badgePx = (tester.getSize(_badge()).shortestSide * 2).ceil();
-      final expectedSide = badgePx * 2;
+      final side = tester.getSize(_flag('GB')).shortestSide;
+      expect(side, closeTo(tester.getSize(_badge()).shortestSide * 0.64, 0.01));
+      final flagPx = side * tester.view.devicePixelRatio;
+      final rasterSide = flagPx.round();
+      final expectedSide = (flagPx * 2).ceil();
       final created = <ui.Image>[];
       final onCreate = ui.Image.onCreate;
       ui.Image.onCreate = created.add;
@@ -1053,13 +1056,10 @@ void main() {
         ui.Image.onCreate = onCreate;
       }
 
-      final globeTextures = created
-          .where(
-            (image) =>
-                !image.debugDisposed &&
-                (image.width != badgePx || image.height != badgePx),
-          )
-          .toList();
+      final globeTextures = created.where((image) {
+        final raster = image.width == rasterSide && image.height == rasterSide;
+        return !image.debugDisposed && !raster;
+      });
       expect(globeTextures.map((image) => (image.width, image.height)), [
         (expectedSide, expectedSide),
         (expectedSide, expectedSide),

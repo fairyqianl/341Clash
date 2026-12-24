@@ -207,10 +207,7 @@ void main() {
       expect(find.byType(NikkiNavigationDock), findsNothing);
 
       for (var width = 1180.0; width >= 500; width -= 20) {
-        tester.view.physicalSize = Size(width, 800);
-        container.read(viewSizeProvider.notifier).value = Size(width, 800);
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(tester.takeException(), isNull, reason: 'width: $width');
+        await _resizeFrame(tester, container, width);
       }
 
       expect(find.text('count: 1'), findsOneWidget);
@@ -354,11 +351,13 @@ void main() {
       await tester.pump();
 
       for (var width = 1180.0; width >= 380; width -= 20) {
-        tester.view.physicalSize = Size(width, 800);
-        container.read(viewSizeProvider.notifier).value = Size(width, 800);
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(tester.takeException(), isNull, reason: 'width: $width');
+        await _resizeFrame(tester, container, width);
       }
+      await tester.pump(const Duration(milliseconds: 301));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ToolsView), findsOneWidget);
+      expect(find.byType(NikkiNavigationDock), findsOneWidget);
     },
   );
 
@@ -424,10 +423,7 @@ void main() {
       expect(find.byType(NikkiNavigationDock), findsOneWidget);
 
       for (var width = 520.0; width <= 1200; width += 20) {
-        tester.view.physicalSize = Size(width, 800);
-        container.read(viewSizeProvider.notifier).value = Size(width, 800);
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(tester.takeException(), isNull, reason: 'width: $width');
+        await _resizeFrame(tester, container, width);
       }
       await tester.pump(const Duration(milliseconds: 301));
       expect(tester.takeException(), isNull);
@@ -436,10 +432,7 @@ void main() {
       expect(container.read(currentPageLabelProvider), PageLabel.tools);
 
       for (var width = 1180.0; width >= 500; width -= 20) {
-        tester.view.physicalSize = Size(width, 800);
-        container.read(viewSizeProvider.notifier).value = Size(width, 800);
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(tester.takeException(), isNull, reason: 'width: $width');
+        await _resizeFrame(tester, container, width);
       }
       await tester.pump(const Duration(milliseconds: 301));
       expect(tester.takeException(), isNull);
@@ -488,6 +481,9 @@ void main() {
 
       tester.view.physicalSize = const Size(380, 900);
       await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(milliseconds: 301));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },
   );
