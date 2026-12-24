@@ -151,7 +151,7 @@ jobs:
           if [[ "$TEST_ONLY" != true ]]; then
             command=(flutter test --no-pub --reporter expanded \
               test/common/background_ui_release_test.dart test/models/core_test.dart \
-              test/common/app_update_test.dart test/common/release_asset_test.dart \
+              test/common/app_update_test.dart test/common/release_asset_test.dart test/common/package_test.dart \
               test/common/proxy_test.dart test/core/transport_test.dart \
               test/common/release_version_test.dart test/database/migration_test.dart \
               test/database/migration_v1_to_v2_test.dart test/views/subscription_trust_test.dart \
@@ -165,7 +165,8 @@ jobs:
               test/widgets/navigation_dock_test.dart test/widgets/tv_search_back_test.dart \
               test/widgets/profile_focus_test.dart test/views/dashboard/layout_test.dart \
               test/views/dashboard/current_outbound_test.dart test/views/dashboard/outbound_mode_test.dart \
-              test/widgets/list_header_focus_test.dart test/widgets/proxies_list_test.dart \
+              test/views/dashboard/run_status_test.dart test/views/tailnet_status_test.dart \
+              test/widgets/list_header_focus_test.dart test/widgets/proxies_list_test.dart test/widgets/proxies_pull_test.dart \
               test/nikki)
           elif [[ -n "$tests" ]]; then
             read -r -a files <<< "$tests"
