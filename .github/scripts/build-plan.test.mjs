@@ -42,6 +42,26 @@ test('a dual-platform trial never publishes or repairs an existing release', () 
   }
 });
 
+test('the actual trial builds the pinned app against the recorded upgrade baseline', () => {
+  const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
+  const pin = JSON.parse(read('.agents/nikki-handoff/upstream/pin.json'));
+  const base = /^version: (\d+\.\d+\.\d+)\+/m.exec(read('pubspec.yaml'))?.[1];
+  assert.equal(pin.tag, 'v' + base);
+  const previous = /^  UPGRADE_FROM: '(\d+\.\d+\.\d+\.\d+)'\s*$/m.exec(workflow)?.[1];
+  assert.ok(previous);
+  assert.match(workflow, /^  UPGRADE_VERSION_CODE: '\d+'\s*$/m);
+  for (const asset of ['APK', 'SETUP']) {
+    assert.match(workflow, new RegExp('^  UPGRADE_' + asset + '_SHA256: [a-f0-9]{64}\\s*$', 'm'));
+  }
+  const result = buildPlan(
+    { ...env, GITHUB_REF: trialRef, UPGRADE_FROM: previous }, base, ['v' + previous], () => null,
+  );
+  assert.ok(result.trial && result.build_android && result.build_windows);
+  assert.equal(result.should_publish, false);
+  assert.equal(result.repair, false);
+  assert.notEqual(result.release_tag, 'v' + previous);
+});
+
 test('a shallow tag list cannot silently reuse the previous release number', () => {
   assert.throws(() => buildPlan(env, '1.2.3', [], () => null), /Missing upgrade baseline/);
   assert.equal(plan({}).release_tag, 'v1.2.3.12');
