@@ -13,7 +13,7 @@
 | **本页（`README.md`）** | **每次必读**：双端当前快照、分支分工、本机环境约束、绝对红线与文档持续维护协议 |
 | [`01-design-system-and-assets.md`](01-design-system-and-assets.md) | 改 UI / 换图 / 调样式必读：奇迹花庭双端视觉系统、花仙暖暖唯一角色红线、Android & Windows 组件与素材全表 |
 | [`02-android-memory-and-network.md`](02-android-memory-and-network.md) | 改 Android 生命周期 / 内存 / VPN 必读：显存治理、后台 11.5s 五重闸门释放 `FlutterEngine`、TUN 冷门私网防 WebRTC 检测 |
-| [`05-windows-desktop.md`](05-windows-desktop.md) | 改 Windows 桌面端 / Helper / 安装包必读：双端共存隔离矩阵、桌面 UI 架构、安装版/便携版自更新机制与待验证项 |
+| [`05-windows-desktop.md`](05-windows-desktop.md) | 改 Windows 桌面端 / Helper / 安装包必读：双端共存隔离矩阵、桌面 UI 架构、安装版/便携版浏览器下载机制与待验证项 |
 | [`03-build-versioning-and-release.md`](03-build-versioning-and-release.md) | 改版本 / Workflow / 发版 / 合主线必读：`vX.Y.Z.N` 主线对齐版本体系、双平台 4-Job CI 与统一 `SHA256SUMS` Pre-release 流水线 |
 | [`04-pitfalls-and-changelog.md`](04-pitfalls-and-changelog.md) | 排障与提交前必读：双端与 CI 历史踩坑集、完整里程碑演进表与关键改动索引 |
 | [`PROMPTS.md`](PROMPTS.md) | **给用户使用**：可直接复制发给任意 AI 助手的标准化接手提示词模板（通用、Android、Windows、合并主线） |
@@ -26,16 +26,16 @@
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，应用内更新免 Token 开箱即用） |
+| 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，检查更新无需 Token，确认后交给浏览器下载） |
 | 上游主线基线 | 正式开发线已对齐 FlClash `v0.9.7`（`d488ab6`），`pubspec.yaml` 为 `0.9.7+2026110401`；原版备用分支 `main` / `codex/341clash-v0.9.5` 保持 `v0.9.5`（`deba70d`）。同步下一版先看[版本发现和预演](03-build-versioning-and-release.md)。预演使用 `candidate.json`，正式构建使用 `pin.json`。 |
-| 隔离试编 | `codex/nikki-concord-097` 对齐 FlClash `v0.9.7`（`d488ab6`）、Concord `75f4014`、Prism UI `c661c80` 和 Flutter `3.50.3`。升级起点为 `v0.9.6.2`。旧试编线 `codex/nikki-concord-096` 保留在 `9a83310`。见 [03 §5](03-build-versioning-and-release.md)。 |
-| 试编结果 | [#43](https://github.com/fairyqianl/341Clash/actions/runs/51602100808) 的 `2372abd` 完整回归按上游复测规则通过。[#44](https://github.com/fairyqianl/341Clash/actions/runs/51602257636) 的 `79b91c0` 只扩充定向测试清单，双端打包和 Windows 覆盖安装通过。 |
-| 签名打包 | [统一工作流 #45](https://github.com/fairyqianl/341Clash/actions/runs/51607536974) 通过双端打包，发布 [v0.9.7.1 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.7.1)。三份资产已复算 SHA-256，见 [03 §5](03-build-versioning-and-release.md)。 |
+| 隔离试编 | `codex/nikki-concord-097` 对齐 FlClash `v0.9.7`（`d488ab6`）、Concord `75f4014`、Prism UI `c661c80` 和 Flutter `3.50.3`。当前试编升级起点为 `v0.9.7.1`。旧试编线 `codex/nikki-concord-096` 保留在 `9a83310`。见 [03 §5](03-build-versioning-and-release.md)。 |
+| 试编结果 | [#47](https://github.com/fairyqianl/341Clash/actions/runs/51982188234) 在 `0ae30ec` 通过定向回归、双端打包、Windows 从 v0.9.7.1 覆盖安装和统一成品校验。 |
+| 签名打包 | [统一工作流 #48](https://github.com/fairyqianl/341Clash/actions/runs/51985422666) 通过双端打包，发布 [v0.9.7.2 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.7.2)。三份资产已复算 SHA-256，见 [03 §5](03-build-versioning-and-release.md)。 |
 | 定制入口 | [品牌与隔离标识](../../lib/common/nikki_identity.dart)、[一次性配置迁移](../../lib/nikki/upgrades.dart)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络默认值](../../android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt)。纯展示组件保留在 `lib/ui/nikki/`。 |
 | 原版备用分支 | `main`（`603aa66`）/ `codex/341clash-v0.9.5` —— 原版 `341Clash`（Android `com.sqlpxc.clash341`）；平时保持冻结，仅在原版出问题需重编时使用 |
 | 当前活跃分支 | **`codex/nikki-clash`** —— Android + Windows 双端持续更新线（小范围自用） |
-| 最新功能提交 | `79b91c0` 通过快进合入，保留暖暖版主题、双端标识、后台释放保护和双栈默认地址。设置迁移到 9，数据库仍是 schema 27。见[里程碑](04-pitfalls-and-changelog.md)。 |
-| 已发布 Pre-release | `v0.9.5`（`43f8b0f`，Android）→ `v0.9.5.1`（`8f683d8`，Android）→ `v0.9.5.2`（`7c18f03`，开始双端统一发布）→ `v0.9.5.3`（`f38a0cf`）→ `v0.9.5.4`（`de1ffe5`）→ `v0.9.5.5`（`44cd3ac`）→ `v0.9.6.1`（`8c378ac`）→ `v0.9.6.2`（`4b4d6e4`）→ **`v0.9.7.1`**（`79b91c0`，FlClash `v0.9.7` / Concord `75f4014`，Android ARM64 + Windows AMD64） |
+| 最新功能提交 | `0ae30ec` 快进合入后，`5da9907` 记录试编并发版。出口国旗和核心状态统一使用花庭配色，Android、Windows 更新由默认浏览器下载。设置迁移仍为 9，数据库仍为 schema 27。见[里程碑](04-pitfalls-and-changelog.md)。 |
+| 已发布 Pre-release | `v0.9.5`（`43f8b0f`，Android）→ `v0.9.5.1`（`8f683d8`，Android）→ `v0.9.5.2`（`7c18f03`，开始双端统一发布）→ `v0.9.5.3`（`f38a0cf`）→ `v0.9.5.4`（`de1ffe5`）→ `v0.9.5.5`（`44cd3ac`）→ `v0.9.6.1`（`8c378ac`）→ `v0.9.6.2`（`4b4d6e4`）→ `v0.9.7.1`（`79b91c0`，FlClash `v0.9.7` / Concord `75f4014`）→ **`v0.9.7.2`**（`5da9907`，Android ARM64 + Windows AMD64） |
 | Android 标识 | `applicationId = "com.sqlpxc.nikkiclash"`；Kotlin `namespace` 与 MethodChannel 保持 `com.sqlpxc.clash341` |
 | Windows 标识 | `NikkiClash.exe` / `NikkiClashCore.exe` / `NikkiClashHelperService` / `\\.\pipe\NikkiClashCore_*` / `com.sqlpxc\NikkiClash` / Inno `app_id = 9E4A2D18-7B3F-4C6E-A195-3D8F6B2E40C7` |
 | 统一 CI 文件 | [`.github/workflows/build-android-arm64.yml`](../../.github/workflows/build-android-arm64.yml)。回归用 `[test only]` 或 `platforms=tests`，详见 [03 §3](03-build-versioning-and-release.md)。 |

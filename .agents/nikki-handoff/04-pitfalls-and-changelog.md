@@ -95,6 +95,7 @@
 | `134b3d0` / `8c378ac` | 统一工作流 #31 / **`v0.9.6.1`** | Android + Windows | `134b3d0` 记录签名与覆盖检查，`8c378ac` 统一 Windows TUN 补丁管理；经 `--ff-only` 合入 `codex/nikki-clash` 后四个任务全部成功，发布 Pre-release（非 Latest），三份产物与统一 `SHA256SUMS` 已独立复算 |
 | `9a83310` / `4b4d6e4` | 统一工作流 #36 / **`v0.9.6.2`** | Android + Windows | 试编分支快进合入，保留后台出站会话，调整图标缓存、事件流控制和花环重绘，收紧 Windows 清理范围。Android 流量监听竞态修复后四项任务通过，三份预发布资产已独立复核 |
 | `de5a3f7` 至 `79b91c0` | 统一工作流 #45 / **`v0.9.7.1`** | Android + Windows | 同步 FlClash v0.9.7，保留主题和私网 DNS 路由，适配新版订阅刷新、焦点指示与原生插件。完整回归、覆盖试编和产物校验见 [03 §5](03-build-versioning-and-release.md) |
+| `0d546ba` 至 `5da9907` | 统一工作流 #48 / **`v0.9.7.2`** | Android + Windows | 出口国旗增加琉璃和金边，桌面核心运行状态改用小勾花章。更新确认后由浏览器下载 APK、安装包或便携包。验证和旧客户端行为见 [03 §5](03-build-versioning-and-release.md)。 |
 
 ---
 

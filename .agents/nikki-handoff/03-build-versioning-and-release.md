@@ -40,7 +40,7 @@ Android 的版本名保持 `X.Y.Z`。四段版的 [构建号](../../tool/src/pac
 
 - `releases/latest` 永不返回 Pre-release，原版 `341Clash` 用户永不误弹窗。
 - [`lib/common/request.dart`](../../lib/common/request.dart) 的 `UpdateChannel.pre` 仅接受附带 `NikkiClash-<ver>-SHA256SUMS` 的 Release。保留统一校验文件及原有文件名，兼容仍在应用内校验、安装的旧客户端。
-- v0.9.7.1 后的试编由 [更新动作](../../lib/providers/actions/update.dart) 在手动或自动检查后询问用户。确认后，[更新链接](../../lib/common/app_update.dart) 只按本仓库、目标标签及匹配的资产名生成。Android 使用系统浏览器下载 APK，Windows 按安装形态下载 EXE 或 ZIP。仅有标签或文件不匹配时打开该版本页面。系统未能打开时可复制链接。
+- 从 v0.9.7.2 起，由 [更新动作](../../lib/providers/actions/update.dart) 在手动或自动检查后询问用户。确认后，[更新链接](../../lib/common/app_update.dart) 只按本仓库、目标标签及匹配的资产名生成。Android 使用系统浏览器下载 APK，Windows 按安装形态下载 EXE 或 ZIP。仅有标签或文件不匹配时打开该版本页面。系统未能打开时可复制链接。
 - 浏览器下载后由用户核对 SHA-256 并安装。常规更新不进入应用内下载或静默安装。开发者菜单的显式下载测试单独保留。回归入口为 [更新对话框](../../test/widgets/update_dialog_test.dart) 和 [浏览器分流](../../test/widgets/update_browser.dart)。
 
 ---
@@ -139,3 +139,10 @@ node .agents/nikki-handoff/preview-upstream.mjs --preview
 - [试编 #47](https://github.com/fairyqianl/341Clash/actions/runs/51982188234) 在 `0ae30ec` 通过四项检查。定向 Flutter 测试通过 936 项，跳过 25 项。双端打包、Windows 从 v0.9.7.1 覆盖安装、签名与清单检查均通过。试编不发布。
 - [首次试编 #46](https://github.com/fairyqianl/341Clash/actions/runs/51981300067) 的开发者下载测试在模拟请求返回前检查状态。改为等待界面稳定后再检查，保留下载中和校验失败的断言。
 - 新逻辑由发起检查的客户端决定。v0.9.7.1 升级到新版仍使用旧流程。真机回归需用新版检查更高版本，核对系统默认浏览器接管、安装包类型和取消行为，同时观察出口国旗、连接花章与断开告警。
+- [正式构建 #48](https://github.com/fairyqianl/341Clash/actions/runs/51985422666) 在 `5da9907` 发布 [v0.9.7.2 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.7.2)，与 #47 仅有本页交接记录差异。四项任务通过，定向回归 936 项通过、25 项跳过。Android 最终版本码 `2027909002`。以下为从公开链接独立复算的 SHA-256，均与统一清单和 GitHub 摘要一致。
+
+| 产物 | SHA-256 |
+| --- | --- |
+| Android ARM64 APK | `8870f2082552eb8170d87e4e96d726c1e741212bdc9335033583f79ea0ceb605` |
+| Windows AMD64 便携版 | `6270e3e8c77b8186456bc6effdcee2993f477a536612b2cd8b1a62ae48177f04` |
+| Windows AMD64 安装版 | `2d8237ff93a78f732a60e7a58d3a0687bcb21152397208c1370519dfab00d688` |
