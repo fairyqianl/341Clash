@@ -18,8 +18,8 @@ Android 的版本名保持 `X.Y.Z`。四段版的 [构建号](../../tool/src/pac
    - `releaseFilePrefix = NikkiIdentity.name`（`NikkiClash`）；`_version` 支持四段版本，同时用 `_stableRebuildTag` 保持拒绝 `v1.2.0+1`。
    - 统一文件名规范（以 `v0.9.5.2` 为例）：
      - Android ARM64：`NikkiClash-0.9.5.2-android-arm64.apk`
-     - Windows 安装版：`NikkiClash-0.9.5.2-windows-amd64-setup.exe`（支持应用内自动校验更新）
-     - Windows 便携版：`NikkiClash-0.9.5.2-windows-amd64-portable.zip`（解压即用，更新时跳转 Release 页）
+     - Windows 安装版：`NikkiClash-0.9.5.2-windows-amd64-setup.exe`（安装包）
+     - Windows 便携版：`NikkiClash-0.9.5.2-windows-amd64-portable.zip`（解压即用）
      - 统一校验文件：`NikkiClash-0.9.5.2-SHA256SUMS`（Android 与 Windows 所有产物哈希合并在同一文件中）
 3. [`lib/database/migration.dart`](../../lib/database/migration.dart)：
    - `currentVersion = 1` 管备份兼容，`upgradeVersion = 9` 管一次性设置。[`lib/nikki/upgrades.dart`](../../lib/nikki/upgrades.dart) 在原有 1–5 之后注册 6（旧默认蓝）和 7（切到预览通道）。首次安装先应用 `nikkiInstallDefaults` 再一次保存；升级保存失败不推进编号；已完成第 7 步的用户保留手动选择。 暖暖版 8、9 透传配置，保留原有主色、色板和用户选择。数据库仍为 schema 27。
@@ -39,7 +39,9 @@ Android 的版本名保持 `X.Y.Z`。四段版的 [构建号](../../tool/src/pac
 | 校验文件匹配 | 仅认 `341Clash-<ver>-SHA256SUMS` | 仅认 `NikkiClash-<ver>-SHA256SUMS` |
 
 - `releases/latest` 永不返回 Pre-release，原版 `341Clash` 用户永不误弹窗。
-- [`lib/common/request.dart`](../../lib/common/request.dart) 的 `UpdateChannel.pre` 仅接受附带 `NikkiClash-<ver>-SHA256SUMS` 的 Release，下载前先核对 SHA-256。
+- [`lib/common/request.dart`](../../lib/common/request.dart) 的 `UpdateChannel.pre` 仅接受附带 `NikkiClash-<ver>-SHA256SUMS` 的 Release。保留统一校验文件及原有文件名，兼容仍在应用内校验、安装的旧客户端。
+- v0.9.7.1 后的试编由 [更新动作](../../lib/providers/actions/update.dart) 在手动或自动检查后询问用户。确认后，[更新链接](../../lib/common/app_update.dart) 只按本仓库、目标标签及匹配的资产名生成。Android 使用系统浏览器下载 APK，Windows 按安装形态下载 EXE 或 ZIP。仅有标签或文件不匹配时打开该版本页面。系统未能打开时可复制链接。
+- 浏览器下载后由用户核对 SHA-256 并安装。常规更新不进入应用内下载或静默安装。开发者菜单的显式下载测试单独保留。回归入口为 [更新对话框](../../test/widgets/update_dialog_test.dart) 和 [浏览器分流](../../test/widgets/update_browser.dart)。
 
 ---
 
@@ -111,7 +113,7 @@ node .agents/nikki-handoff/preview-upstream.mjs --preview
 隔离分支 `codex/nikki-concord-097` 使用与发版相同的 [四任务工作流](../../.github/workflows/build-android-arm64.yml)。原 `nikki-concord-trial.yml` 已停用。试编会计算候选四段版本，正常签名和打包，只在 Actions 中短期保存产物，不推标签也不创建 Release。试编包与正式版共用应用标识和签名，安装会覆盖原应用，测试前请备份配置。
 
 - 普通推送同时验证双端。只有试编分支推送可用 `[android only]` 或 `[windows only]` 单独验证一端，单端不会合并清单。不要混用单项标记。仅回归使用第 3 节的 `[test only]`。
-- 在工作流 `env` 只维护一份上一版基准。`UPGRADE_FROM`、`UPGRADE_VERSION_CODE`、`UPGRADE_APK_SHA256`、`UPGRADE_SETUP_SHA256` 分别取自已发布四段版本、最终 ARM64 APK 和两份已核实资产。本轮验证基准为 `v0.9.6.2`，最终版本码 `2027908002`，摘要见下方发布记录。不要根据文件名推断版本码。Android 固定签名证书指纹独立保留，新 APK 必须递增。仅试编下载基准包并先核验摘要，Android 校验证书与包信息，Windows 在一次性托管运行器覆盖安装。
+- 在工作流 `env` 只维护一份上一版基准。`UPGRADE_FROM`、`UPGRADE_VERSION_CODE`、`UPGRADE_APK_SHA256`、`UPGRADE_SETUP_SHA256` 分别取自已发布四段版本、最终 ARM64 APK 和两份已核实资产。当前试编验证基准为 `v0.9.7.1`，最终版本码 `2027909001`，摘要见下方发布记录。不要根据文件名推断版本码。Android 固定签名证书指纹独立保留，新 APK 必须递增。仅试编下载基准包并先核验摘要，Android 校验证书与包信息，Windows 在一次性托管运行器覆盖安装。
 - [构建选择](../../.github/scripts/build-plan.mjs) 使用工作流 `&trial` 指定的单一精确分支。沿用既有授权，改名时同步调整 `meta.if` 的完整引用并运行 `node --test .github/scripts/*.test.mjs`，不要使用分支通配符。两个单端标记不能同时出现。发布还受开发分支和 `should_publish` 双重约束。
 - `tool/test.dart` 的复测统计见 [测试摘要](../../.github/scripts/flutter-failures.mjs)。首轮与复测通过数不能相加。Windows Helper 端口测试会写入和清除注册表，只在临时托管环境运行。
 

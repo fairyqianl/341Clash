@@ -42,10 +42,10 @@ concurrency:
 env:
   TEST_ONLY: ${{ inputs.platforms == 'tests' || contains(github.event.head_commit.message, '[test only]') }}
   TRIAL_BRANCH: *trial
-  UPGRADE_FROM: '0.9.6.2'
-  UPGRADE_VERSION_CODE: '2027908002'
-  UPGRADE_APK_SHA256: 628634290a304a443518edac0b3eb3a0a088ffbe9000c96fe5873dea235d07b4
-  UPGRADE_SETUP_SHA256: 56e3f9e81b9eae30e363250f736631ce5d8bf13c27a143036e2fc0e0896f47ab
+  UPGRADE_FROM: '0.9.7.1'
+  UPGRADE_VERSION_CODE: '2027909001'
+  UPGRADE_APK_SHA256: cddd8c7fa61b1e6f9af54cf072052da6c47c6b4872fb91bb62029da49e3e153f
+  UPGRADE_SETUP_SHA256: bca42e67472c40472b73cf3579c788f5edc372191f8cba76daa75d2d2ee70f50
   FLUTTER_VERSION: '3.50.3'
   GO_VERSION: '1.27.3'
   NDK_VERSION: r28c
@@ -165,6 +165,7 @@ jobs:
               test/widgets/navigation_dock_test.dart test/widgets/tv_search_back_test.dart \
               test/widgets/profile_focus_test.dart test/views/dashboard/layout_test.dart \
               test/views/dashboard/current_outbound_test.dart test/views/dashboard/outbound_mode_test.dart \
+              test/views/dashboard/live_status_test.dart test/views/dashboard/service_status_test.dart \
               test/views/dashboard/run_status_test.dart test/views/tailnet_status_test.dart \
               test/widgets/list_header_focus_test.dart test/widgets/proxies_list_test.dart test/widgets/proxies_pull_test.dart \
               test/nikki)
@@ -474,7 +475,7 @@ jobs:
             while read -r sha name; do
               printf '| `%s` | `%s` |\n' "$name" "$sha"
             done < "$SUMS_PATH"
-            printf '\n> 本版本为 **Pre-release（预发布版）**，与原版 `341Clash` 正式版通道隔离。Android 版与 Windows 安装版（`setup.exe`）在「关于 → 更新通道」使用 **预览版** 即可自动检测并通过 `%s` 校验后一键更新；Windows 便携版（`portable.zip`）解压即用。\n' "$SUMS_NAME"
+            printf '\n> 本版本为 **Pre-release（预发布版）**，与原版 `341Clash` 正式版通道隔离。「关于 → 更新通道」选择 **预览版** 可检查更新。本版本起点击「前往下载」会打开浏览器。请自行对照 `%s` 校验文件，再安装 APK、运行 Windows 安装包或解压便携版。\n' "$SUMS_NAME"
           } > release-notes.md
 
           FILES=()
