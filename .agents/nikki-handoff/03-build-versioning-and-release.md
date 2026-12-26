@@ -133,3 +133,9 @@ node .agents/nikki-handoff/preview-upstream.mjs --preview
 - [完整回归 #43](https://github.com/fairyqianl/341Clash/actions/runs/51602100808) 的 `2372abd` 构建 Concord 并验证配置。首轮 7,196 项通过、8 项跳过。两个用量记录开关测试在共享进程失败，按上游规则单独运行 `test/plugins/service_test.dart` 后 27 项全部通过。不要把复测数累加到首轮。
 - [隔离试编 #44](https://github.com/fairyqianl/341Clash/actions/runs/51602257636) 在 `79b91c0` 增加四个定向测试文件，应用源码与 #43 相同。799 项通过，25 项需要外部核心的配置合成测试由完整回归执行。APK 证书与 `v0.9.6.2` 一致。Windows 托管运行器验证从 `v0.9.6.2` 覆盖安装、便携包和静默卸载。试编发布步骤跳过。
 - [兼容性 #8](https://github.com/fairyqianl/341Clash/actions/runs/51607537075) 和[正式构建 #45](https://github.com/fairyqianl/341Clash/actions/runs/51607536974) 均通过。正式构建定向回归 799 项通过、25 项跳过。Android 五模块测试通过，最终 ARM64 版本码 `2027909001`。发布 [v0.9.7.1 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.7.1) 后，独立复算 APK `cddd8c7fa61b1e6f9af54cf072052da6c47c6b4872fb91bb62029da49e3e153f`、便携版 `00645e0dee102969831750337c0896676d1fc02a4c926f7087b3519cab1858a1`、安装版 `bca42e67472c40472b73cf3579c788f5edc372191f8cba76daa75d2d2ee70f50`，均匹配统一清单和 GitHub 资产摘要。真机联网、交互、资源占用仍待验证。
+
+### v0.9.7.2 浏览器下载与仪表盘外观
+
+- [试编 #47](https://github.com/fairyqianl/341Clash/actions/runs/51982188234) 在 `0ae30ec` 通过四项检查。定向 Flutter 测试通过 936 项，跳过 25 项。双端打包、Windows 从 v0.9.7.1 覆盖安装、签名与清单检查均通过。试编不发布。
+- [首次试编 #46](https://github.com/fairyqianl/341Clash/actions/runs/51981300067) 的开发者下载测试在模拟请求返回前检查状态。改为等待界面稳定后再检查，保留下载中和校验失败的断言。
+- 新逻辑由发起检查的客户端决定。v0.9.7.1 升级到新版仍使用旧流程。真机回归需用新版检查更高版本，核对系统默认浏览器接管、安装包类型和取消行为，同时观察出口国旗、连接花章与断开告警。
