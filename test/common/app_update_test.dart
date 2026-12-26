@@ -93,6 +93,25 @@ void main() {
     );
   });
 
+  test('a portable Windows update never selects the installer', () {
+    const tag = 'v0.9.7.2';
+    const zip = 'NikkiClash-0.9.7.2-windows-amd64-portable.zip';
+    const setup = {'name': 'NikkiClash-0.9.7.2-windows-amd64-setup.exe'};
+    const files = [setup, {'name': zip}];
+    expect(
+      browserUpdateUri(tag, files, null, abi: Abi.windowsX64),
+      releaseAssetUri(tag, zip),
+    );
+    expect(
+      browserUpdateUri(tag, [setup], null, abi: Abi.windowsX64),
+      releasePageUri(tag),
+    );
+    expect(
+      browserUpdateUri(tag, files, null, abi: Abi.linuxX64),
+      releasePageUri(tag),
+    );
+  });
+
   test('a test runner outside an app bundle has nothing to replace', () async {
     await useAppPaths(Directory.systemTemp);
     expect(selfUpdateAsset, isNull);

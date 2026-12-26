@@ -104,6 +104,26 @@ internal class AppSystemActions(
             PackageManager.DONT_KILL_APP,
         )
 
+    fun openReleaseInBrowser(url: String?): Boolean {
+        val activity = currentActivity() ?: return false
+        val uri = url?.toUri() ?: return false
+        if (uri.scheme != "https" || uri.host != "github.com") return false
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                // Resolve a web browser, even when the GitHub app owns github.com links.
+                selector = Intent(Intent.ACTION_VIEW, "https://example.invalid/".toUri())
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+            }
+            activity.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
     fun openAppSettings(): Boolean {
         val activity = currentActivity() ?: return false
         return try {

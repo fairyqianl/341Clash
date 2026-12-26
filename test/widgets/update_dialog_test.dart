@@ -22,6 +22,8 @@ import '../helpers/app_paths.dart';
 import '../helpers/test_app.dart';
 import '../helpers/host_scaffold.dart';
 
+part 'update_browser.dart';
+
 class _ReleaseAdapter implements HttpClientAdapter {
   _ReleaseAdapter({required this.sums, required this.asset});
 
@@ -408,7 +410,8 @@ void main() {
     }
   });
 
-  group('a build that updates itself', () {
+  group('browser updates', _browserUpdateTests);
+  group('explicit developer download and installation', () {
     const asset = 'NikkiClash-0.8.96-android-arm64.apk';
     final package = utf8.encode('package');
     final digest = sha256.convert(package).toString();
@@ -460,11 +463,8 @@ void main() {
     Future<ProviderContainer> startUpdate(WidgetTester tester) async {
       final container = await pumpApp(tester);
       _serveRelease(_bulletsOnly);
-      final shown = checkUpdate(container, user: true);
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Update'));
+      unawaited(container.read(updateActionProvider.notifier).testDownload());
       await tester.pump();
-      await shown;
       return container;
     }
 

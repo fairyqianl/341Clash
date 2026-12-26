@@ -233,6 +233,9 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 true
             }
 
+            "openReleaseInBrowser" -> result.success(
+                systemActions.openReleaseInBrowser(call.argument<String>("url")),
+            )
             "openAppSettings" -> result.success(systemActions.openAppSettings())
             "getLastExitInfo" -> reply(result) { GlobalState.lastExitInfo() }
             "locateCaCertificate" -> reply(result) {

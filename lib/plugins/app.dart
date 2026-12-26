@@ -256,6 +256,12 @@ class App extends AppIconSource {
     return methodChannel.invokeMethod<int>('installPackage', {'path': path});
   }
 
+  Future<bool> openReleaseInBrowser(Uri uri) async =>
+      await methodChannel.invokeMethod<bool>('openReleaseInBrowser', {
+        'url': uri.toString(),
+      }) ??
+      false;
+
   Future<bool?> openAppSettings() async {
     if (!Platform.isAndroid) return false;
     return methodChannel.invokeMethod<bool>('openAppSettings');

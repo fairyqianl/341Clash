@@ -45,11 +45,13 @@ Dart 的程序、核心、服务、管道前缀和锁文件名集中在 [`lib/co
 
 ---
 
-## 3. 安装版 vs 便携版自更新机制
+## 3. 安装版与便携版的更新方式
 
-由 [`lib/common/app_update.dart`](../../lib/common/app_update.dart) 控制：
-- **安装版（`NikkiClash-<ver>-windows-amd64-setup.exe`）**：安装目录同级存在 `unins000.exe`（`isInstalledWindowsBuild == true`），软件内检测到新 Pre-release 后直接下载 `setup.exe`、校验 `NikkiClash-<ver>-SHA256SUMS`，并调用 `/SILENT /SUPPRESSMSGBOXES /NORESTART /SP- /updatefrom=<pid>` 静默覆盖升级后自动重启。
-- **便携版（`NikkiClash-<ver>-windows-amd64-portable.zip`）**：无 `unins000.exe`，软件内检测到新版本后点击按钮直接打开对应 GitHub Release 页面手动下载覆盖。
+v0.9.7.1 后的试编在确认更新后打开系统默认浏览器。[更新逻辑](../../lib/common/app_update.dart) 根据程序同目录是否存在 `unins000.exe` 区分两类包。
+
+- 安装版下载对应版本的 `setup.exe`，用户手动运行安装包。
+- 便携版下载对应版本的 `portable.zip`，退出应用后再解压替换。缺少对应资产时仅打开发布页，便携版不会自动选择安装包。
+- 旧客户端仍可能传入 `/updatefrom` 进行静默升级，安装器需保持兼容。
 
 ---
 
@@ -78,6 +80,6 @@ Windows 的 `Tun.device` 默认取 `appName`。修改网卡名时同步检查[�
 1. 安装版首次安装、卸载清理及与原版 `FlClash` / `341Clash` 同时运行是否完全独立无冲突。
 2. 开启 TUN 模式时 `NikkiClashHelperService` 的安装、提权启动、命名管道 `\\.\pipe\NikkiClashCore_*` 握手及卸载服务是否正常。
 3. 明暗切换、纯黑模式、开启/关闭「侧边栏模糊」以及 1280×720 / 高 DPI 缩放下侧边栏、标题栏、请求页与 4 态托盘图标显示是否清晰协调。
-4. 安装版在「关于 → 检查更新（预览版通道）」下能否正确识别高于当前版本的四段预发布版本并完成 `SHA256SUMS` 校验与静默升级。
+4. 在「关于 → 检查更新」使用预览版通道，核对安装版和便携版分别在默认浏览器打开对应安装包和压缩包。确认取消不下载，打开浏览器时应用继续运行。
 5. 开启 TUN，分别检查绕过私网开关两种状态。使用 `Get-NetIPAddress -InterfaceAlias NikkiClash`、`Get-DnsClientServerAddress -InterfaceAlias NikkiClash`、`Find-NetRoute -RemoteIPAddress 192.168.174.102` 和 `Resolve-DnsName example.org -Server 192.168.174.102` 核对默认网卡地址、DNS 和实际解析。自定义设备名时替换别名，IPv6 启用时也检查对应地址。遇到 LAN 使用相同子网时核对路由冲突。
 6. 其他客户端先注册协议、后接管代理两种顺序分别核对。退出 NikkiClash 后其链接处理程序和新代理应仍然有效。

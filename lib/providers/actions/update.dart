@@ -83,6 +83,7 @@ class UpdateAction extends _$UpdateAction {
     final user = _askedByUser;
     final tag = release['tag_name'] as String;
     final asset = selfUpdateAsset;
+    final inApp = asset?.os == ReleaseOs.macos ? asset : null;
     _state = const UpdatePrompted();
     bool? accepted;
     try {
@@ -93,20 +94,19 @@ class UpdateAction extends _$UpdateAction {
           tag,
           release['body'] as String?,
         ),
-        confirmText: asset == null
+        confirmText: inApp == null
             ? currentAppLocalizations.goDownload
             : currentAppLocalizations.update,
         cancelText: user ? null : currentAppLocalizations.noLongerRemind,
       );
+      if (accepted == true && inApp == null) {
+        await _openInBrowser(browserUpdateUri(tag, release['assets'], asset));
+      }
     } finally {
       _state = const UpdateIdle();
     }
-    if (accepted == true) {
-      if (asset == null) {
-        _openReleasePage(tag);
-      } else {
-        unawaited(_download(tag, updateAssetName(tag, asset)));
-      }
+    if (accepted == true && inApp != null) {
+      unawaited(_download(tag, updateAssetName(tag, inApp)));
     } else if (!user && accepted == false) {
       ref
           .read(appSettingProvider.notifier)
@@ -193,8 +193,26 @@ class UpdateAction extends _$UpdateAction {
     ];
   }
 
-  void _openReleasePage(String tag) {
-    unawaited(openReleasePage(tag));
+  Future<void> _openInBrowser(Uri uri) async {
+    try {
+      if (await openUpdateLink(uri)) return;
+    } catch (error) {
+      commonPrint.log(
+        'Open release failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    final copy = await _ask(
+      title: currentAppLocalizations.updateFailed,
+      message: TextSpan(text: uri.toString()),
+      confirmText: currentAppLocalizations.copyLink,
+    );
+    if (copy != true) return;
+    try {
+      await dialogs.copy(uri.toString());
+    } catch (error) {
+      _report(currentAppLocalizations.clipboardWriteFailed, error);
+    }
   }
 
   /// Called only from `Idle`, or from the test fetch that holds `Checking`.
@@ -239,7 +257,7 @@ class UpdateAction extends _$UpdateAction {
         return;
       }
       if (error is ReleaseFileMissingException) {
-        _openReleasePage(tag);
+        unawaited(_openInBrowser(releasePageUri(tag)));
         dialogs.showBanner(currentAppLocalizations.updateFileMissing);
         return;
       }
@@ -406,7 +424,7 @@ class UpdateAction extends _$UpdateAction {
       confirmText: currentAppLocalizations.goDownload,
     );
     if (res == true) {
-      _openReleasePage(tag);
+      await _openInBrowser(releasePageUri(tag));
     }
   }
 

@@ -86,7 +86,9 @@ Future<String> get macosInstallFailurePath async {
 SelfUpdateAsset? get selfUpdateAsset => resolveSelfUpdateAsset();
 
 @visibleForTesting
-Future<bool> Function(Uri uri) launchReleasePage = launchUrl;
+Future<bool> Function(Uri uri) launchReleasePage = (uri) =>
+    app?.openReleaseInBrowser(uri) ??
+    launchUrl(uri, mode: LaunchMode.externalApplication);
 
 @visibleForTesting
 App? Function() resolveApkInstaller = () => app;
@@ -122,10 +124,32 @@ String installedVersionName(
   builtTag: builtTag,
 ).replaceFirst(RegExp('^v'), '');
 
-Future<bool> openReleasePage(String tag) {
-  return launchReleasePage(
-    Uri.https('github.com', '/$repository/releases/tag/$tag'),
-  );
+Uri releasePageUri(String tag) =>
+    Uri.https('github.com', '/$repository/releases/tag/$tag');
+
+Future<bool> openUpdateLink(Uri uri) => launchReleasePage(uri);
+
+Uri browserUpdateUri(
+  String tag,
+  Object? assets,
+  SelfUpdateAsset? asset, {
+  Abi? abi,
+}) {
+  if (asset == null && (abi ?? Abi.current()) == Abi.windowsX64) {
+    asset = (
+      os: ReleaseOs.windows,
+      arch: ReleaseArch.amd64,
+      form: ReleaseForm.portable,
+      extension: 'zip',
+    );
+  }
+  if (asset != null && assets is List && namesReleaseFiles(tag)) {
+    final name = updateAssetName(tag, asset);
+    if (assets.any((item) => item is Map && item['name'] == name)) {
+      return releaseAssetUri(tag, name);
+    }
+  }
+  return releasePageUri(tag);
 }
 
 Uri releaseAssetUri(String tag, String name) {
