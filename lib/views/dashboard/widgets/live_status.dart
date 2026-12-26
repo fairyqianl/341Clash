@@ -291,7 +291,7 @@ class _LiveStatusPill extends StatelessWidget {
     final shown = status.pillNumber(count);
     final iconOnly = shown == null;
     final glyphSize = _isRunningCore(status)
-        ? TonalButtonSize.bar.icon
+        ? CoreLiveStatus.sealSize
         : TonalButtonSize.section.icon;
     final padding = iconOnly
         ? EdgeInsets.symmetric(

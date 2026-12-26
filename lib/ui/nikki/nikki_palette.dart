@@ -143,6 +143,9 @@ class NikkiPalette {
   final List<BoxShadow> cardShadows;
   final List<BoxShadow> dockShadows;
 
+  Color get onRoseSoft =>
+      isDark ? champagneLight : Color.lerp(rose, inkPrimary, 0.44)!;
+
   LinearGradient get activePillGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,

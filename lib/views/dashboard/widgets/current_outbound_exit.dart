@@ -496,6 +496,7 @@ class _CountryBadgeState extends State<_CountryBadge>
     final foreground = widget.active
         ? colorScheme.onSurface
         : colorScheme.onSurfaceVariant;
+    final palette = NikkiPalette.of(context);
     final enabled = !widget.checking;
     final size = widget.size;
     final flag = widget.flag;
@@ -531,10 +532,32 @@ class _CountryBadgeState extends State<_CountryBadge>
                 children: [
                   NikkiFloralSeal(
                     size: size,
+                    tint: palette.roseSoft,
                     focused: _focused,
                     child: SizedBox.square(
                       dimension: _markSize,
-                      child: _mark(flag, skeleton, unknown),
+                      child: DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: ShapeDecoration(
+                          shape: AppShape.circle.copyWith(
+                            side: BorderSide(
+                              color: palette.champagne,
+                              width: 1.1,
+                            ),
+                          ),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            stops: const [0, 0.46, 1],
+                            colors: [
+                              palette.specularTop.withValues(alpha: 0.36),
+                              palette.champagneLight.withValues(alpha: 0.06),
+                              palette.rose.withValues(alpha: 0.16),
+                            ],
+                          ),
+                        ),
+                        child: _mark(flag, skeleton, unknown),
+                      ),
                     ),
                   ),
                   Positioned.fill(

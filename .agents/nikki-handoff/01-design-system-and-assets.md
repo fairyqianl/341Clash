@@ -34,6 +34,8 @@ Android 与 Windows 共用同一套**绘本卡通珠宝琉璃风**，不退回�
 
 在 v0.9.6 试编线，`StatusCard` 的两种布局共用 [花仙暖暖按钮](../../lib/views/dashboard/widgets/current_outbound_toggle.dart)。[出口地址](../../lib/views/dashboard/widgets/current_outbound_exit.dart) 保留花形印章、国旗、刷新和检测进度。今日流量复用统计素材。手机横竖屏切换后，底栏与内容页通过 `usesRootNavigator` 同步判断嵌套导航状态。
 
+v0.9.7.1 后的试编在出口国旗上叠加薄金边和琉璃高光，国旗原图、切换时的球面动画和刷新区域沿用上游实现。服务详情的小国旗保留原有表情和地址语义。桌面右上角核心运行时使用 32 像素的玫瑰色花章和 16 像素的小勾，按钮仍为 44 像素。断开、连接中和其他告警的颜色与交互保持原样。
+
 [`lib/ui/nikki/nikki.dart`](../../lib/ui/nikki/nikki.dart) 只导出色板、素材路径、边框和纯展示控件。依赖平台、业务枚举、导航模型或状态的组件由调用方从 `lib/nikki/` 显式引入。卡片、胶囊和图表统一采用 `AppShape`、`AppRadius` 与超椭圆绘制和裁剪，色板、描边宽度和素材沿用原设计。
 
 | 文件 | 职责说明 |

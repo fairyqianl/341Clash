@@ -6,6 +6,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/providers/service_status.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -258,6 +259,7 @@ class _OutboundIpLine extends StatelessWidget {
     final address = this.address;
     final fallback = this.fallback;
     final flag = region;
+    final palette = NikkiPalette.of(context);
     if (flag == null && address == null && !pending && fallback == null) {
       return _NoValue(style: style);
     }
@@ -265,9 +267,20 @@ class _OutboundIpLine extends StatelessWidget {
       spacing: 4,
       children: [
         if (flag != null)
-          Text(
-            flag.countryFlagEmoji,
-            style: style?.copyWith(fontFamily: FontFamily.twEmoji.value),
+          DecoratedBox(
+            decoration: ShapeDecoration(
+              color: palette.roseSoft,
+              shape: AppShape.xs.copyWith(
+                side: BorderSide(color: palette.cardRimMid),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Text(
+                flag.countryFlagEmoji,
+                style: style?.copyWith(fontFamily: FontFamily.twEmoji.value),
+              ),
+            ),
           ),
         if (address != null)
           Flexible(

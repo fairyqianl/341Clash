@@ -8,6 +8,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/ui/percent_ring.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +41,8 @@ final class CoreLiveStatus extends LiveStatus {
     super.preview,
   });
 
+  static const sealSize = 32.0;
+
   final bool serviceRunning;
 
   final CoreStatus phase;
@@ -51,6 +54,7 @@ final class CoreLiveStatus extends LiveStatus {
   LiveStatusPill pillOf(BuildContext context) {
     final colorScheme = context.colorScheme;
     final appLocalizations = context.appLocalizations;
+    final palette = NikkiPalette.of(context);
     return switch (phase) {
       CoreStatus.disconnected => (
         fill: colorScheme.errorFill,
@@ -67,10 +71,19 @@ final class CoreLiveStatus extends LiveStatus {
         glyph: _pillSpinner,
       ),
       CoreStatus.connected => (
-        fill: colorScheme.successFill,
-        content: colorScheme.onSuccessFill,
+        fill: null,
+        content: null,
         label: appLocalizations.liveStatus,
-        glyph: const GlyphIcon(AppGlyphs.check, fill: 1),
+        glyph: NikkiFloralSeal(
+          size: sealSize,
+          tint: palette.roseSoft,
+          child: GlyphIcon(
+            AppGlyphs.check,
+            size: 16,
+            color: palette.onRoseSoft,
+            fill: 1,
+          ),
+        ),
       ),
     };
   }
@@ -318,6 +331,7 @@ class _CoreHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final appLocalizations = context.appLocalizations;
+    final palette = NikkiPalette.of(context);
     final nodeFill = SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme);
     final (labelColor, coreFill, coreColor, coreLabel) = switch (phase) {
       CoreStatus.disconnected => (
@@ -334,9 +348,9 @@ class _CoreHero extends StatelessWidget {
       ),
       CoreStatus.connected => (
         colorScheme.onSurfaceVariant,
-        colorScheme.successFill,
-        colorScheme.onSuccessFill,
-        colorScheme.success,
+        palette.roseSoft,
+        palette.onRoseSoft,
+        palette.onRoseSoft,
       ),
     };
     final link = switch (phase) {
@@ -352,7 +366,7 @@ class _CoreHero extends StatelessWidget {
       CoreStatus.connected => SizedBox(
         width: _linkWidth,
         height: 2,
-        child: ColoredBox(color: colorScheme.success),
+        child: ColoredBox(color: palette.champagne),
       ),
     };
     return Center(

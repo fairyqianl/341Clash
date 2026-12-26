@@ -740,14 +740,14 @@ void main() {
       ),
     );
 
-    testWidgets('paints a 24 check and a 20 error in the same circle', (
+    testWidgets('paints a 16 check and a 20 error in the same circle', (
       tester,
     ) async {
       await pumpButton(tester, separateCore: true);
       expect(button(tester), const Size.square(44));
       expect(
         tester.getSize(paintedIcon(find.byGlyph(AppGlyphs.check))),
-        const Size.square(24),
+        const Size.square(16),
       );
       container.read(coreStatusProvider.notifier).value =
           CoreStatus.disconnected;
