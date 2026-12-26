@@ -464,7 +464,7 @@ void main() {
       final container = await pumpApp(tester);
       _serveRelease(_bulletsOnly);
       unawaited(container.read(updateActionProvider.notifier).testDownload());
-      await tester.pump();
+      await tester.pumpAndSettle();
       return container;
     }
 
