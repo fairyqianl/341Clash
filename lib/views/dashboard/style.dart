@@ -12,7 +12,6 @@ class DashboardColors {
     required this.track,
     required this.thumb,
     required this.series2,
-    required this.ok,
     required this.okFill,
     required this.onOkFill,
     required this.warn,
@@ -31,7 +30,6 @@ class DashboardColors {
       track: colorScheme.surfaceContainerHighest,
       thumb: palette.champagne,
       series2: palette.uploadChart,
-      ok: palette.mint,
       okFill: palette.mintContainer,
       onOkFill: palette.onMintContainer,
       warn: palette.coral,
@@ -49,7 +47,6 @@ class DashboardColors {
   final Color track;
   final Color thumb;
   final Color series2;
-  final Color ok;
   final Color okFill;
   final Color onOkFill;
   final Color warn;

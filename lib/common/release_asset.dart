@@ -9,7 +9,7 @@ const releaseFilePrefix = NikkiIdentity.name;
 /// The Core executable beside the app, without the platform's extension.
 const coreFileName = NikkiIdentity.core;
 
-enum ReleaseOs { windows, macos, linux, android }
+enum ReleaseOs { windows, macos, linux, android, ios, ohos }
 
 enum ReleaseArch { amd64, arm64, armv7, universal }
 

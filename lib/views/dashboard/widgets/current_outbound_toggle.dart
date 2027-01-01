@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/nikki/nikki_hero_medallion.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/state.dart';
+import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,10 +25,8 @@ class OutboundStartToggle extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final labels = context.appLocalizations;
-    final requested =
-        ref.watch(androidServiceViewProvider.select((s) => s.last?.wanted)) ??
-        running;
-    return NikkiHeroMedallion(
+    final requested = ref.watch(runStateProvider.select((s) => s.pendingRun)) ?? running;
+    Widget button(VoidCallback onTap) => NikkiHeroMedallion(
       size: size,
       enabled: true,
       running: running,
@@ -34,7 +36,15 @@ class OutboundStartToggle extends ConsumerWidget {
           : requested
           ? labels.stop
           : labels.start,
-      onTap: () => ref.read(commonActionProvider.notifier).toggleRunning(),
+      onTap: onTap,
+    );
+    if (!suspended) {
+      return button(() => ref.read(commonActionProvider.notifier).toggleRunning());
+    }
+    return PopupAnchor(
+      bare: true,
+      targetBuilder: button,
+      popupBuilder: (_) => const _PausedMenu(),
     );
   }
 }
@@ -49,4 +59,37 @@ class BloomStartToggle extends OutboundStartToggle {
 
   static const overhang = 0.05;
   static const closedShare = 0.92;
+}
+
+class _PausedMenu extends ConsumerWidget {
+  const _PausedMenu();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final canResume = ref.watch(
+      runStateProvider.select((state) => state.canResume),
+    );
+    final action = ref.read(setupActionProvider.notifier);
+    ref.listen(runPausedProvider, (_, paused) {
+      if (!paused && ModalRoute.isCurrentOf(context) == true) {
+        Navigator.of(context).pop();
+      }
+    });
+    return PopupMenu(
+      items: [
+        if (canResume)
+          PopupMenuItem(
+            label: appLocalizations.resumeHere,
+            onPressed: () =>
+                unawaited(globalState.safeRun(() => action.resume(on: true))),
+          ),
+        PopupMenuItem(
+          label: appLocalizations.stop,
+          onPressed: () =>
+              unawaited(globalState.safeRun(() => action.setRunning(false))),
+        ),
+      ],
+    );
+  }
 }

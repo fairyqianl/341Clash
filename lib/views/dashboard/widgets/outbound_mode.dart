@@ -42,7 +42,7 @@ class _NoProfileNote extends StatelessWidget {
 
 void changeOutboundMode(WidgetRef ref, Mode mode) {
   if (ref.read(patchClashConfigProvider).mode == mode) return;
-  ref.read(setupActionProvider.notifier).changeMode(mode);
+  ref.read(commonActionProvider.notifier).changeMode(mode);
 }
 
 /// Sleek single-row storybook rose-champagne segmented pill bar matching the

@@ -1,11 +1,14 @@
 import 'dart:io';
 
-import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/nikki_identity.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
-import '../../../tool/src/package/tsnet_pin.dart';
+const appHelperService = NikkiIdentity.helper;
+const helperServiceKey = 'SYSTEM\\CurrentControlSet\\Services\\$appHelperService';
+const helperUnitName = 'flclash-helper.service';
+const helperUnitPath = '/etc/systemd/system/$helperUnitName';
 
 YamlMap _yaml(String path) =>
     loadYaml(File(path).readAsStringSync()) as YamlMap;
@@ -19,10 +22,15 @@ void main() {
 
     expect(names, {
       'HELPER_SERVICE_NAME': appHelperService,
-      'HELPER_PORT_KEY': helperPortKey,
-      'HELPER_PORT_VALUE': helperPortValue,
+      'HELPER_PORT_KEY': '$helperServiceKey\\Runtime',
+      'HELPER_PORT_VALUE': 'Port',
       'HELPER_UNIT_PATH': helperUnitPath,
-      'HELPER_SOCKET_PATH': helperSocketPath,
+      'HELPER_SOCKET_PATH': '/run/flclash/helper.sock',
+      'HELPER_PROTOCOL_HEADER': 'x-flclash-helper-protocol',
+      'HELPER_PROTOCOL_WINDOWS': '10',
+      'HELPER_PROTOCOL_LINUX': '7',
+      'HELPER_CORE_PIPE': NikkiIdentity.pipePrefix,
+      'HELPER_CORE_DIRECTORY': NikkiIdentity.name,
     });
     expect(
       helperServiceKey,
@@ -47,32 +55,27 @@ void main() {
     test('the hook publishes the names the app starts', () {
       expect(hook['coreName'], coreFileName);
       expect(hook['helperName'], appHelperService);
-      expect(manifest, coreManifestName);
+      expect(manifest, 'manifest.json');
+      expect(hook['windowsHostName'], 'host/NikkiClash.exe');
+      expect(hook['cliName'], 'flc');
+      expect(hook['cliDir'], 'bin');
     });
 
     test('the CMake installs read the set the hook publishes', () {
       for (final path in ['windows/CMakeLists.txt', 'linux/CMakeLists.txt']) {
-        expect(
-          RegExp(
-            r'^set\(CORE_ARTIFACTS_DIR "([^"]*)"\)$',
-            multiLine: true,
-          ).firstMatch(File(path).readAsStringSync())?[1],
-          '\${CMAKE_CURRENT_SOURCE_DIR}/../$root/\${FLUTTER_TARGET_PLATFORM}',
-          reason: path,
-        );
+        final cmake = File(path).readAsStringSync();
+        expect(cmake, contains('plugins/setup/cmake/install_core.cmake'));
+        expect(cmake, contains('install_core('));
       }
-      // Each fragment ends where the name does, so a longer name fails too.
       for (final MapEntry(key: path, value: fragments) in {
-        'windows/CMakeLists.txt': [
-          '\${CORE_ARTIFACTS_DIR}/$current\\"',
-          'set(core_manifest_file \\"\\\${core_set_dir}/$manifest\\")',
-        ],
-        'linux/CMakeLists.txt': [
-          '\${CORE_ARTIFACTS_DIR}/$current\\"',
-          'set(core_manifest_file \\"\\\${core_set_dir}/$manifest\\")',
+        'plugins/setup/cmake/install_core.cmake': [
+          '/$root/\${FLUTTER_TARGET_PLATFORM}',
+          '/$current',
+          '/$manifest',
+          'get_filename_component(core_dir',
         ],
         'windows/packaging/exe/inno_setup.iss': [
-          '-Name {{APP_NAME}},{{CORE_NAME}},{{HELPER_NAME}} -ErrorAction',
+          '-Name {{APP_NAME}},{{CORE_NAME}},{{HELPER_NAME}},flc -ErrorAction',
           "ExpandConstant('{app}\\\\{{HELPER_NAME}}.exe')",
         ],
       }.entries) {
@@ -116,7 +119,7 @@ void main() {
           output[1]!,
       ];
 
-      expect(copied, [coreFileName, tsnetLibraries[ReleaseOs.macos]]);
+      expect(copied, [coreFileName]);
       expect(staged, copied);
       expect(
         stage,

@@ -13,14 +13,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'card.dart';
 import 'common.dart';
 import 'group_actions.dart';
+import 'landing_dialog.dart';
+import 'path_mark.dart';
 import 'unfold.dart';
 
 const _headerInset = 10.0;
 const _headerButtonInset = 4.0;
-const _liftDistance = 16.0;
 const _lastRowGrowth = _headerInset - proxyGridSpacing;
 
-class ProxiesListView extends ConsumerWidget {
+class ProxiesListView extends LiveConsumerWidget {
   const ProxiesListView({super.key});
 
   @override
@@ -147,22 +148,34 @@ class _GroupListState extends ConsumerState<_GroupList> {
         final width = max(maxWidth - margin * 2, 0.0);
         final groupColumns = getGroupColumns(viewMode, width, gap);
         final groupWidth = (width - gap * (groupColumns - 1)) / groupColumns;
-        final columns = getProxiesColumns(
-          max(groupWidth - _headerInset * 2, 0),
-          proxiesLayout,
-        );
+        final gridWidth = max(groupWidth - _headerInset * 2, 0.0);
+        final columns = getProxiesColumns(gridWidth, proxiesLayout);
+        final fillsDelay = fillsProxyDelay(gridWidth, columns);
         _columns = columns;
         _groupColumns = groupColumns;
         _gap = gap;
-        Widget buildGroup(int index) => _GroupSliver(
+        Widget buildGroup(int index) => MemoBuilder(
           key: _GroupSliverKey(groups[index].name),
-          group: groups[index],
-          indexHint: index,
-          columns: columns,
-          cardType: cardType,
-          gap: gap,
-          onChange: _handleChange,
-          onScrollToSelected: _scrollToGroupSelected,
+          inputs: [
+            index,
+            groups[index],
+            columns,
+            cardType,
+            fillsDelay,
+            gap,
+            getRowExtent(cardType),
+            listHeaderHeight,
+          ],
+          builder: (_) => _GroupSliver(
+            group: groups[index],
+            indexHint: index,
+            columns: columns,
+            cardType: cardType,
+            fillsDelay: fillsDelay,
+            gap: gap,
+            onChange: _handleChange,
+            onScrollToSelected: _scrollToGroupSelected,
+          ),
         );
         Widget buildList({required List<Widget> slivers}) =>
             ArrivalCacheExtentBuilder(
@@ -239,11 +252,11 @@ class _GroupSliverKey extends ValueKey<String> {
 /// inputs that shape it are equal.
 class _GroupSliver extends ConsumerStatefulWidget {
   const _GroupSliver({
-    super.key,
     required this.group,
     required this.indexHint,
     required this.columns,
     required this.cardType,
+    required this.fillsDelay,
     required this.gap,
     required this.onChange,
     required this.onScrollToSelected,
@@ -253,6 +266,7 @@ class _GroupSliver extends ConsumerStatefulWidget {
   final int indexHint;
   final int columns;
   final ProxyCardType cardType;
+  final bool fillsDelay;
   final double gap;
   final void Function(String groupName) onChange;
   final ValueChanged<Group> onScrollToSelected;
@@ -300,7 +314,8 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     super.didUpdateWidget(oldWidget);
     if (widget.group != oldWidget.group ||
         widget.columns != oldWidget.columns ||
-        widget.cardType != oldWidget.cardType) {
+        widget.cardType != oldWidget.cardType ||
+        widget.fillsDelay != oldWidget.fillsDelay) {
       _rows = null;
     }
   }
@@ -308,8 +323,16 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
   Widget _buildCard(Proxy proxy) {
     final group = widget.group;
     final cardType = widget.cardType;
+    final fillsDelay = widget.fillsDelay;
     return MemoBuilder(
-      inputs: [proxy, group.name, group.type, group.testUrl, cardType],
+      inputs: [
+        proxy,
+        group.name,
+        group.type,
+        group.testUrl,
+        cardType,
+        fillsDelay,
+      ],
       builder: (context) => SurfaceScope(
         level: context.raisedSurfaceLevel,
         child: Padding(
@@ -318,6 +341,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
             key: ValueKey('${group.name}.${proxy.name}'),
             testUrl: group.testUrl,
             type: cardType,
+            fillsDelay: fillsDelay,
             groupType: group.type,
             proxy: proxy,
             groupName: group.name,
@@ -337,7 +361,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
       sliver: SliverGrid(
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columns,
-          crossAxisSpacing: 8,
+          crossAxisSpacing: proxyGridSpacing,
           mainAxisExtent: extent,
         ),
         delegate: SliverChildBuilderDelegate(
@@ -412,7 +436,6 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     Widget buildHeader({double floating = 0, double lift = 0}) => SizedBox(
       height: listHeaderHeight,
       child: ListHeader(
-        enterAnimated: false,
         floating: floating,
         lift: lift,
         indexHint: widget.indexHint,
@@ -428,14 +451,11 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     return _buildGroup(isExpand, buildHeader, rows);
   }
 
-  /// The cover keeps scrolled rows from showing around the pinned top corners.
   Widget _buildGroup(
     bool isExpand,
     Widget Function({double floating, double lift}) buildHeader,
     Widget? rows,
   ) {
-    double fraction(double distance) =>
-        (distance / _liftDistance).clamp(0.0, 1.0);
     Widget withHeader(Widget child) => SliverPadding(
       padding: EdgeInsets.only(bottom: widget.gap),
       sliver: SliverMainAxisGroup(
@@ -465,8 +485,8 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
         final state = beyondCache
             ? null
             : (
-                fraction(under),
-                fraction(min(under, rowsExtent - under)),
+                pinnedHeaderLift(under),
+                pinnedHeaderLift(min(under, rowsExtent - under)),
                 isExpand ? constraints.overlap : 0.0,
                 NikkiPalette.of(context).cardFillStrong,
               );
@@ -518,8 +538,6 @@ class ListHeader extends ConsumerWidget {
   /// Whether the rows have settled under the header, squaring its bottom.
   final bool unfolded;
 
-  final bool enterAnimated;
-
   /// How far the group's own rows have scrolled under the pinned header, as a
   /// fraction of the distance that rounds its bottom corners.
   final double floating;
@@ -531,7 +549,6 @@ class ListHeader extends ConsumerWidget {
 
   const ListHeader({
     super.key,
-    this.enterAnimated = true,
     this.floating = 0,
     this.lift = 0,
     this.indexHint,
@@ -549,6 +566,7 @@ class ListHeader extends ConsumerWidget {
     final isDelayTesting = ref.watch(
       delayTestingGroupsProvider.select((state) => state.contains(groupName)),
     );
+    final status = ref.watch(ownPathStatusProvider(groupName, isGroup: true));
     final colorScheme = context.colorScheme;
     final palette = NikkiPalette.of(context);
     final level = floating > 0
@@ -557,7 +575,6 @@ class ListHeader extends ConsumerWidget {
     final radius = 20.0;
     final card = Card(
       enterActionsOnRight: true,
-      enterAnimated: enterAnimated,
       key: key,
       radius: radius - _headerButtonInset,
       fill: const Color(0x00000000),
@@ -578,17 +595,22 @@ class ListHeader extends ConsumerWidget {
                 ],
               ),
             ),
-            ProxyGroupActions(
+            GroupActions(
               isExpand: isExpand,
               unfold: unfold,
               isDelayTesting: isDelayTesting,
               groupType: group.type.name,
+              path: status == null
+                  ? null
+                  : _PathChip(group: group, status: status),
               onScrollToSelected: () => onScrollToSelected(group),
-              onDelayTest: () {
-                ref
-                    .read(proxiesActionProvider.notifier)
-                    .delayTestPageGroup(groupName);
-              },
+              onDelayTest: ref.watch(coreHasConfigProvider)
+                  ? () {
+                      ref
+                          .read(proxiesActionProvider.notifier)
+                          .delayTestPageGroup(groupName);
+                    }
+                  : null,
               onToggle: () {
                 onChange(groupName);
               },
@@ -611,7 +633,7 @@ class ListHeader extends ConsumerWidget {
     );
     final shadows = lift == 0
         ? palette.cardShadows
-        : _floatingShadows(colorScheme, lift);
+        : pinnedHeaderShadows(colorScheme, lift);
     final Widget background;
     if (!unfolded || floating >= 0.95) {
       background = NikkiGlassSurface(
@@ -647,22 +669,6 @@ class ListHeader extends ConsumerWidget {
       children: [background, headerContent],
     );
   }
-}
-
-List<BoxShadow> _floatingShadows(ColorScheme colorScheme, double lift) {
-  final strength = colorScheme.brightness == Brightness.dark ? 3.0 : 1.0;
-  return [
-    BoxShadow(
-      color: colorScheme.shadow.withValues(alpha: 0.08 * strength * lift),
-      blurRadius: 16,
-      offset: const Offset(0, 4),
-    ),
-    BoxShadow(
-      color: colorScheme.shadow.withValues(alpha: 0.04 * strength * lift),
-      blurRadius: 3,
-      offset: const Offset(0, 1),
-    ),
-  ];
 }
 
 class _GroupIcon extends ConsumerWidget {
@@ -758,6 +764,43 @@ class _SelectedProxyName extends ConsumerWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: AppTextStyle.caption1.of(context, emphasized: true).toLight,
+    );
+  }
+}
+
+class _PathChip extends StatelessWidget {
+  const _PathChip({required this.group, required this.status});
+
+  final Group group;
+  final PathStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = status.colorOf(context.colorScheme);
+    final label = status.labelOf(group.name, context.appLocalizations);
+    return Tooltip(
+      message: label,
+      child: PressSurface(
+        fill: color.withValues(alpha: 0.12),
+        shape: AppShape.full,
+        inkColor: color,
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        tapTarget: PathMark.size,
+        onPressed: () => showLandingDialog(group.name, isGroup: true),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            GlyphIcon(AppGlyphs.send, size: 14, fill: 1, color: color),
+            Text(
+              group.type.name,
+              style: AppTextStyle.caption1
+                  .of(context, emphasized: true)
+                  .copyWith(color: color),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

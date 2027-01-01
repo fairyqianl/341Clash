@@ -107,7 +107,14 @@ class _NavigationPageState extends ConsumerState<_NavigationPage> {
     // The global key lives here, not on the view: the same view also opens as
     // a pushed page, which may overlap a pop of itself.
     final scopedView = PageFocusScope(
-      child: KeyedSubtree(key: GlobalObjectKey(item.label), child: widget.view),
+      // Within the page's route, which has a storage of its own.
+      child: PageStorage(
+        bucket: ref.read(keptScrollsProvider),
+        child: KeyedSubtree(
+          key: GlobalObjectKey(item.label),
+          child: widget.view,
+        ),
+      ),
     );
     final keptView = KeepScope(
       key: ValueKey(item.label),
@@ -159,6 +166,7 @@ class _HomePageView extends ConsumerStatefulWidget {
 class _HomePageViewState extends ConsumerState<_HomePageView> {
   late PageController _pageController;
   final _switching = ValueNotifier(false);
+  int? _arriving;
 
   List<int>? _order;
   int _slide = 0;
@@ -235,6 +243,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       _pageController.jumpToPage(adjacent);
     }
     final fade = tabAnimation == TabAnimation.fade;
+    _arriving = index;
     _switching.value = true;
     await _pageController.animateToPage(
       index,
@@ -270,33 +279,37 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
         (state) => state.tabAnimation == TabAnimation.fade,
       ),
     );
-    return PageView.builder(
-      controller: _pageController,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: itemCount,
-      findChildIndexCallback: (key) {
-        if (key is! ValueKey<PageLabel>) {
-          return null;
-        }
-        final index = widget.navigationItems.indexWhere(
-          (item) => item.label == key.value,
-        );
-        if (index == -1) {
-          return null;
-        }
-        return _order?.indexOf(index) ?? index;
-      },
-      itemBuilder: (context, index) {
-        final page = widget.pageBuilder(context, _order?[index] ?? index);
-        return _FadeTabPage(
-          key: page.key,
-          controller: _pageController,
-          switching: _switching,
-          position: index,
-          enabled: fade,
-          child: page,
-        );
-      },
+    return PageSwitchScope(
+      switching: _switching,
+      child: PageView.builder(
+        controller: _pageController,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: itemCount,
+        findChildIndexCallback: (key) {
+          if (key is! ValueKey<PageLabel>) {
+            return null;
+          }
+          final index = widget.navigationItems.indexWhere(
+            (item) => item.label == key.value,
+          );
+          if (index == -1) {
+            return null;
+          }
+          return _order?.indexOf(index) ?? index;
+        },
+        itemBuilder: (context, index) {
+          final page = widget.pageBuilder(context, _order?[index] ?? index);
+          return _FadeTabPage(
+            key: page.key,
+            controller: _pageController,
+            switching: _switching,
+            arrives: () => _arriving == index,
+            position: index,
+            enabled: fade,
+            child: page,
+          );
+        },
+      ),
     );
   }
 }
@@ -311,6 +324,7 @@ class _FadeTabPage extends StatefulWidget {
     super.key,
     required this.controller,
     required this.switching,
+    required this.arrives,
     required this.position,
     required this.enabled,
     required this.child,
@@ -320,6 +334,7 @@ class _FadeTabPage extends StatefulWidget {
 
   /// While set, the page at rest also draws from its snapshot.
   final ValueListenable<bool> switching;
+  final ValueGetter<bool> arrives;
   final int position;
   final bool enabled;
   final Widget child;
@@ -402,6 +417,8 @@ class FadeSnapshotPainter extends SnapshotPainter {
 class _FadeTabPageState extends State<_FadeTabPage> {
   final _snapshot = SnapshotController();
   final _painter = FadeSnapshotPainter();
+  final _turning = <Object>{};
+  var _live = false;
 
   @override
   void dispose() {
@@ -431,8 +448,12 @@ class _FadeTabPageState extends State<_FadeTabPage> {
       animation: Listenable.merge([widget.controller, widget.switching]),
       builder: (_, child) {
         final offset = _delta;
+        final switching = widget.switching.value;
+        _live = switching && widget.arrives() && (_live || _turning.isNotEmpty);
         _snapshot.allowSnapshotting =
-            widget.switching.value || offset.abs() > _restingDelta;
+            !_live &&
+            offset.abs() < 1 &&
+            (switching || offset.abs() > _restingDelta);
         final delta = widget.enabled ? offset : 0.0;
         _painter.opacity = 1 - delta.abs();
         return FractionalTranslation(
@@ -447,7 +468,7 @@ class _FadeTabPageState extends State<_FadeTabPage> {
         autoresize: true,
         child: LiquidGlassHost(
           enabled: LiquidGlassScope.of(context),
-          child: widget.child,
+          child: ProgressScope(turning: _turning, child: widget.child),
         ),
       ),
     );

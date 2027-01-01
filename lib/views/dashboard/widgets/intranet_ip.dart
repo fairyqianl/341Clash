@@ -11,16 +11,6 @@ import 'package:flutter/widgets.dart';
 
 import 'card.dart';
 
-Future<void> copyToClipboard(BuildContext context, String text) async {
-  await Clipboard.setData(ClipboardData(text: text));
-  if (context.mounted) {
-    dialogs.showBanner(
-      context.appLocalizations.copySuccess,
-      level: BannerLevel.success,
-    );
-  }
-}
-
 typedef _LanRowMetrics = ({
   EdgeInsets padding,
   double titleStart,
@@ -93,7 +83,7 @@ class IntranetIpCard extends ConsumerWidget {
                   tooltip: appLocalizations.copy,
                   onPressed: address == null
                       ? null
-                      : () => copyToClipboard(context, address),
+                      : () => dialogs.copy(address),
                 ),
               ),
             ],

@@ -22,22 +22,28 @@ const dart = read('lib/core/api/channels/ffi_channel.dart');
 const imports = [...read(jni + 'concord.rs').matchAll(/\bfn (concord_\w+)\(/g),
   ...dart.matchAll(/'(concord_\w+)'/g)].map(m => m[1]);
 const exports = core('crates/ffi/src/abi.rs') + core('bins/android/src/abi.rs');
-assert.match(dart, /DynamicLibrary\.open\('libconcord\.so'\)/);
-assert.ok(imports.includes('concord_open') && imports.includes('concord_start'));
+assert.match(read('lib/providers/actions/setup.dart'), /DynamicLibrary\.open\('libconcord\.so'\)/);
+assert.ok(imports.includes('concord_open_callback') && imports.includes('concord_start'));
 for (const symbol of new Set(imports)) assert.ok(exports.includes('fn ' + symbol + '('), symbol);
-const label = read('lib/core/desktop/ipc_auth.dart').match(/const _label = '([^']+)'/)[1];
-assert.ok(core('crates/ipc/src/auth.rs').includes('b"' + label + '"'));
-
+const session = read('services/host/src/desktop/session.rs');
+assert.match(session, /use concord_ipc::\{respond,/);
+assert.ok(session.includes('respond(&mut stream, token).await?'));
+const label = core('crates/ipc/src/auth.rs').match(/const LABEL: &\[u8\] = b"([^"]+)"/)[1];
+assert.equal(label, 'concord-ipc/1');
+for (const symbol of ['host_open', 'host_send', 'host_close']) {
+  assert.ok(read(jni + 'host.rs').includes('find(c"' + symbol + '")'));
+  assert.ok(read('plugins/bridge/rust/src/service.rs').includes('fn ' + symbol + '('));
+}
 const defaults = readFileSync('android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt', 'utf8');
 const patch = readFileSync('tool/nikki/windows-tun.patch', 'utf8');
 execFileSync('git', ['apply', '--check', '--ignore-space-change', '-'], {
   cwd: join(app, 'concord'), input: patch,
 });
 const service = 'android/service/src/main/java/com/follow/clash/service/';
-assert.ok(read(service + 'VpnService.kt').includes('options.configureTun('));
-const vpn = read(service + 'models/TunAddresses.kt');
-assert.match(vpn, /Endpoint\(inet4Address, "198\.18\.0\.1\/30", "198\.18\.0\.2", false\)/);
-assert.match(vpn, /Endpoint\(inet6Address, "fdfe:dcba:9876::1\/126", "fdfe:dcba:9876::2", true\)/);
+assert.ok(read(service + 'VpnService.kt').includes('options.tunnel.install('));
+const vpn = read('services/host/src/recipe/vpn.rs');
+assert.ok(vpn.includes('"198.18.0.1/30"') && vpn.includes('"fdfe:dcba:9876::1/126"'));
+assert.ok(vpn.includes('server_beside(text, bits)'));
 const tun = 'concord/crates/engine/src/tun.rs';
 let probe = readFileSync(new URL('nikki_probe.rs', import.meta.url), 'utf8');
 for (const key of ['IPV4_ADDRESS', 'IPV6_ADDRESS', 'DNS', 'DNS6']) {
@@ -48,7 +54,7 @@ for (const key of ['IPV4_ADDRESS', 'IPV6_ADDRESS', 'DNS', 'DNS6']) {
 assert.match(core('crates/tun/src/device/windows.rs'), /first\.next_host\(\)\.filter\(\|_\| options\.auto_route\)/);
 assert.match(core('crates/engine/src/engine/tun.rs'), /options_of\(\s*&desired\.config,\s*desired\.inet4,\s*desired\.ipv6,\s*&self\.shared\.host\.resources,\s*\)/);
 assert.ok(!read(tun).includes('mod nikki_probe'));
-const compose = 'concord/crates/engine/src/compose_tests.rs';
+const compose = 'concord/crates/compose/src/tests.rs';
 assert.ok(read(compose).includes('fn a_recipe_makes_its_document_in_order()'));
 appendFileSync(join(app, compose), `
 #[test]
@@ -63,7 +69,7 @@ fn nikki_provider_cache_paths() {
         ("rule-providers", "rules", "rule.yaml"),
     ] {
         let key = format!("remote@https://example.com/{file}");
-        let hash = hex(&Md5::digest(key.as_bytes()));
+        let hash = hex::encode(&Md5::digest(key.as_bytes()));
         assert_eq!(root[section]["remote"]["path"], format!("providers/7/{kind}/{hash}"));
     }
 }

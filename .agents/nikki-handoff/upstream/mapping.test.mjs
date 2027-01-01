@@ -31,3 +31,8 @@ test('only reviewed binary edits at existing paths may keep the local image', ()
   ours.set(tv, 'changed');
   assert.deepEqual(keepBrand([tv], base, ours, incoming), []);
 });
+
+test('the shared system plugin stays in its own namespace', () => {
+  const text = 'import com.follow.clash.system.PermissionAnswer\nLcom/follow/clash/system/SystemPlugin;';
+  assert.equal(mapAndroidSource('android/A.kt', text, new Set()).mapped, text);
+});

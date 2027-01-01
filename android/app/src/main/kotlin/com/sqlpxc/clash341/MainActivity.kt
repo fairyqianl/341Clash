@@ -1,15 +1,16 @@
 package com.sqlpxc.clash341
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentCallbacks2
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
-import com.sqlpxc.clash341.plugins.AppPlugin
-import com.sqlpxc.clash341.plugins.BatteryPlugin
-import com.sqlpxc.clash341.plugins.LinkPlugin
+import androidx.core.net.toUri
 import com.sqlpxc.clash341.plugins.ServicePlugin
-import com.sqlpxc.clash341.plugins.WifiSsidPlugin
+import com.sqlpxc.clash341.plugins.VpnConsentPlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -29,12 +30,8 @@ class MainActivity : FlutterActivity() {
         ) {
             return@Runnable
         }
-        if (ServiceState.runState.value != RunState.STARTED ||
-            !ServiceState.isRunRequested ||
-            ServiceState.machine.runtime == null
-        ) {
-            return@Runnable
-        }
+        val run = HostLink.state.value.run
+        if (!run.running || !run.ready || run.suspended) return@Runnable
         // Tear down the FlutterActivity/FlutterEngine (freeing Dart VM + Impeller
         // GPU memory) while the foreground VPN/proxy service continues uninterrupted
         // in this process. Plain finish() keeps the recents entry intact so OEM ROMs
@@ -44,15 +41,42 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        flutterEngine.plugins.add(AppPlugin())
-        flutterEngine.plugins.add(BatteryPlugin())
-        flutterEngine.plugins.add(LinkPlugin())
         flutterEngine.plugins.add(ServicePlugin())
-        flutterEngine.plugins.add(WifiSsidPlugin())
+        flutterEngine.plugins.add(VpnConsentPlugin())
         ServiceState.attachFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sqlpxc.clash341/nikki")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setBackgroundUiReleaseAllowed" -> {
+                        setBackgroundUiReleaseAllowed(call.arguments == true)
+                        result.success(null)
+                    }
+                    "openReleaseInBrowser" -> result.success(openReleaseInBrowser(call.arguments as? String))
+                    else -> result.notImplemented()
+                }
+            }
     }
 
-    internal fun setBackgroundUiReleaseAllowed(allowed: Boolean) {
+    private fun openReleaseInBrowser(url: String?): Boolean {
+        val uri = url?.toUri() ?: return false
+        if (uri.scheme != "https" || uri.host != "github.com") return false
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                // Resolve a web browser, even when the GitHub app owns github.com links.
+                selector = Intent(Intent.ACTION_VIEW, "https://example.invalid/".toUri())
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+            }
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    private fun setBackgroundUiReleaseAllowed(allowed: Boolean) {
         backgroundUiReleaseAllowed = allowed
         if (allowed && isActivityStopped) {
             scheduleBackgroundUiRelease()

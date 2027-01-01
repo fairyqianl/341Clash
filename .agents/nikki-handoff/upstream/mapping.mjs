@@ -18,7 +18,7 @@ export function mapAndroidSource(path, text, paths) {
   const dest = path.replace('/com/follow/clash/', '/com/sqlpxc/clash341/');
   if (dest !== path && paths.has(dest)) throw Error('Android mapping would overwrite ' + dest);
   const mapped = text
-    .replace(/(?<![\w$])com\.follow\.clash(?![\w$])/g, 'com.sqlpxc.clash341')
-    .replace(/(?<![\w$])(L?)com\/follow\/clash(?![\w$])/g, '$1com/sqlpxc/clash341');
+    .replace(/(?<![\w$])com\.follow\.clash(?!\.system\b)(?![\w$])/g, 'com.sqlpxc.clash341')
+    .replace(/(?<![\w$])(L?)com\/follow\/clash(?!\/system\b)(?![\w$])/g, '$1com/sqlpxc/clash341');
   return { dest, mapped };
 }

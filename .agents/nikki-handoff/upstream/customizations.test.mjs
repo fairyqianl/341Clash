@@ -21,33 +21,36 @@ function validate(load) {
     'NikkiAssets.heroIdle', 'NikkiAssets.heroRunning', 'NikkiAssets.heroError');
   requireText('lib/nikki/nikki_backdrop_canvas.dart', ...['Portrait', 'Landscape']
     .flatMap(mode => ['Light', 'Dark'].map(tone => 'NikkiAssets.backdrop' + mode + tone)));
-  requireText('lib/nikki/upgrades.dart', '6: _migratePrimary', '7: nikkiInstallDefaults', 'UpdateChannel.pre');
-
-  const constants = load('lib/common/constant.dart');
-  const version = /helperProtocolVersion\s*=\s*Platform\.isWindows\s*\?\s*'(\d+)'/.exec(constants)?.[1];
-  const protocol = load('services/helper/src/service/protocol.rs');
-  assert.ok(version, 'Missing Windows Helper version');
-  assert.equal(/#\[cfg\(windows\)\]\s+pub\(super\) const PROTOCOL_VERSION: &str = "(\d+)"/
-    .exec(protocol)?.[1], version, 'Windows Helper protocol mismatch');
+  const host = 'services/host/src/';
+  requireText(host + 'settings/upgrades.rs', 'nikki_primary,', 'nikki_install_defaults,',
+    'nikki_keep_colors,', '0xFFE1_6A98', '["updateChannel"] = json!("pre")');
+  requireText(host + 'engine/app_update/release.rs', '"fairyqianl/341Clash"', 'NikkiClash-{}-SHA256SUMS');
+  requireText('lib/providers/actions/update.dart', 'system.isAndroid || system.isWindows', 'await _openInBrowser(uri)');
+  requireText('services/door/src/resident/windows.rs', 'com.sqlpxc\\NikkiClash');
+  requireText('services/helper/names.txt', 'HELPER_PROTOCOL_WINDOWS=10', 'HELPER_CORE_PIPE=\\\\.\\pipe\\NikkiClashCore_');
+  for (const path of ['services/helper/src/service/protocol.rs', host + 'desktop/helper.rs']) {
+    assert.ok(load(path).includes('env!("HELPER_PROTOCOL_WINDOWS")'), 'Windows Helper protocol mismatch');
+  }
   const jni = load('android/core/jni/src/glue.rs');
-  for (const method of ['open_session', 'send_frame', 'close_session', 'set_platform_host', 'adopt_fd']) {
+  for (const method of ['open_session', 'send_frame', 'close_session', 'open_host', 'send_to_host', 'close_host', 'set_platform_host', 'adopt_fd']) {
     assert.ok(jni.includes('#[jni_mangle("com.sqlpxc.clash341.core.mobile.Mobile")]\npub fn ' + method),
       'JNI namespace drift: ' + method);
   }
   requireText('lib/core/api/channels/ffi_channel.dart',
-    ...['init_dart_api', 'open', 'send', 'close'].map(name => "'concord_" + name + "'"));
+    ...['open_callback', 'send', 'close'].map(name => "'concord_" + name + "'"));
   const installer = requireText('windows/packaging/exe/inno_setup.iss',
-    'Lowercase(Value) = Lowercase(Expected)', '$_.Path.Equals(');
+    'Lowercase(Value) = Lowercase(Expected)', '$files -contains $_.Path');
   for (const [key, kind] of [['CurrentVersion\\Run', 'False'], ['shell\\open\\command', 'True']]) {
     const checks = installer.split('\n').filter(line =>
       line.includes('RegQueryStringValue(') && line.includes(key));
     assert.equal(checks.length, 2, key);
     for (const line of checks) assert.ok(line.includes('and OwnsRegistration(Value, ' + kind + ') then'), key);
   }
-  requireText('android/service/src/main/java/com/sqlpxc/clash341/service/models/TunAddresses.kt',
-    'Endpoint(inet4Address, NikkiDefaults.IPV4_ADDRESS, NikkiDefaults.DNS, false)',
-    'Endpoint(inet6Address, NikkiDefaults.IPV6_ADDRESS, NikkiDefaults.DNS6, true)');
+  requireText('android/service/src/main/java/com/sqlpxc/clash341/service/VpnService.kt',
+    'options.tunnel.install(', 'address = tunnel.addresses', 'dns = tunnel.hijackedDns');
   const addresses = ['192.168.174.101/30', 'fd7a:3c91:e4b2::101/126'];
+  requireText(host + 'recipe/vpn.rs', ...addresses, 'os == "android"', '(!android && text == default)');
+  requireText(host + 'tests/vpn.rs', '192.168.174.102/32', 'fd7a:3c91:e4b2::102/128');
   requireText('tool/nikki/windows-tun.patch', ...addresses.map(ip => 'Prefix::parse("' + ip + '")'));
   requireText('android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt',
     ...addresses, 'DNS = "192.168.174.102"', 'DNS6 = "fd7a:3c91:e4b2::102"');
@@ -67,8 +70,8 @@ test('rejects missing mounts, restored links and silent native or DNS regression
     ['lib/pages/home.dart', 'NikkiHomeShell(', 'SizedBox(', /NikkiHomeShell/],
     ['lib/views/about.dart', 'assets/images/icon.png', 'assets/images/icon.png telegram', /telegram/],
     ['android/core/jni/src/glue.rs', 'jni_mangle("com.sqlpxc.clash341', 'jni_mangle("com.follow.clash', /JNI/],
-    ['lib/core/api/channels/ffi_channel.dart', "'concord_open'", "'other_open'", /concord_open/],
-    ['services/helper/src/service/protocol.rs', 'PROTOCOL_VERSION:', 'OTHER_VERSION:', /protocol mismatch/],
+    ['lib/core/api/channels/ffi_channel.dart', "'concord_open_callback'", "'other_open'", /concord_open/],
+    ['services/helper/src/service/protocol.rs', 'HELPER_PROTOCOL_WINDOWS', 'OTHER_VERSION', /protocol mismatch/],
     ['windows/packaging/exe/inno_setup.iss', 'OwnsRegistration(Value, True)',
       'PointsIntoApp(Value)', /command/],
     ['android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt',

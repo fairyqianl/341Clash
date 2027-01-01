@@ -46,7 +46,9 @@ test('the actual trial builds the pinned app against the recorded upgrade baseli
   const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
   const pin = JSON.parse(read('.agents/nikki-handoff/upstream/pin.json'));
   const base = /^version: (\d+\.\d+\.\d+)\+/m.exec(read('pubspec.yaml'))?.[1];
-  assert.equal(pin.tag, 'v' + base);
+  const pinned = /^v(\d+\.\d+\.\d+)(?:-pre\.\d+(?:\+\d+)?)?$/.exec(pin.tag);
+  assert.equal(pinned?.[1], base);
+  assert.equal(trialRef, 'refs/heads/codex/nikki-concord-' + base.replaceAll('.', ''));
   const previous = /^  UPGRADE_FROM: '(\d+\.\d+\.\d+\.\d+)'\s*$/m.exec(workflow)?.[1];
   assert.ok(previous);
   assert.match(workflow, /^  UPGRADE_VERSION_CODE: '\d+'\s*$/m);

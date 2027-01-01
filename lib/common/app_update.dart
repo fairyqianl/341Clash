@@ -1,99 +1,21 @@
 import 'dart:ffi' show Abi;
 import 'dart:io';
-import 'dart:isolate';
 
-import 'package:crypto/crypto.dart';
 import 'package:fl_clash/common/constant.dart';
-import 'package:fl_clash/common/file.dart';
-import 'package:fl_clash/common/macos_update.dart';
-import 'package:fl_clash/common/path.dart';
-import 'package:fl_clash/common/print.dart';
-import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/release_version.dart';
-import 'package:fl_clash/common/system.dart';
-import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/plugins/app.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter/services.dart' show PlatformException;
-import 'package:path/path.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
-sealed class UpdateState {
-  const UpdateState();
-}
-
-final class UpdateIdle extends UpdateState {
-  const UpdateIdle();
-}
-
-final class UpdateChecking extends UpdateState {
-  const UpdateChecking({required this.user});
-
-  final bool user;
-}
-
-final class UpdatePrompted extends UpdateState {
-  const UpdatePrompted();
-}
-
-enum UpdateCheckOutcome {
-  settled,
-
-  /// The person asked while an update was downloading or downloaded.
-  downloading,
-}
-
-sealed class UpdateDownload extends UpdateState {
-  const UpdateDownload(this.tag);
-
-  final String tag;
-}
-
-final class UpdateDownloading extends UpdateDownload {
-  const UpdateDownloading(super.tag, {this.received = 0, this.total = 0});
-
-  final int received;
-
-  /// Zero until the server reports a length.
-  final int total;
-}
-
-final class UpdateReady extends UpdateDownload {
-  const UpdateReady(super.tag, this.path);
-
-  final String path;
-}
-
-@visibleForTesting
-SelfUpdateAsset? Function() resolveSelfUpdateAsset = () => selfUpdateAssetFor(
-  Abi.current(),
-  replaceable: system.isWindows
-      ? isInstalledWindowsBuild
-      : macosAppUpdate?.canReplace ?? false,
-);
-
-final MacosAppUpdate? macosAppUpdate = switch (system.isMacOS
-    ? appBundleOf(Platform.resolvedExecutable)
-    : null) {
-  final bundle? => MacosAppUpdate(bundle),
-  null => null,
-};
-
-Future<String> get macosInstallFailurePath async {
-  return join(await appPath.updateDirPath, 'install-failed');
-}
-
-SelfUpdateAsset? get selfUpdateAsset => resolveSelfUpdateAsset();
+import 'nikki_android.dart';
+import 'release_asset.dart';
+import 'system.dart';
 
 @visibleForTesting
 Future<bool> Function(Uri uri) launchReleasePage = (uri) =>
-    app?.openReleaseInBrowser(uri) ??
-    launchUrl(uri, mode: LaunchMode.externalApplication);
-
-@visibleForTesting
-App? Function() resolveApkInstaller = () => app;
-
-App? get apkInstaller => resolveApkInstaller();
+    system.isAndroid
+        ? NikkiAndroid.openReleaseInBrowser(uri)
+        : launchUrl(uri, mode: LaunchMode.externalApplication);
 
 const _builtReleaseTag = String.fromEnvironment('RELEASE_TAG');
 
@@ -127,66 +49,50 @@ String installedVersionName(
 Uri releasePageUri(String tag) =>
     Uri.https('github.com', '/$repository/releases/tag/$tag');
 
+Future<bool> openReleasePage(String tag) => launchReleasePage(releasePageUri(tag));
+
 Future<bool> openUpdateLink(Uri uri) => launchReleasePage(uri);
 
-Uri browserUpdateUri(
-  String tag,
-  Object? assets,
-  SelfUpdateAsset? asset, {
+Uri releaseAssetUri(String tag, String name) =>
+    Uri.https('github.com', '/$repository/releases/download/$tag/$name');
+
+Uri browserUpdateUri(String tag, {required bool installed, Abi? abi}) {
+  final platform = abi ?? Abi.current();
+  if (!namesReleaseFiles(tag)) return releasePageUri(tag);
+  final SelfUpdateAsset? asset = platform == Abi.windowsX64 && !installed
+      ? (
+          os: ReleaseOs.windows,
+          arch: ReleaseArch.amd64,
+          form: ReleaseForm.portable,
+          extension: 'zip',
+        )
+      : selfUpdateAssetFor(platform, replaceable: installed);
+  if (asset == null) return releasePageUri(tag);
+  return releaseAssetUri(tag, updateAssetName(tag, asset));
+}
+
+Future<Uri> browserDownload(
+  String tag, {
+  required bool installed,
   Abi? abi,
-}) {
-  if (asset == null && (abi ?? Abi.current()) == Abi.windowsX64) {
-    asset = (
-      os: ReleaseOs.windows,
-      arch: ReleaseArch.amd64,
-      form: ReleaseForm.portable,
-      extension: 'zip',
-    );
+}) async {
+  final fallback = releasePageUri(tag);
+  final uri = browserUpdateUri(tag, installed: installed, abi: abi);
+  if (uri == fallback) return fallback;
+  final client = HttpClient();
+  Future<bool> available() async {
+    final request = await client.headUrl(uri);
+    request.followRedirects = false;
+    final response = await request.close();
+    return response.statusCode == HttpStatus.ok || response.isRedirect;
   }
-  if (asset != null && assets is List && namesReleaseFiles(tag)) {
-    final name = updateAssetName(tag, asset);
-    if (assets.any((item) => item is Map && item['name'] == name)) {
-      return releaseAssetUri(tag, name);
-    }
-  }
-  return releasePageUri(tag);
-}
 
-Uri releaseAssetUri(String tag, String name) {
-  return Uri.https('github.com', '/$repository/releases/download/$tag/$name');
-}
-
-Future<String> fileSha256(String path) {
-  return Isolate.run(() async {
-    final digest = await sha256.bind(File(path).openRead()).first;
-    return digest.toString();
-  });
-}
-
-// The installer that relaunched the app may still hold its file open.
-Future<void> clearUpdateDownloads() async {
   try {
-    await app?.clearDownloads();
-    await safeDeletePath(await appPath.updateDirPath);
-  } on PlatformException catch (error) {
-    commonPrint.log(
-      'Clearing system downloads failed: ${compactError(error)}',
-      logLevel: LogLevel.warning,
-    );
-  } on FileSystemException catch (error) {
-    commonPrint.log(
-      'Clearing update downloads failed: ${compactError(error)}',
-      logLevel: LogLevel.warning,
-    );
+    if (await available().timeout(const Duration(seconds: 3))) return uri;
+  } on Exception {
+    return fallback;
+  } finally {
+    client.close(force: true);
   }
-}
-
-// Inno Setup writes unins000.exe beside the app; the portable zip has none.
-bool get isInstalledWindowsBuild {
-  return File(join(appPath.executableDirPath, 'unins000.exe')).existsSync();
-}
-
-// inno_setup.iss waits for `updatefrom` to exit, then relaunches the app.
-String windowsUpdateArguments(int pid) {
-  return '/SILENT /SUPPRESSMSGBOXES /NORESTART /SP- /updatefrom=$pid';
+  return fallback;
 }

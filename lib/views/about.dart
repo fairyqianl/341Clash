@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/host/app_update.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -13,6 +14,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AboutView extends ConsumerWidget {
+  static const _tileVerticalPadding = 11.0;
+
   const AboutView({super.key});
 
   Future<void> _checkUpdate(BuildContext context, WidgetRef ref) async {
@@ -38,6 +41,39 @@ class AboutView extends ConsumerWidget {
       onTap: () {
         dialogs.openUrl(url);
       },
+    );
+  }
+
+  Widget _buildUpdateSection(
+    BuildContext context,
+    Widget Function(Glyph) buildLeading,
+    double? minVerticalPadding,
+  ) {
+    final appLocalizations = context.appLocalizations;
+    return generateSection(
+      title: appLocalizations.update,
+      items: [
+        ConfigToggleItem(
+          leading: buildLeading(AppGlyphs.autoCheckUpdate),
+          minVerticalPadding: minVerticalPadding,
+          title: (l) => l.autoCheckUpdate,
+          selector: appSettingProvider.select((state) => state.autoCheckUpdate),
+          onChanged: (ref, value) => ref
+              .read(appSettingProvider.notifier)
+              .update((state) => state.copyWith(autoCheckUpdate: value)),
+        ),
+        ConfigOptionsItem<UpdateChannel>(
+          leading: buildLeading(AppGlyphs.updateChannel),
+          minVerticalPadding: minVerticalPadding,
+          title: (l) => l.updateChannel,
+          options: UpdateChannel.values,
+          textBuilder: (channel) => channel.label,
+          selector: appSettingProvider.select((state) => state.updateChannel),
+          onChanged: (ref, value) => ref
+              .read(appSettingProvider.notifier)
+              .update((state) => state.copyWith(updateChannel: value)),
+        ),
+      ],
     );
   }
 
@@ -75,14 +111,9 @@ class AboutView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final isLoading = ref.watch(
-      appUpdateStateProvider.select((state) => state is UpdateChecking),
+      appUpdateStateProvider.select((state) => state is AppUpdateStateChecking),
     );
     final filledPrefixIcons = ListLeadingStyle.maybeOf(context)?.toneOf != null;
-    final badgeRowHeight = filledPrefixIcons
-        ? null
-        : MeasureScope.of(
-            context,
-          ).listTwoLineRowHeight(ListTextScope.of(context));
 
     Widget buildLeading(Glyph glyph) {
       if (filledPrefixIcons) return GlyphIcon(glyph);
@@ -109,6 +140,9 @@ class AboutView extends ConsumerWidget {
       );
     }
 
+    final selfUpdate = ref
+        .watch(hostFeaturesProvider)
+        .contains(HostFeature.selfUpdate);
     return Scaffold(
       isLoading: isLoading,
       title: appLocalizations.about,
@@ -119,9 +153,7 @@ class AboutView extends ConsumerWidget {
         ),
         children: [
           _AboutHero(
-            onCheckUpdate: () {
-              _checkUpdate(context, ref);
-            },
+            onCheckUpdate: selfUpdate ? () => _checkUpdate(context, ref) : null,
             onEnterDeveloperMode: () {
               ref
                   .read(appSettingProvider.notifier)
@@ -132,36 +164,14 @@ class AboutView extends ConsumerWidget {
               );
             },
           ),
-          const SizedBox(height: 8),
-          generateSection(
-            title: appLocalizations.update,
-            items: [
-              ConfigToggleItem(
-                leading: buildLeading(AppGlyphs.autoCheckUpdate),
-                minHeight: badgeRowHeight,
-                title: (l) => l.autoCheckUpdate,
-                selector: appSettingProvider.select(
-                  (state) => state.autoCheckUpdate,
-                ),
-                onChanged: (ref, value) => ref
-                    .read(appSettingProvider.notifier)
-                    .update((state) => state.copyWith(autoCheckUpdate: value)),
-              ),
-              ConfigOptionsItem<UpdateChannel>(
-                leading: buildLeading(AppGlyphs.updateChannel),
-                minHeight: badgeRowHeight,
-                title: (l) => l.updateChannel,
-                options: UpdateChannel.values,
-                textBuilder: (channel) => channel.label,
-                selector: appSettingProvider.select(
-                  (state) => state.updateChannel,
-                ),
-                onChanged: (ref, value) => ref
-                    .read(appSettingProvider.notifier)
-                    .update((state) => state.copyWith(updateChannel: value)),
-              ),
-            ],
-          ),
+          if (selfUpdate) ...[
+            const SizedBox(height: 8),
+            _buildUpdateSection(
+              context,
+              buildLeading,
+              filledPrefixIcons ? null : _tileVerticalPadding,
+            ),
+          ],
           _buildMoreSection(context, buildLeading),
         ],
       ),
@@ -170,7 +180,7 @@ class AboutView extends ConsumerWidget {
 }
 
 class _AboutHero extends StatelessWidget {
-  final VoidCallback onCheckUpdate;
+  final VoidCallback? onCheckUpdate;
   final VoidCallback onEnterDeveloperMode;
 
   const _AboutHero({
@@ -271,13 +281,15 @@ class _AboutHero extends StatelessWidget {
                   .copyWith(color: colorScheme.onSurfaceVariant, height: 1.5),
             ),
           ),
-          const SizedBox(height: 20),
-          TonalButton(
-            size: TonalButtonSize.bar,
-            glyph: AppGlyphs.sync,
-            label: appLocalizations.checkUpdate,
-            onPressed: onCheckUpdate,
-          ),
+          if (onCheckUpdate != null) ...[
+            const SizedBox(height: 20),
+            TonalButton(
+              size: TonalButtonSize.bar,
+              glyph: AppGlyphs.sync,
+              label: appLocalizations.checkUpdate,
+              onPressed: onCheckUpdate,
+            ),
+          ],
         ],
       ),
     );

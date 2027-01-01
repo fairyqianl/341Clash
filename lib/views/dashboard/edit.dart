@@ -50,6 +50,24 @@ List<DashboardWidget> dashboardWidgetsKeeping(
   return result;
 }
 
+/// Takes a card out of reach of the pointer and the keyboard during an edit.
+class DashboardEditHold extends StatelessWidget {
+  const DashboardEditHold({
+    super.key,
+    required this.editing,
+    required this.child,
+  });
+
+  final bool editing;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ExcludeFocus(
+    excluding: editing,
+    child: AbsorbPointer(absorbing: editing, child: child),
+  );
+}
+
 class DashboardEditSway extends AnimatedWidget {
   const DashboardEditSway({
     super.key,
@@ -160,6 +178,7 @@ class DashboardEditRow extends StatelessWidget {
 
   static const height = 64.0;
   static const gap = 8.0;
+  static const _inset = 12.0;
 
   final DashboardWidget item;
   final VoidCallback onAdd;
@@ -179,7 +198,7 @@ class DashboardEditRow extends StatelessWidget {
         fill: colors.card,
         shape: AppShape.all(DashboardCorner.mobileBlock),
         minimum: const BoxConstraints(minHeight: height),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: _inset),
         onPressed: onAdd,
         child: Row(
           spacing: 12,

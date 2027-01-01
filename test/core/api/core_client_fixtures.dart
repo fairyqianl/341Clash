@@ -25,29 +25,3 @@ Future<void> _runMicrotasks() async {
     await Future<void>.value();
   }
 }
-
-/// A channel that cannot write to one connection in particular, as the Android ones cannot.
-class _Plain implements FrameChannel {
-  _Plain(this.inner);
-
-  final FakeFrameChannel inner;
-
-  @override
-  Stream<Uint8List> get frames => inner.frames;
-
-  @override
-  Stream<ChannelEvent> get events => inner.events;
-
-  @override
-  int? get generation => inner.generation;
-
-  @override
-  Future<int> waitUntilConnected(Duration timeout) =>
-      inner.waitUntilConnected(timeout);
-
-  @override
-  void send(List<int> frame) => inner.send(frame);
-
-  @override
-  Future<void> close() => inner.close();
-}

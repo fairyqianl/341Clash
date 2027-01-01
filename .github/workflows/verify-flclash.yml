@@ -2,7 +2,7 @@ name: Verify FlClash compatibility
 
 on:
   push:
-    branches: [codex/nikki-clash, codex/nikki-concord-097]
+    branches: [codex/nikki-clash, codex/nikki-concord-098]
     paths:
       - '.github/workflows/verify-flclash.yml'
       - '.agents/nikki-handoff/preview-upstream.mjs'
@@ -78,14 +78,14 @@ jobs:
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/concord-tests.log"
-          if ! cargo test --locked -p concord-engine -p concord-ipc -p concord-ffi --lib -- \
-            tun::tests:: tun::nikki_probe:: compose::tests:: auth::tests:: a_session_answers_hello \
+          if ! cargo test --locked -p concord-engine -p concord-ipc -p concord-compose -p concord-ffi --lib -- \
+            tun::tests:: tun::nikki_probe:: nikki_provider_cache_paths auth::tests:: a_session_answers_hello \
             a_callback_session_answers 2>&1 | tee "$log"; then
             grep -E '^(error|test .*FAILED|.*panicked at|  (left|right):)' "$log" | head -12 | sed 's/^/::error::/' || true
             exit 1
           fi
           test "$(grep -cE '^test tun::nikki_probe::.* \.\.\. ok$' "$log")" -eq 3
-          grep -q '^test compose::tests::nikki_provider_cache_paths .* ok$' "$log"
+          grep -q '^test tests::nikki_provider_cache_paths .* ok$' "$log"
           grep -q '^test auth::tests::.* ok$' "$log"
           grep -q '^test tests::a_callback_session_answers.* ok$' "$log"
           grep '^test result:' "$log" | tee -a "$GITHUB_STEP_SUMMARY" | sed 's/^/::notice::/'
@@ -101,6 +101,7 @@ jobs:
           sparse-checkout: |
             .agents/nikki-handoff/upstream
             lib/common
+            services/helper
 
       - uses: actions/checkout@v6
         with:
@@ -110,6 +111,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             services/helper
+            services/host/src/desktop
             lib/common
 
       - name: Map service, registry key and Core pipe in the temporary copy
@@ -120,7 +122,6 @@ jobs:
         shell: bash
         env:
           CARGO_TERM_COLOR: never
-          CORE_LIBRARY: concord_tsnet.dll
         run: |
           set -euo pipefail
           log=helper-tests.log

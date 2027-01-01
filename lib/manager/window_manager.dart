@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:bridge/window.dart';
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/launch.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/config.dart';
 import 'package:fl_clash/nikki/window_brand.dart';
@@ -13,7 +13,6 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:native/window.dart';
 
 const _windowGeometryDelay = Duration(milliseconds: 120);
 
@@ -45,22 +44,13 @@ class _WindowContainerState extends ConsumerState<WindowManager>
   @override
   void initState() {
     super.initState();
-    ref.listenManual(appSettingProvider.select((state) => state.autoLaunch), (
-      prev,
-      next,
-    ) {
-      if (prev != next) {
-        debouncer.call(FunctionTag.autoLaunch, () {
-          autoLaunch?.updateStatus(next);
-        });
-      }
-    });
     ref.listenManual(windowBlurRequestProvider, (prev, next) {
       if (prev != next) {
         unawaited(_applyWindowBlur(next));
       }
     }, fireImmediately: true);
     desktopWindow.addListener(this);
+    unawaited(desktopWindow.setPreventClose(true));
     _terminateSubscription = widget.terminateSignals?.listen(
       (_) => unawaited(onWindowShouldTerminate()),
     );
@@ -165,7 +155,7 @@ class _WindowContainerState extends ConsumerState<WindowManager>
 
   @override
   void onWindowMaximize() {
-    _invalidateWindowGeometryCapture();
+    _scheduleWindowGeometryCapture();
     super.onWindowMaximize();
     if (system.isWindows) {
       unawaited(desktopWindow.setRoundedCorners(false));
@@ -196,7 +186,6 @@ class _WindowContainerState extends ConsumerState<WindowManager>
   @override
   void onWindowMinimize() async {
     _invalidateWindowGeometryCapture();
-    ref.read(storeActionProvider.notifier).savePreferencesDebounce();
     super.onWindowMinimize();
   }
 
@@ -497,7 +486,7 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
       backdropOpacity: backdropOpacity,
       onDragStart: desktopWindow.startDragging,
       onActionsWidthChanged: desktopWindow.setCaptionButtonsWidth,
-      // `native` answers title-bar double clicks on macOS by the system setting.
+      // `bridge` answers title-bar double clicks on macOS by the system setting.
       onDoubleTap: system.isMacOS ? null : caption.toggleMaximized,
       leading: system.isMacOS ? null : const NikkiWindowBrand(),
       title: system.isMacOS

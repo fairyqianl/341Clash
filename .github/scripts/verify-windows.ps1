@@ -18,7 +18,8 @@ $uninstaller = Join-Path $target 'unins000.exe'
 if ((Test-Path -LiteralPath $key) -or (Test-Path -LiteralPath $stage)) { throw 'Not a fresh runner' }
 New-Item -ItemType Directory -Path $stage | Out-Null
 Expand-Archive -LiteralPath "$prefix-portable.zip" -DestinationPath $zip
-$apps = @(Get-ChildItem -LiteralPath $zip -Recurse -File -Filter NikkiClash.exe)
+$apps = @(Get-ChildItem -LiteralPath $zip -Recurse -File -Filter NikkiClash.exe |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_.DirectoryName 'host/NikkiClash.exe') })
 if ($apps.Count -ne 1) { throw 'Invalid portable app layout' }
 $root = $apps[0].DirectoryName
 if (Test-Path -LiteralPath (Join-Path $root 'unins000.exe')) { throw 'Unexpected portable uninstaller' }

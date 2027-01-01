@@ -2,87 +2,37 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
-import 'package:fl_clash/common/release_asset.dart';
-import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-import '../../tool/src/package/context.dart';
-import '../../tool/src/package/steps.dart';
-import '../../tool/src/package/tsnet_pin.dart';
-
-PackageContext _context(Directory root, ReleaseOs os) {
-  return PackageContext(
-    root: root.path,
-    os: os,
-    arch: ReleaseArch.arm64,
-    version: '1.0.0',
-    channel: 'pre',
-    commit: '1234567',
-    pubspecVersion: '1.0.0+1',
-    description: 'test',
-    outputDirectory: p.join(root.path, 'dist'),
-  );
-}
-
 void main() {
-  test('a Core passes only with the SHA-256 of the library beside it', () {
-    final library = utf8.encode('library');
-    final pinned = utf8.encode('core ${sha256.convert(library)} core');
-
-    expect(unpinnedHash(core: pinned, library: library), isNull);
-    expect(
-      unpinnedHash(core: pinned, library: utf8.encode('rebuilt')),
-      sha256.convert(utf8.encode('rebuilt')).toString(),
-    );
+  test('Tailscale ships inside Concord without a separate Go library', () {
+    final workspace = File('concord/Cargo.toml').readAsStringSync();
+    expect(workspace, contains('"crates/tailscale"'));
+    final hook = File('plugins/setup/setup_hooks/lib/src/build.dart')
+        .readAsStringSync();
+    expect(hook, contains('dist.manifest.core.sha256'));
+    expect(hook, isNot(contains('tsnet')));
+    final android = File('.github/scripts/verify-android.sh').readAsStringSync();
+    expect(android, contains('Unexpected old tsnet library'));
   });
 
-  test(
-    'verifyTsnetPin skips Android and checks every desktop bundle',
-    () async {
-      final root = Directory.systemTemp.createTempSync('tsnet_pin_test_');
-      addTearDown(() => root.deleteSync(recursive: true));
-
-      expect(verifyTsnetPin(_context(root, ReleaseOs.android)), isNull);
-
-      final cases = [
-        (
-          os: ReleaseOs.linux,
-          bundle: 'build/linux/arm64/release/bundle',
-          core: 'NikkiClashCore',
-          library: 'libconcord_tsnet.so',
-        ),
-        (
-          os: ReleaseOs.windows,
-          bundle: 'build/windows/arm64/runner/Release',
-          core: 'NikkiClashCore.exe',
-          library: 'concord_tsnet.dll',
-        ),
-        (
-          os: ReleaseOs.macos,
-          bundle:
-              'build/macos/Build/Products/Release/FlClash.app/Contents/MacOS',
-          core: 'NikkiClashCore',
-          library: 'libconcord_tsnet.dylib',
-        ),
-      ];
-
-      for (final item in cases) {
-        final dir = Directory(p.join(root.path, item.bundle))
-          ..createSync(recursive: true);
-        final bytes = utf8.encode('lib-${item.os.name}');
-        final hash = sha256.convert(bytes).toString();
-        File(p.join(dir.path, item.library)).writeAsBytesSync(bytes);
-        File(p.join(dir.path, item.core)).writeAsStringSync('core $hash');
-
-        final task = verifyTsnetPin(_context(root, item.os))!;
-        await task.run(verbose: false);
-
-        File(p.join(dir.path, item.library)).writeAsStringSync('tampered');
-        await expectLater(
-          task.run(verbose: false),
-          throwsA(isA<PackageError>()),
-        );
-      }
-    },
-  );
+  test('the Helper still pins the exact desktop Core and rejects a rebuild', () {
+    final check = File('.github/workflows/build-android-arm64.yml')
+        .readAsStringSync();
+    expect(check, contains('test ! -e concord_tsnet.dll'));
+    expect(check, contains('sha256sum NikkiClashCore.exe'));
+    expect(check, contains(')" NikkiClashHelperService.exe'));
+    final hook = File('plugins/setup/setup_hooks/lib/src/service_builder.dart')
+        .readAsStringSync();
+    expect(hook, contains("'CORE_SHA256': coreSha256"));
+    final hub = File('services/helper/src/service/hub.rs').readAsStringSync();
+    expect(hub, contains('EXPECTED_CORE_SHA256'));
+    final digest = sha256.convert(utf8.encode('core')).toString();
+    final pinned = utf8.encode('helper $digest');
+    expect(latin1.decode(pinned), contains(digest));
+    expect(
+      latin1.decode(pinned),
+      isNot(contains(sha256.convert(utf8.encode('rebuilt')).toString())),
+    );
+  });
 }

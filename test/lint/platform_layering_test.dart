@@ -5,14 +5,9 @@ import 'package:test/test.dart';
 
 import 'repo_path.dart';
 
-const _platformLibraries = ['native/tray.dart', 'native/window.dart'];
+const _platformLibraries = ['bridge/window.dart'];
 
-const _platformModules = [
-  'lib/common/tray.dart',
-  'lib/common/window.dart',
-  'lib/common/launch.dart',
-  'lib/common/system_dns.dart',
-];
+const _platformModules = ['lib/common/window.dart', 'lib/common/launch.dart'];
 
 final _platformImport = RegExp(
   "^import 'package:(${_platformLibraries.map(RegExp.escape).join('|')})",

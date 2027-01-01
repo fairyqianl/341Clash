@@ -4,11 +4,11 @@ import 'package:fl_clash/common/background_ui_release.dart';
 import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/models/core.dart';
+import 'package:fl_clash/host/app_update.dart';
 import 'package:fl_clash/nikki/nikki_backdrop_canvas.dart';
 import 'package:fl_clash/nikki/nikki_memory_guard.dart';
 import 'package:fl_clash/nikki/nikki_navigation_dock.dart';
-import 'package:fl_clash/plugins/app.dart';
+import 'package:fl_clash/common/nikki_android.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -40,7 +40,7 @@ class _NikkiHomeShellState extends ConsumerState<NikkiHomeShell> {
   Timer? _hibernateTimer;
   bool _hibernated = false;
   final _release = BackgroundUiRelease((allowed) {
-    unawaited(app?.setBackgroundUiReleaseAllowed(allowed));
+    unawaited(NikkiAndroid.setBackgroundUiReleaseAllowed(allowed));
   });
 
   @override
@@ -50,11 +50,10 @@ class _NikkiHomeShellState extends ConsumerState<NikkiHomeShell> {
     ref.listenManual(appVisibleProvider, (_, visible) {
       _syncHibernate(visible);
     });
-    ref.listenManual(configProvider, (_, _) => _release.cancel());
-    ref.listenManual(vpnOptionsProvider, (_, _) => _release.cancel());
-    ref.listenManual(androidServiceViewProvider, (_, _) => _release.cancel());
+    ref.listenManual(vpnOptionsStateProvider, (_, _) => _release.cancel());
+    ref.listenManual(runStateProvider, (_, _) => _release.cancel());
     ref.listenManual(
-      appUpdateStateProvider.select((state) => state is! UpdateIdle),
+      appUpdateStateProvider.select((state) => state is! AppUpdateStateIdle),
       (_, _) => _release.cancel(),
     );
   }
@@ -98,25 +97,22 @@ class _NikkiHomeShellState extends ConsumerState<NikkiHomeShell> {
         !ref.read(initProvider) ||
         ref.read(appVisibleProvider) ||
         ModalRoute.of(context)?.isCurrent != true ||
-        ref.read(appUpdateStateProvider) is! UpdateIdle ||
-        ref.read(updateActionProvider.notifier).isInstallingUpdate) {
+        ref.read(appUpdateStateProvider) is! AppUpdateStateIdle ||
+        ref.read(updateActionProvider.notifier).isBusy) {
       return false;
     }
-    final view = ref.read(androidServiceViewProvider);
-    final observed = view.last;
-    if (!view.known || observed == null || !observed.settled || observed.paused) {
-      return false;
-    }
-    final running = observed.actual?.options;
-    final requested = ref.read(vpnOptionsProvider);
-    return running != null &&
-        !requested.isLoading &&
-        !requested.hasError &&
-        running.effective == requested.value?.effective;
+    final run = ref.read(runStateProvider);
+    return run.running &&
+        run.ready &&
+        !run.suspended &&
+        !run.stale &&
+        !run.applying &&
+        run.pendingRun == null &&
+        ref.read(vpnOptionsStateProvider) != null;
   }
 
   Future<bool> _saveBeforeRelease() async {
-    if (!await preferences.saveConfig(ref.read(configProvider))) return false;
+    if (!await ref.read(systemActionProvider.notifier).saveSettings()) return false;
     return (await preferences.getBootRecord())?.stage == BootStage.running;
   }
 

@@ -150,7 +150,8 @@ internal fun isProtectedFilesProviderPath(root: File, file: File): Boolean {
             (name == "ca.key" || name == "ca.crt" || name.startsWith(".ca.key.") || name.startsWith(".ca.crt."))
     }
     return firstSegment.startsWith("database.sqlite") ||
-        firstSegment == "shared_preferences.json" ||
+        firstSegment.startsWith("shared_preferences.json") ||
+        firstSegment.startsWith("service.json") ||
         firstSegment == "${NikkiDefaults.APP_NAME}.lock" ||
         firstSegment == "FlClash.lock"
 }

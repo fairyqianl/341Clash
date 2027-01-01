@@ -12,12 +12,13 @@ const helper = join(upstream, 'services/helper');
 const protocol = join(helper, 'src/service/protocol.rs');
 const names = join(helper, 'names.txt');
 const code = read(protocol);
-const current = read('lib/common/constant.dart');
-const incoming = read(join(upstream, 'lib/common/constant.dart'));
-const version = source => source.match(/helperProtocolVersion = Platform\.isWindows \? '(\d+)'/)[1];
-const target = version(incoming);
-assert.match(code, /CORE_PIPE_PREFIX: &str = r"\\\\\.\\pipe\\FlClashCore_"/);
-assert.ok(code.includes('PROTOCOL_VERSION: &str = "' + target + '"'));
+const current = read('services/helper/names.txt');
+const version = source => source.match(/^HELPER_PROTOCOL_WINDOWS=(\d+)$/m)[1];
+const target = version(read(names));
+assert.ok(read(names).includes('HELPER_CORE_PIPE=\\\\.\\pipe\\FlClashCore_'));
+assert.ok(code.includes('env!("HELPER_CORE_PIPE")'));
+assert.ok(code.includes('env!("HELPER_PROTOCOL_WINDOWS")'));
+assert.ok(read(join(upstream, 'services/host/src/desktop/helper.rs')).includes('env!("HELPER_PROTOCOL_WINDOWS")'));
 assert.notEqual(core, 'FlClashCore');
 assert.notEqual(service, 'FlClashHelperService');
 
@@ -35,7 +36,8 @@ fn nikki_windows_identity() {
     assert!(!is_allowed_core_address(&format!(r"\\.\pipe\341ClashCore_{id}")));
 }
 `.replaceAll('@CORE@', core).replaceAll('@SERVICE@', service);
-writeFileSync(names, read(names).replaceAll('FlClashHelperService', service));
+writeFileSync(names, read(names).replaceAll('FlClashHelperService', service).replaceAll('FlClashCore', core)
+  .replace('HELPER_CORE_DIRECTORY=FlClash', 'HELPER_CORE_DIRECTORY=' + name));
 writeFileSync(protocol, code.replaceAll('FlClashCore', core) + test);
 if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, 'CORE_NAME=' + core + '.exe\n');
 console.log('Windows Helper protocol', version(current), '→', target);

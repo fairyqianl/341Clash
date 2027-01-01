@@ -1,8 +1,9 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/system_dns.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/host/app_host.dart';
+import 'package:fl_clash/host/generated/host_api.dart' show HostApi;
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/nikki/nikki_backdrop_canvas.dart';
 import 'package:fl_clash/nikki/nikki_memory_guard.dart';
@@ -39,11 +40,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     scheduleMicrotask(() {
       if (mounted) {
         _updateVisible(WidgetsBinding.instance.lifecycleState);
-      }
-    });
-    ref.listenManual(configProvider, (prev, next) {
-      if (prev != next) {
-        ref.read(storeActionProvider.notifier).savePreferencesDebounce();
+        unawaited(ref.read(systemActionProvider.notifier).readLocalIp());
       }
     });
     var pendingGroups = false;
@@ -81,19 +78,26 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         ref.read(proxiesActionProvider.notifier).updateGroupsDebounce();
       }
     });
-    ref.listenManual(suspendProvider, (prev, next) {
-      if (prev != next) {
-        ref.read(setupActionProvider.notifier).syncSuspend();
-      }
-    });
+    if (system.hasTunnelExtension) {
+      // For what MCP can do only while the app is open.
+      ref.listenManual(appVisibleProvider, (_, shown) {
+        final told = host.client.send(HostApi.uiShown(shown: shown));
+        unawaited(
+          told.onError<Object>(
+            (error, _) => commonPrint.log(
+              'The host does not know whether it is seen: '
+              '${compactError(error)}',
+              logLevel: LogLevel.warning,
+            ),
+          ),
+        );
+      }, fireImmediately: true);
+    }
     ref.listenManual(ignoredInboundsProvider, (_, next) {
       if (next != null) {
         _showIgnoredInbounds(next);
       }
     });
-    if (system.isMacOS && !developerBuild) {
-      unawaited(restoreLegacySystemDns());
-    }
   }
 
   @override
@@ -144,6 +148,9 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   @override
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
     _updateVisible(state);
+    if (state == AppLifecycleState.paused) {
+      unawaited(ref.read(systemActionProvider.notifier).saveSettings());
+    }
     if (state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused) {
       _scheduleBackgroundMemoryTrim();
@@ -152,6 +159,10 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     if (state == AppLifecycleState.resumed) {
       _backgroundTrimTimer?.cancel();
       _backgroundTrimTimer = null;
+      // Where the Core runs in an extension, nothing tells the app of a network.
+      if (system.hasTunnelExtension) {
+        unawaited(ref.read(systemActionProvider.notifier).updateLocalIp());
+      }
       unawaited(ref.read(locationPermissionsProvider.notifier).refresh());
       // A certificate removed meanwhile stops decryption before the next start.
       if (ref.read(patchClashConfigProvider).mitm.enable) {
@@ -161,7 +172,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         if (!mounted) {
           return;
         }
-        ref.read(routeTrackerProvider.notifier).markResumed();
+        ref.read(watchedProbesProvider).resumed();
       });
     }
   }

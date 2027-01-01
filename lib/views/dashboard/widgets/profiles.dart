@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/host/run.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -226,7 +228,8 @@ class ProfilesCard extends ConsumerWidget {
       children: [
         Flexible(
           child: EmojiText(
-            profile?.realLabel ?? appLocalizations.addProfile,
+            profile?.realLabel ??
+                appLocalizations.nullTip(appLocalizations.profile),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: name.of(context, emphasized: true),
@@ -308,13 +311,13 @@ class ProfilesCard extends ConsumerWidget {
               );
             },
           ),
-        if (profile != null) ...[
-          if (mobile) const SizedBox(height: 14) else const Spacer(),
-          if (usage != null)
-            _UsageMeter(usage: usage, figure: figure, gap: mobile ? 8 : 6)
-          else
-            _ConfigStats(figure: figure),
-        ],
+        if (mobile) const SizedBox(height: 14) else const Spacer(),
+        if (profile == null)
+          _AddProfileButton(compact: compact)
+        else if (usage != null)
+          _UsageMeter(usage: usage, figure: figure, gap: mobile ? 8 : 6)
+        else
+          _ConfigStats(figure: figure),
       ],
     );
   }
@@ -324,6 +327,51 @@ const _rowGap = 12.0;
 
 double _widthOf(String text, TextStyle style) =>
     globalState.measure.computeTextSize(Text(text, style: style)).width;
+
+
+typedef ProfileStats = ({int groups, int proxies, int rules});
+
+ProfileStats profileStatsOf(
+  AppliedSummary counts,
+  List<ExternalProvider> providers,
+) {
+  final providedProxies = providers
+      .where((provider) => provider.kind == ProviderKind.proxy)
+      .fold(0, (sum, provider) => sum + provider.count);
+  return (
+    groups: counts.groups,
+    proxies: counts.proxies + providedProxies,
+    rules: counts.rules,
+  );
+}
+
+class _AddProfileButton extends StatelessWidget {
+  const _AddProfileButton({required this.compact});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    // The button fills one level above the surface it stands on.
+    return SurfaceScope(
+      level: SurfaceLevel.card,
+      child: LayoutBuilder(
+        builder: (context, constraints) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: constraints.maxWidth),
+            child: TonalButton(
+              size: compact ? TonalButtonSize.section : TonalButtonSize.bar,
+              glyph: AppGlyphs.addCircle,
+              label: context.appLocalizations.addProfile,
+              onPressed: () => _openProfile(context, null),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _SyncButton extends ConsumerWidget {
   const _SyncButton({required this.profile});
@@ -347,20 +395,16 @@ class _SyncButton extends ConsumerWidget {
   }
 }
 
-class _ConfigStats extends ConsumerStatefulWidget {
+class _ConfigStats extends ConsumerWidget {
   const _ConfigStats({required this.figure});
 
   final AppTextStyle figure;
 
   @override
-  ConsumerState<_ConfigStats> createState() => _ConfigStatsState();
-}
-
-class _ConfigStatsState extends ConsumerState<_ConfigStats>
-    with ConfigCountsWatch<_ConfigStats> {
-  @override
-  Widget build(BuildContext context) {
-    watchConfigCounts();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final configCounts = ref.watch(
+      runStateProvider.select((run) => run.applied.counts),
+    );
     final providers = ref.watch(providersProvider);
     final appLocalizations = context.appLocalizations;
     final stats = switch (configCounts) {
@@ -369,7 +413,7 @@ class _ConfigStatsState extends ConsumerState<_ConfigStats>
     };
     final figure = DashboardText.figure(
       context,
-      widget.figure,
+      this.figure,
     ).copyWith(letterSpacing: 0);
     final label = DashboardText.label(context);
     Widget item(

@@ -15,13 +15,9 @@ part 'scaffold_search_motion.dart';
 part 'scaffold_search.dart';
 
 class AppBarSearchState {
-  const AppBarSearchState({required this.onSearch, this.query});
+  const AppBarSearchState({required this.onSearch});
 
   final ValueChanged<String> onSearch;
-  final String? query;
-
-  AppBarSearchState withQuery(String? query) =>
-      AppBarSearchState(onSearch: onSearch, query: query);
 }
 
 class ScaffoldKeyword {
@@ -36,9 +32,6 @@ class ScaffoldKeyword {
   final VoidCallback onDeleted;
 }
 
-typedef AppBarSearchStateBuilder =
-    AppBarSearchState? Function(AppBarSearchState? state);
-
 class Scaffold extends StatefulWidget {
   final Widget body;
   final Color? backgroundColor;
@@ -48,7 +41,8 @@ class Scaffold extends StatefulWidget {
   final bool isLoading;
   final List<Widget>? actions;
 
-  /// Reports of the page's state that stand before its buttons and never fold.
+  /// Reports of the page's state that stand before its buttons and never fold,
+  /// each with a press of its own.
   final List<Widget> statusActions;
 
   final IconButtonData? primaryAction;
@@ -75,13 +69,12 @@ class Scaffold extends StatefulWidget {
   /// Removable chips under the bar, kept by the page that filters by them.
   final ValueListenable<List<ScaffoldKeyword>>? keywords;
 
-  /// A line under the [keywords] strip, as a summary of what they select.
-  final Widget? keywordsCaption;
-
   /// A bar of the page's own under the app bar, in place of [keywords].
   final Widget? header;
   final bool? resizeToAvoidBottomInset;
-  final VoidCallback? backAction;
+
+  /// Off, the button that closes a sheet stays and does nothing.
+  final bool canClose;
 
   /// Puts the toggle of the sort mode in the bar.
   final bool canSort;
@@ -95,7 +88,6 @@ class Scaffold extends StatefulWidget {
     this.titleMenuItems = const [],
     this.actions,
     this.statusActions = const [],
-    this.backAction,
     this.isLoading = false,
     this.searchState,
     this.searchActions = const [],
@@ -106,9 +98,9 @@ class Scaffold extends StatefulWidget {
     this.menuItems = const [],
     this.confirmationAction,
     this.keywords,
-    this.keywordsCaption,
     this.header,
     this.resizeToAvoidBottomInset,
+    this.canClose = true,
     this.canSort = false,
   });
 
@@ -118,7 +110,7 @@ class Scaffold extends StatefulWidget {
 
 class ScaffoldState extends State<Scaffold>
     with SingleTickerProviderStateMixin {
-  late final ValueNotifier<AppBarSearchState?> _appBarState;
+  final _searching = ValueNotifier(false);
   final ValueNotifier<bool> _loadingNotifier = ValueNotifier(false);
   final _textController = TextEditingController();
   final _searchFocusNode = FocusNode();
@@ -150,34 +142,25 @@ class ScaffoldState extends State<Scaffold>
   var _sorting = false;
   SheetCover? _cover;
 
-  bool get _isSearch {
-    return _appBarState.value?.query != null;
-  }
-
   @override
   void initState() {
     super.initState();
-    _appBarState = ValueNotifier(widget.searchState);
     _searchFocusNode.addListener(_handleSearchFocusChange);
     _searchMotion.addStatusListener((status) {
       if (!status.isAnimating) {
-        _searchCovered.value = _isSearch;
+        _searchCovered.value = _searching.value;
       }
     });
     HardwareKeyboard.instance.addHandler(_handleSearchShortcut);
   }
 
-  Future<void> _updateSearchState(AppBarSearchStateBuilder builder) async {
-    _appBarState.value = builder(_appBarState.value);
-  }
-
   void _handleToSearch() {
     _searchOrigin.value = _measureSearchOrigin();
-    _updateSearchState((state) => state?.withQuery(''));
+    _searching.value = true;
     _moveSearch(open: true);
     // The field's autofocus yields to any focus already in the page's scope.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _isSearch) {
+      if (mounted && _searching.value) {
         _searchFocusNode.requestFocus();
       }
     });
@@ -207,7 +190,7 @@ class ScaffoldState extends State<Scaffold>
     _searchCovered.value = false;
     if (context.disableAnimations) {
       _searchMotion.jumpTo(open: open);
-      _searchCovered.value = _isSearch;
+      _searchCovered.value = _searching.value;
       return;
     }
     final origin = _searchOrigin.value;
@@ -242,7 +225,7 @@ class ScaffoldState extends State<Scaffold>
 
   bool _handleSearchShortcut(KeyEvent event) {
     if (event is! KeyDownEvent ||
-        _appBarState.value == null ||
+        widget.searchState == null ||
         _sorting ||
         !controlSingleActivator(
           LogicalKeyboardKey.keyF,
@@ -250,7 +233,7 @@ class ScaffoldState extends State<Scaffold>
         !_isFrontmost) {
       return false;
     }
-    if (_isSearch || _searchDocked) {
+    if (_searching.value || _searchDocked) {
       _searchFocusNode.requestFocus();
       _textController.selection = TextSelection(
         baseOffset: 0,
@@ -304,13 +287,10 @@ class ScaffoldState extends State<Scaffold>
   @override
   void didUpdateWidget(Scaffold oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.searchState != widget.searchState) {
-      final query = _appBarState.value?.query;
-      _appBarState.value = widget.searchState?.withQuery(query);
-      if (widget.searchState == null) {
-        _searchMotion.jumpTo(open: false);
-        _searchCovered.value = false;
-      }
+    if (oldWidget.searchState != null && widget.searchState == null) {
+      _searching.value = false;
+      _searchMotion.jumpTo(open: false);
+      _searchCovered.value = false;
     }
     _syncLoading();
     if (oldWidget.canSort && !widget.canSort) {
@@ -320,18 +300,18 @@ class ScaffoldState extends State<Scaffold>
 
   void _handleClearInput() {
     _textController.text = '';
-    _appBarState.value?.onSearch('');
+    widget.searchState?.onSearch('');
   }
 
   void handleExitSearching() {
-    if (!_isSearch) {
+    if (!_searching.value) {
       return;
     }
     final field = _measureInBar(_searchFieldKey);
     _searchOrigin.value = _searchOrigin.value?.withField(field);
     _handleClearInput();
     _searchFocusNode.unfocus();
-    _updateSearchState((state) => state?.withQuery(null));
+    _searching.value = false;
     _moveSearch(open: false);
     // The covered bar, search button included, returns with the next frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -357,7 +337,7 @@ class ScaffoldState extends State<Scaffold>
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleSearchShortcut);
-    _appBarState.dispose();
+    _searching.dispose();
     _textController.dispose();
     _searchFocusNode.dispose();
     _searchMotion.dispose();
@@ -368,20 +348,13 @@ class ScaffoldState extends State<Scaffold>
     super.dispose();
   }
 
-  VoidCallback get _closeSheet =>
-      SheetProvider.of(context)?.onClose ?? () => context.safeNestedPop();
+  VoidCallback? get _closeSheet => !widget.canClose
+      ? null
+      : SheetProvider.of(context)?.onClose ?? () => context.safeNestedPop();
 
-  Widget? _buildLeading(VoidCallback? backAction, {required _SheetPop? pop}) {
+  Widget? _buildLeading(_SheetPop? pop) {
     final button = _buildLeadingButton(
       context,
-      backAction: backAction == null
-          ? null
-          : () {
-              if (!mounted) {
-                return;
-              }
-              backAction();
-            },
       closeSheet: _closeSheet,
       pop: pop,
     );
@@ -468,7 +441,7 @@ class ScaffoldState extends State<Scaffold>
               ),
             ),
           ),
-      ], edge: AppBarActionEdge.container);
+      ]);
     }
     final lead = hasSearch && !form.hasDockedSearch
         ? IconButtonData(
@@ -547,10 +520,7 @@ class ScaffoldState extends State<Scaffold>
         ),
       );
     }
-    return genActions([
-      for (final action in widget.statusActions) ElasticPress(child: action),
-      ...actions,
-    ], edge: AppBarActionEdge.container);
+    return genActions([...widget.statusActions, ...actions]);
   }
 
   Widget _buildBarSearch({required bool fills}) {
@@ -575,7 +545,7 @@ class ScaffoldState extends State<Scaffold>
       opacity: _searchOverBar,
       origin: _searchOrigin,
       fieldKey: _searchFieldKey,
-      searching: _isSearch,
+      searching: _searching.value,
       actions: actions,
       actionsWidth:
           buttonCount * TonalButtonSize.bar.button +
@@ -602,7 +572,7 @@ class ScaffoldState extends State<Scaffold>
           autofocus: true,
           controller: _textController,
           focusNode: _searchFocusNode,
-          onChanged: (value) => _appBarState.value?.onSearch(value),
+          onChanged: (value) => widget.searchState?.onSearch(value),
         ),
       ),
     );
@@ -618,7 +588,7 @@ class ScaffoldState extends State<Scaffold>
           appBar,
           if (barSearch)
             Positioned.fill(child: _buildBarSearch(fills: _searchFillsBar)),
-          if (_isSearch || _sorting)
+          if (_searching.value || _sorting)
             BackLayerScope(
               onBack: _handleExitAppBarLayer,
               child: const SizedBox.shrink(),
@@ -628,7 +598,7 @@ class ScaffoldState extends State<Scaffold>
     );
   }
 
-  PreferredSizeWidget _buildAppBar(VoidCallback? backAction, _SheetForm form) {
+  PreferredSizeWidget _buildAppBar(_SheetForm form) {
     final isCompact = form.isCompact;
     final isMobileView = ViewScope.isMobileOf(context);
     final pushed =
@@ -636,10 +606,7 @@ class ScaffoldState extends State<Scaffold>
         isMobileView &&
         ModalRoute.of(context)?.impliesAppBarDismissal == true;
     final compactTitle = isCompact || pushed;
-    final titleEndInset = appBarActionInset(
-      context,
-      isCompactBar(context, isMobileView),
-    );
+    final titleEndInset = appBarActionInset(context, isCompactBar(context));
     // Under a sheet the bar drops its actions, so none reads as the sheet's.
     final uncovered = ReverseAnimation(sheetCoverOf(context));
     final isNikkiTopPage = widget.backgroundColor == Colors.transparent;
@@ -652,17 +619,17 @@ class ScaffoldState extends State<Scaffold>
           ? palette.scrimBase
           : widget.backgroundColor,
       loading: _loadingNotifier,
-      listenable: Listenable.merge([_appBarState, _searchCovered]),
+      listenable: Listenable.merge([_searching, _searchCovered]),
       builder: (_) {
-        final searchState = _appBarState.value;
-        final leading = _buildLeading(backAction, pop: form.pop);
+        final searchState = widget.searchState;
+        final leading = _buildLeading(form.pop);
         final barSearch = searchState != null && !form.hasDockedSearch;
         final covered = barSearch && _searchCovered.value;
         final hidesBar = covered && _searchFillsBar;
         Widget underSearch(Widget child, Animation<double> opacity) => barSearch
             ? _UnderBarSearch(
                 opacity: opacity,
-                searching: _isSearch,
+                searching: _searching.value,
                 child: child,
               )
             : child;
@@ -737,20 +704,19 @@ class ScaffoldState extends State<Scaffold>
   @override
   Widget build(BuildContext context) {
     assert(widget.title != null || widget.titleWidget != null);
-    final backAction = widget.backAction;
     final form = _SheetForm.of(
       context,
       searchState: widget.searchState,
       searchInBar: widget.searchInBar,
       hasConfirmationAction: widget.confirmationAction != null,
     );
-    _searchFillsBar = isCompactBar(context, ViewScope.isMobileOf(context));
+    _searchFillsBar = isCompactBar(context);
     _searchDocked = form.hasDockedSearch;
     final keywords = widget.keywords;
     final header = widget.header;
     final docked = form.dockedSearch;
     return PrismScaffold(
-      bar: _buildAppBar(backAction, form),
+      bar: _buildAppBar(form),
       body: SortModeScope(sorting: _sorting, child: widget.body),
       headerListenable: keywords,
       headerBuilder: header != null
@@ -761,11 +727,7 @@ class ScaffoldState extends State<Scaffold>
                 ? null
                 : Padding(
                     padding: const EdgeInsets.only(top: 4, bottom: 16),
-                    child: _buildKeywordsBar(
-                      context,
-                      keywords.value,
-                      caption: widget.keywordsCaption,
-                    ),
+                    child: _KeywordStrip(keywords: keywords.value),
                   ),
       foot: docked == null
           ? null

@@ -47,15 +47,20 @@ if [[ "$TRIAL_BUILD" == true ]]; then
 fi
 verify_signer "$apk"
 echo "::notice::Verified NikkiClash v$UPGRADE_FROM signer, versionName=$BASE_VERSION versionCode=$code"
-for file in libcore_jni.so libconcord.so libconcord_tsnet.so; do
+for file in libcore_jni.so libbridge.so libconcord.so; do
   unzip -t "$apk" "lib/arm64-v8a/$file"
 done
+if unzip -Z1 "$apk" | grep -Fx "lib/arm64-v8a/libconcord_tsnet.so"; then
+  echo "::error::Unexpected old tsnet library"
+  exit 1
+fi
 unzip -p "$apk" lib/arm64-v8a/libcore_jni.so > "$RUNNER_TEMP/jni.so"
 unzip -p "$apk" lib/arm64-v8a/libconcord.so > "$RUNNER_TEMP/concord.so"
-unzip -p "$apk" 'classes*.dex' > "$RUNNER_TEMP/classes.dex"
+unzip -p "$apk" lib/arm64-v8a/libbridge.so > "$RUNNER_TEMP/bridge.so"
+readelf -Ws "$RUNNER_TEMP/bridge.so" > "$RUNNER_TEMP/bridge.symbols"
 readelf -Ws "$RUNNER_TEMP/jni.so" > "$RUNNER_TEMP/jni.symbols"
 readelf -Ws "$RUNNER_TEMP/concord.so" > "$RUNNER_TEMP/concord.symbols"
-for method in openSession sendFrame closeSession setPlatformHost adoptFd; do
+for method in openSession sendFrame closeSession openHost sendToHost closeHost setPlatformHost adoptFd; do
   grep -E "[[:space:]]Java_com_sqlpxc_clash341_core_mobile_Mobile_${method}$" "$RUNNER_TEMP/jni.symbols" || {
     echo "::error::Missing Android JNI export $method"
     exit 1
@@ -67,8 +72,11 @@ for symbol in start set_platform_host open_callback send close adopt_fd init_dar
     exit 1
   }
 done
-for value in 192.168.174.101/30 fd7a:3c91:e4b2::101/126 192.168.174.102 fd7a:3c91:e4b2::102; do
-  grep -aFq "$value" "$RUNNER_TEMP/classes.dex" || {
+for symbol in host_open host_send host_close; do
+  grep -E "[[:space:]]${symbol}$" "$RUNNER_TEMP/bridge.symbols" || exit 1
+done
+for value in 192.168.174.101/30 fd7a:3c91:e4b2::101/126; do
+  grep -aFq "$value" "$RUNNER_TEMP/bridge.so" || {
     echo "::error::Missing Android VPN parameter $value"
     exit 1
   }

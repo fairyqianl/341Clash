@@ -1,13 +1,8 @@
-import 'dart:convert';
 import 'dart:ffi' show Abi;
-import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:fl_clash/common/app_update.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../helpers/app_paths.dart';
 
 void main() {
   String? nameOn(Abi abi, {required bool replaceable}) {
@@ -93,70 +88,23 @@ void main() {
     );
   });
 
-  test('a portable Windows update never selects the installer', () {
-    const tag = 'v0.9.7.2';
-    const zip = 'NikkiClash-0.9.7.2-windows-amd64-portable.zip';
-    const setup = {'name': 'NikkiClash-0.9.7.2-windows-amd64-setup.exe'};
-    const files = [setup, {'name': zip}];
-    expect(
-      browserUpdateUri(tag, files, null, abi: Abi.windowsX64),
-      releaseAssetUri(tag, zip),
-    );
-    expect(
-      browserUpdateUri(tag, [setup], null, abi: Abi.windowsX64),
-      releasePageUri(tag),
-    );
-    expect(
-      browserUpdateUri(tag, files, null, abi: Abi.linuxX64),
-      releasePageUri(tag),
-    );
-  });
-
-  test('a test runner outside an app bundle has nothing to replace', () async {
-    await useAppPaths(Directory.systemTemp);
-    expect(selfUpdateAsset, isNull);
-  });
-
-  group('releaseChecksum', () {
-    const digest =
-        'ff6a953c0f5c12e6bdc97b49428b565b64c4a62d85e50081823ba297407529b1';
-
-    test('reads the entry sha256sum wrote for a file', () {
-      final sums =
-          '$digest  FlClash-0.9.5-android-arm64.apk\n'
-          '${'0' * 64}  FlClash-0.9.5-windows-amd64-setup.exe\n';
-
-      expect(releaseChecksum(sums, 'FlClash-0.9.5-android-arm64.apk'), digest);
-    });
-
-    test('accepts the binary marker, upper case and CRLF', () {
-      final sums = '${digest.toUpperCase()} *FlClash.apk\r\n';
-
-      expect(releaseChecksum(sums, 'FlClash.apk'), digest);
-    });
-
-    test('answers null for a file the listing does not name', () {
-      expect(releaseChecksum('$digest  other.apk\n', 'FlClash.apk'), isNull);
-      expect(releaseChecksum('not a listing', 'FlClash.apk'), isNull);
-    });
-  });
-
-  test('fileSha256 hashes the file on disk', () async {
-    final directory = await Directory.systemTemp.createTemp('app_update');
-    addTearDown(() => directory.delete(recursive: true));
-    final file = File('${directory.path}/package');
-    await file.writeAsString('package');
-
-    expect(
-      await fileSha256(file.path),
-      sha256.convert(utf8.encode('package')).toString(),
-    );
-  });
-
-  test('windowsUpdateArguments installs silently on behalf of a pid', () {
-    final arguments = windowsUpdateArguments(4242).split(' ');
-
-    expect(arguments, containsAll(['/SILENT', '/SUPPRESSMSGBOXES']));
-    expect(arguments, contains('/updatefrom=4242'));
+  test('browser downloads distinguish installed, portable and Android', () {
+    const tag = 'v0.9.8.1';
+    for (final (abi, installed, name) in [
+      (Abi.windowsX64, true, 'windows-amd64-setup.exe'),
+      (Abi.windowsX64, false, 'windows-amd64-portable.zip'),
+      (Abi.androidArm64, true, 'android-arm64.apk'),
+    ]) {
+      expect(
+        browserUpdateUri(tag, abi: abi, installed: installed),
+        releaseAssetUri(tag, 'NikkiClash-0.9.8.1-$name'),
+      );
+    }
+    for (final bad in ['nightly', 'v1.2.0+1', 'v1.2.0-beta-1']) {
+      expect(
+        browserUpdateUri(bad, abi: Abi.windowsX64, installed: true),
+        releasePageUri(bad),
+      );
+    }
   });
 }

@@ -11,13 +11,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers/core_mocks.dart';
-import '../helpers/database.dart';
+import '../helpers/host.dart';
+import '../helpers/shown_run.dart';
 import '../helpers/test_database_providers.dart';
 
 void main() {
-  setUp(useTestDatabase);
-
-  testWidgets('hidden group changes only prefetch the latest visible icons', (
+  hostWidgets('hidden group changes only prefetch the latest visible icons', (
     tester,
   ) async {
     const cover = 'https://example.com/cover.svg';
@@ -78,7 +77,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('background trim evicts icons without resetting sessions', (
+  hostWidgets('background trim evicts icons without resetting sessions', (
     tester,
   ) async {
     final mocks = coreMocks();
@@ -86,6 +85,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         isDeveloperBuildProvider.overrideWithValue(true),
+        runStateProvider.overrideWith(ShownRun.new),
         coreHandlerProvider.overrideWithValue(mocks.controller),
         iconSetsProvider.overrideWith(TestIconSets.new),
       ],
@@ -108,8 +108,7 @@ void main() {
       reads++;
       return Stream.value(Uint8List(1));
     };
-    final status = container.read(coreStatusProvider.notifier);
-    status.value = CoreStatus.connected;
+    container.shownRun.showCore(CoreStatus.connected);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -137,7 +136,7 @@ void main() {
 
     lifecycle(AppLifecycleState.resumed);
     await tester.pump();
-    status.value = CoreStatus.disconnected;
+    container.shownRun.showCore(CoreStatus.disconnected);
     lifecycle(AppLifecycleState.hidden);
     await tester.pump(delay);
     await precacheTargetIcons(icons);
@@ -145,7 +144,7 @@ void main() {
 
     lifecycle(AppLifecycleState.resumed);
     await tester.pump();
-    status.value = CoreStatus.connected;
+    container.shownRun.showCore(CoreStatus.connected);
     lifecycle(AppLifecycleState.hidden);
     lifecycle(AppLifecycleState.inactive);
     await tester.pumpWidget(const SizedBox());

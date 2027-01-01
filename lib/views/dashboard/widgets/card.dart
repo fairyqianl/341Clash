@@ -106,6 +106,7 @@ class DashboardCardHeader extends StatelessWidget {
     required this.title,
     this.leading = const [],
     this.trailing = const [],
+    this.trailingGap = 8,
     this.chevron = false,
     this.scalesDown = false,
   });
@@ -120,6 +121,7 @@ class DashboardCardHeader extends StatelessWidget {
   /// Sits right after the title, before the space that pushes [trailing] out.
   final List<Widget> leading;
   final List<Widget> trailing;
+  final double trailingGap;
   final bool chevron;
 
   /// A title and [leading] too wide for the row shrink together, where
@@ -179,6 +181,7 @@ class DashboardCardHeader extends StatelessWidget {
             child: end.isEmpty
                 ? start
                 : DashboardCappedRow(
+                    spacing: trailingGap,
                     start: start,
                     end: Row(
                       mainAxisSize: MainAxisSize.min,

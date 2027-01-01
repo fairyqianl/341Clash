@@ -34,15 +34,16 @@ void main() {
     expect(defaults, contains('APP_NAME = "$appName"'));
     const service = 'android/service/src/main/java/com/sqlpxc/clash341/service';
     final vpn = _read('$service/VpnService.kt');
-    expect(vpn, contains('options.configureTun('));
+    expect(vpn, contains('options.tunnel.install('));
     expect(vpn, contains('builder.addRoute(ip, prefix)'));
-    final tun = _read('$service/models/TunAddresses.kt');
-    expect(tun, contains('var needsRoute = true'));
-    expect(tun, contains('endpoint.cover(ip, prefix)'));
-    expect(tun, contains('addRoute(endpoint.dns, endpoint.dns.address.size * 8)'));
+    final tun = _read('services/host/src/recipe/vpn.rs');
+    expect(tun, contains('(!android && text == default)'));
+    expect(tun, contains('routes.iter().any(leads_there)'));
+    expect(tun, contains('routes.push(format!("{server}/{bits}"))'));
   });
 
   test('Windows packaging and native clients share a service and pipe', () {
+    const appHelperService = NikkiIdentity.helper;
     final build = _yaml('build_config.yaml');
     expect(build['product_name'], appName);
     expect(coreFileName, NikkiIdentity.core);
@@ -61,13 +62,15 @@ void main() {
     const helper = 'services/helper/src/service';
     final names = _read('services/helper/names.txt');
     expect(names, contains('HELPER_SERVICE_NAME=$appHelperService'));
-    expect(names, contains('HELPER_PORT_KEY=$helperPortKey'));
+    expect(names, contains(r'HELPER_PORT_KEY=SYSTEM\CurrentControlSet\Services\NikkiClashHelperService\Runtime'));
     final prefix = NikkiIdentity.pipePrefix;
     final hub = _read('$helper/protocol.rs');
-    expect(hub, contains('CORE_PIPE_PREFIX: &str = r"$prefix"'));
-    expect(windowsPipeName, startsWith(prefix));
-    final suffix = windowsPipeName.substring(prefix.length);
-    expect(suffix, matches(RegExp(r'^[0-9a-f]{32}$')));
+    expect(hub, contains('CORE_PIPE_PREFIX: &str = env!("HELPER_CORE_PIPE")'));
+    expect(names, contains('HELPER_CORE_PIPE=$prefix'));
+    const desktop = 'services/host/src/desktop';
+    expect(_read('$desktop/system/windows.rs'), contains('env!("HELPER_CORE_PIPE")'));
+    expect(_read('$desktop/session.rs'), contains('format!("{:032x}", rand::rng().random::<u128>())'));
+    expect(_read('services/door/src/resident/windows.rs'), contains(r'com.sqlpxc\NikkiClash'));
   });
 
   test('every registered Nikki image is present and bundled', () {
