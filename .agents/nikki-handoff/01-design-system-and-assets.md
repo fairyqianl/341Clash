@@ -8,7 +8,7 @@ Android 与 Windows 共用同一套**绘本卡通珠宝琉璃风**，不退回�
 - **深色模式（Dark）**：暮光烟梅色半透明琉璃渐变底 + 玫瑰金/香槟金细描边 + 珠光象牙白文字（`#FAF4FF`）。
 - **纯黑暗色（Pure Black Dark）**：深邃底色（`#0A0712`）配收敛柔金描边。
 - **设计 Token 唯一源**：[`lib/ui/nikki/nikki_palette.dart`](../../lib/ui/nikki/nikki_palette.dart)（通过 `NikkiPalette.of(context)` 获取，所有新增组件优先复用这里的色板与渐变）。
-- **默认主题色迁移**沿用樱花玫瑰粉 `0xFFE16A98`。色值由 [`lib/common/nikki_identity.dart`](../../lib/common/nikki_identity.dart) 提供，`defaultPrimaryColor` 保留原调用入口。[`lib/nikki/upgrades.dart`](../../lib/nikki/upgrades.dart) 的第 6 步只迁移已知旧版默认蓝，保留其他自选主色。
+- **默认主题色迁移**沿用樱花玫瑰粉 `0xFFE16A98`。色值由 [`lib/common/nikki_identity.dart`](../../lib/common/nikki_identity.dart) 提供，`defaultPrimaryColor` 保留原调用入口。[Host 设置迁移](../../services/host/src/settings/upgrades.rs) 的第 6 步只迁移已知旧版默认蓝，保留其他自选主色。
 
 ---
 

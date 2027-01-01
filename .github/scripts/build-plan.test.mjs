@@ -5,10 +5,11 @@ import { buildPlan } from './build-plan.mjs';
 
 const workflow = readFileSync(new URL('../workflows/build-android-arm64.yml', import.meta.url), 'utf8');
 const trial = /^ +-[ ]&trial (\S+)/m.exec(workflow)?.[1];
+const baseVersion = '1.2.3';
 const env = {
   GITHUB_REF: 'refs/heads/codex/nikki-clash',
   TRIAL_BRANCH: trial,
-  UPGRADE_FROM: '1.2.3.11',
+  UPGRADE_FROM: baseVersion + '.11',
   GITHUB_EVENT_NAME: 'push',
   GITHUB_SHA: 'a'.repeat(40),
 };
@@ -16,7 +17,7 @@ const manual = { GITHUB_EVENT_NAME: 'workflow_dispatch', INPUT_PUBLISH: 'true' }
 const trialRef = 'refs/heads/' + trial;
 const tags = ['v1.2.3.2', 'v1.2.3.11', 'v1.2.3.33-pre', 'v1.2.4.1'];
 const plan = (options, commit = env.GITHUB_SHA) =>
-  buildPlan({ ...env, ...options }, '1.2.3', tags, () => commit);
+  buildPlan({ ...env, ...options }, baseVersion, tags, () => commit);
 
 test('only an approved branch reaches a plan, only development can publish', () => {
   assert.ok(trial && workflow.includes("github.ref == '" + trialRef + "'"));
@@ -87,11 +88,12 @@ test('single-platform markers only apply to trial pushes, tests cannot sign', ()
 test('a new single-platform build saves artifacts, a repair requires the tagged commit', () => {
   const single = { ...manual, INPUT_PLATFORMS: 'windows' };
   assert.equal(plan(single).should_publish, false);
-  const repair = { ...single, INPUT_TAG: '1.2.3.11' };
+  const repair = { ...single, INPUT_TAG: env.UPGRADE_FROM };
   const result = plan(repair);
   assert.ok(result.should_publish && result.repair && result.build_windows && !result.build_android);
   assert.throws(() => plan(repair, 'b'.repeat(40)), /different commit/);
-  for (const INPUT_TAG of ['v1.2.3.0', '1.2.3.1000', '1.2.4.5', '1.2.3.7\nextra']) {
+  const other = 'v1.2.4.5';
+  for (const INPUT_TAG of ['v1.2.3.0', baseVersion + '.1000', other, other.slice(1), baseVersion + '.7\nextra']) {
     assert.throws(() => plan({ ...manual, INPUT_TAG }), /Expected/);
   }
 });

@@ -67,18 +67,12 @@ Windows 的 `Tun.device` 默认取 `appName`。修改网卡名时同步检查[�
 
 - 已发布的 v0.9.5.5 在 Go 层覆盖 Windows 网卡地址。自 v0.9.6.1 起改用下面的 Concord 补丁，保留原 Fake-IP 池和路由排除项。
 - IPv4 使用 `192.168.174.101/30`。仅将单个上游默认 IPv6 地址替换为 `fd7a:3c91:e4b2::101/126`。IPv6 关闭、空列表和其他自定义地址不动。v0.9.5.5 启用默认 DNS 时 [sing-tun](https://github.com/MetaCubeX/sing-tun/blob/v0.4.29/tun.go#L163-L193) 取相邻地址 `192.168.174.102` 和 `fd7a:3c91:e4b2::102`。Windows 通过虚拟网卡直连子网到达 DNS，不套用 Android 的 VPN 路由 API。
-- [协议注册](../../plugins/native/rust/src/launch/windows.rs) 尊重已有 `clash`、`clashmeta`、`flclash` 处理程序，只注册空缺项或修复已失效的本程序路径。[系统代理](../../plugins/native/rust/src/proxy/windows.rs) 按 LAN 和拨号连接分别记录写入成功的设置，退出及注销时核对模式、服务器及绕过列表或 PAC URL。两程序写入完全一致的值时无法区分所有者。安装器另起进程判断失效代理，缺少进程内记录，不能凭本机端口无监听判定归属。强退残留与误清其他客户端仍需隔离实测。
-- 安装及卸载按 `launch/entries.rs` 的完整命令识别本机启动项和 URL 处理程序，限定为同目录的主程序，进程筛选也只匹配当前安装目录的三个可执行文件。其他程序的参数含安装目录、子目录有便携副本或自定义参数时不应改写。静默更新仅在提权启动失败时可直接提示，安装器已经启动不代表后续安装成功。
+- [协议注册](../../services/host/src/desktop/links/windows.rs) 尊重已有 `clash`、`clashmeta`、`flclash` 处理程序，只注册空缺项或修复已失效的本程序路径。[系统代理](../../services/host/src/desktop/proxy/windows.rs) 按 LAN 和拨号连接分别记录写入成功的设置，退出及注销时核对模式、服务器及绕过列表或 PAC URL。两程序写入完全一致的值时无法区分所有者。安装器另起进程判断失效代理，缺少进程内记录，不能凭本机端口无监听判定归属。强退残留与误清其他客户端仍需隔离实测。
+- 安装和卸载按安装目录、启动命令及协议归属识别本程序。其他程序的参数含安装目录、子目录有便携副本或自定义参数时不应改写。旧版静默升级只在提权启动失败时可直接提示，安装器已经启动不代表后续安装成功。
 
-- 网络变化判定沿用[上游 250ac34](https://github.com/concord-net/FlClash/commit/250ac34443a41bacb0489e3f6c8094e5e6852edd) 的修复。[地址集合](../../plugins/native/rust/src/network/facts.rs) 忽略 `2001:0::/32` 的 Teredo 刷新，避免触发不必要的会话重置。局域网地址或有效默认路由变化仍需上报。同步新版时保留上游测试，勿重复打补丁。
+- [地址集合](../../services/host/src/desktop/network/facts.rs) 忽略 `2001:0::/32` 的 Teredo 刷新，局域网地址或有效默认路由变化仍需上报。
 
-### FlClash v0.9.6 隔离试编
-
-试编 #9 在 Release 目录验证了主程序、核心、Helper 和 `concord_tsnet.dll`，并核对两层 SHA-256 和核心内双栈网卡地址。统一工作流 #29 在临时 Windows 环境先安装 `v0.9.5.5`，再静默升级至 `0.9.6.1`，将安装目录和便携包内的 360 个文件逐一与构建目录比对，验证版本及静默卸载。未在用户机器安装服务、创建网卡或接管系统代理。
-
-- Windows Helper 协议由 8 升到 10，Dart 客户端和服务要同版。上游将管道校验从 `hub.rs` 移至 `services/helper/src/service/protocol.rs`，服务名和注册表键来自 `services/helper/names.txt`。后续同步仍须核对 `artifact_set.dart`、`coreFileName`、CMake 和 Inno 的服务、进程及卸载目录。保留暖暖版独立标识，不能让安装器清理原版数据。
-- 已在上游正式便携包内核对 `concord_tsnet.dll` 的 SHA-256 嵌入 Core，Core 的 SHA-256 嵌入 Helper。按 DLL → Core → Helper 的顺序固定最终字节，签名后重核摘要，检查 `tool/src/package/tsnet_pin.dart` 和构建参数 `CORE_LIBRARY`。
-- Concord 的 `crates/engine/src/apply.rs` 用 `inet4_of(profile.dns.fake_ip_range)` 推导 IPv4，单改默认值无法覆盖自定义地址池。[临时测试](upstream/nikki_probe.rs) 在 `options_of` 之后模拟覆盖 Windows 地址，调用 `plan_desktop(Os::Windows, ...)` 核验网关。启用自动路由时，`crates/tun/src/device/windows.rs` 取 `next_host()` 配置 DNS。[试编补丁](../../tool/nikki/windows-tun.patch) 在 `crates/engine/src/engine/tun.rs` 的 `reconcile_tun` 中仅对 Windows 生效，保留自定义 IPv6。v0.9.7 的选项构造多传入 `ResourceProfile`，更新补丁时一并核对临时测试。补丁由 [windows-tun.mjs](../../tool/nikki/windows-tun.mjs) 统一管理：先核对 `pin.json` 的 Concord 提交，再区分未应用、完整应用、部分应用和本地修改，幂等应用工作树补丁且不改子模块提交指针。CI 的 meta 任务和 `tool/package.dart` 的 Windows 构建都调用它；`package.dart --dry-run` 不执行该步骤。直接 `flutter build windows` 前先在仓库根目录执行 `node tool/nikki/windows-tun.mjs`，确保 Node.js 和 Git 在 PATH 中。Windows CMake 在 `flutter_assemble` 前运行同一脚本的 `--check` 只读模式，缺补丁或版本不符就终止，不自动改工作树。`--dry-run` 仅报告预期操作，不能用来拦截漏补丁。更换核心版本时先重跑脚本，再检查成品地址与真实路由。
+旧版使用独立 tsnet 动态库的核验过程见[历史记录](CHANGELOG.md)。本轮试编需要验证旧 DLL 已清除、Core 与 Helper 摘要匹配。
 
 ## 5. Windows 真机待核验清单
 

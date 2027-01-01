@@ -97,7 +97,7 @@ List<String> publicHosts(String line) => [
 bool _reserved(InternetAddress address) {
   final [a, b, c, _] = address.rawAddress;
   return _publicResolvers.contains(address.address) ||
-      address.address == '0.0.0.0' ||
+      a == 0 ||
       a == 10 ||
       a == 127 ||
       a >= 224 ||
@@ -207,6 +207,7 @@ void main() {
 
   test('reports a public host unless it is reserved or a resolver', () {
     expect(publicHosts('server: 45.77.10.3'), hasLength(1));
+    expect(publicHosts('build: 0.9.7.2 server: 1.2.3.4'), hasLength(1));
     for (final line in [
       'server: 192.0.2.1, 198.51.100.7, 203.0.113.9',
       'nameserver: [223.5.5.5, 8.8.8.8]',

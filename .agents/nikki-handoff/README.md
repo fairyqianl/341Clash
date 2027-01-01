@@ -27,15 +27,13 @@
 | 项目 | 当前状态 |
 | --- | --- |
 | 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，检查更新无需 Token，确认后交给浏览器下载） |
-| 上游主线基线 | 正式开发线已对齐 FlClash `v0.9.7`（`d488ab6`），`pubspec.yaml` 为 `0.9.7+2026110401`；原版备用分支 `main` / `codex/341clash-v0.9.5` 保持 `v0.9.5`（`deba70d`）。同步下一版先看[版本发现和预演](03-build-versioning-and-release.md)。预演使用 `candidate.json`，正式构建使用 `pin.json`。 |
-| 隔离试编 | `codex/nikki-concord-097` 对齐 FlClash `v0.9.7`（`d488ab6`）、Concord `75f4014`、Prism UI `c661c80` 和 Flutter `3.50.3`。当前试编升级起点为 `v0.9.7.1`。旧试编线 `codex/nikki-concord-096` 保留在 `9a83310`。见 [03 §5](03-build-versioning-and-release.md)。 |
-| 试编结果 | [#47](https://github.com/fairyqianl/341Clash/actions/runs/51982188234) 在 `0ae30ec` 通过定向回归、双端打包、Windows 从 v0.9.7.1 覆盖安装和统一成品校验。 |
+| 上游主线基线 | 正式开发线对齐 FlClash `v0.9.7`。隔离分支试编 [FlClash v0.9.8-pre.1+2](https://github.com/concord-net/FlClash/releases/tag/v0.9.8-pre.1%2B2)。上游提交和 Concord 以 [构建锁](upstream/pin.json) 为准，预演使用 [候选锁](upstream/candidate.json)。 |
+| 隔离试编 | `codex/nikki-concord-098`。仅在此分支使用新 Host 架构。升级起点为 `v0.9.7.2`。见 [03 §5](03-build-versioning-and-release.md)。未获确认不得合入或发布。 |
 | 签名打包 | [统一工作流 #48](https://github.com/fairyqianl/341Clash/actions/runs/51985422666) 通过双端打包，发布 [v0.9.7.2 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.7.2)。三份资产已复算 SHA-256，见 [03 §5](03-build-versioning-and-release.md)。 |
-| 定制入口 | [品牌与隔离标识](../../lib/common/nikki_identity.dart)、[一次性配置迁移](../../lib/nikki/upgrades.dart)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络默认值](../../android/common/src/main/java/com/sqlpxc/clash341/common/NikkiDefaults.kt)。纯展示组件保留在 `lib/ui/nikki/`。 |
-| 原版备用分支 | `main`（`603aa66`）/ `codex/341clash-v0.9.5` —— 原版 `341Clash`（Android `com.sqlpxc.clash341`）；平时保持冻结，仅在原版出问题需重编时使用 |
+| 定制入口 | [品牌与隔离标识](../../lib/common/nikki_identity.dart)、[设置迁移](../../services/host/src/settings/upgrades.rs)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络配置](../../services/host/src/recipe/vpn.rs)。纯展示组件保留在 `lib/ui/nikki/`。 |
+| 原版备用分支 | `main` 和 `codex/341clash-v0.9.5` 保持冻结。原版 Android 标识为 `com.sqlpxc.clash341`。 |
 | 当前活跃分支 | **`codex/nikki-clash`** —— Android + Windows 双端持续更新线（小范围自用） |
-| 最新功能提交 | `0ae30ec` 快进合入后，`5da9907` 记录试编并发版。出口国旗和核心状态统一使用花庭配色，Android、Windows 更新由默认浏览器下载。设置迁移仍为 9，数据库仍为 schema 27。见[里程碑](04-pitfalls-and-changelog.md)。 |
-| 已发布 Pre-release | `v0.9.5`（`43f8b0f`，Android）→ `v0.9.5.1`（`8f683d8`，Android）→ `v0.9.5.2`（`7c18f03`，开始双端统一发布）→ `v0.9.5.3`（`f38a0cf`）→ `v0.9.5.4`（`de1ffe5`）→ `v0.9.5.5`（`44cd3ac`）→ `v0.9.6.1`（`8c378ac`）→ `v0.9.6.2`（`4b4d6e4`）→ `v0.9.7.1`（`79b91c0`，FlClash `v0.9.7` / Concord `75f4014`）→ **`v0.9.7.2`**（`5da9907`，Android ARM64 + Windows AMD64） |
+| 已发布版本 | [v0.9.7.2](CHANGELOG.md) 保留花庭国旗与状态样式，Android 和 Windows 更新均使用默认浏览器下载。历史包摘要、试编记录和版本演进见[归档](CHANGELOG.md)。 |
 | Android 标识 | `applicationId = "com.sqlpxc.nikkiclash"`；Kotlin `namespace` 与 MethodChannel 保持 `com.sqlpxc.clash341` |
 | Windows 标识 | `NikkiClash.exe` / `NikkiClashCore.exe` / `NikkiClashHelperService` / `\\.\pipe\NikkiClashCore_*` / `com.sqlpxc\NikkiClash` / Inno `app_id = 9E4A2D18-7B3F-4C6E-A195-3D8F6B2E40C7` |
 | 统一 CI 文件 | [`.github/workflows/build-android-arm64.yml`](../../.github/workflows/build-android-arm64.yml)。回归用 `[test only]` 或 `platforms=tests`，详见 [03 §3](03-build-versioning-and-release.md)。 |
@@ -54,7 +52,7 @@
 - **无本地编译器时的防错铁律**：
   1. 任何新增或引用的 Dart / Kotlin / Rust / Go / Inno Setup 符号、参数名、可空性与返回值类型，**必须先读真实源码确认，绝不凭记忆猜测**。
   2. 推送前做括号配平检查（`{}` / `()` / `[]`）与 `git diff` 逐行复核。
-  3. **严禁直接增删 `@freezed` / `@riverpod` 模型字段**（本机无 `build_runner`）；新增一次性设置在 `lib/nikki/upgrades.dart` 追加空闲编号，并在 [`lib/database/migration.dart`](../../lib/database/migration.dart) 同步 `upgradeVersion`。同步上游时先看 [重号记录](04-pitfalls-and-changelog.md)，保留已发布的 6 和 7。
+  3. 模型与生成代码遵循根目录规则。本机无生成工具链。一次性设置在 [Host 迁移表](../../services/host/src/settings/upgrades.rs) 核对步骤与编号，保留 6 和 7 的既有语义。
   4. **发布流程**忽略 Markdown、`.agents/**` 和独立验证工作流。仅运行测试时，在推送的最后一条提交信息中添加 `[test only]`，详见 [03 §3](03-build-versioning-and-release.md)。手动编译可取消勾选 `publish_release`。
 
 ---
