@@ -18,23 +18,7 @@ import '../helpers/test_profiles.dart';
 import '../helpers/host_scaffold.dart';
 import 'package:prism_ui/prism_ui.dart' hide ListHeader;
 
-class _RecordingProxiesAction extends ProxiesAction {
-  static final List<String> tested = [];
-
-  @override
-  Future<void> delayTestPageGroup(
-    String groupName, {
-    bool matchSearch = true,
-  }) async {
-    tested.add(groupName);
-  }
-}
-
-Group _group(String name, int count) => Group(
-  type: GroupType.Selector,
-  name: name,
-  all: [for (var i = 0; i < count; i++) Proxy(name: '$name-$i', type: 'ss')],
-);
+part 'proxies_list_fixtures.dart';
 
 void main() {
   late ProviderContainer container;

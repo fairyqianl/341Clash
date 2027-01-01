@@ -688,38 +688,24 @@ class _GroupIcon extends ConsumerWidget {
     final iconStyle = ref.watch(
       proxiesStyleSettingProvider.select((state) => state.iconStyle),
     );
-    return switch (iconStyle) {
-      ProxiesIconStyle.filled => LayoutBuilder(
-        builder: (_, constraints) {
-          return Container(
-            margin: const EdgeInsets.only(right: 12),
-            child: NikkiGroupBadge(
-              name: name,
-              groupType: groupType,
-              indexHint: indexHint,
-              size: constraints.maxHeight,
-            ),
-          );
-        },
-      ),
-      ProxiesIconStyle.plain => Container(
-        margin: const EdgeInsets.only(left: 2, right: 10),
-        child: LayoutBuilder(
-          builder: (_, constraints) {
-            return NikkiGroupBadge(
-              name: name,
-              groupType: groupType,
-              indexHint: indexHint,
-              size: constraints.maxHeight,
-              plain: true,
-            );
-          },
+    if (iconStyle == ProxiesIconStyle.hidden) {
+      return const SizedBox(width: 4);
+    }
+    final plain = iconStyle == ProxiesIconStyle.plain;
+    return Container(
+      margin: plain
+          ? const EdgeInsets.only(left: 2, right: 10)
+          : const EdgeInsets.only(right: 12),
+      child: LayoutBuilder(
+        builder: (_, constraints) => NikkiGroupBadge(
+          name: name,
+          groupType: groupType,
+          indexHint: indexHint,
+          size: constraints.maxHeight,
+          plain: plain,
         ),
       ),
-      // Lines the title up with the proxy card names below, which sit at the
-      // row inset plus the card padding.
-      ProxiesIconStyle.hidden => const SizedBox(width: 4),
-    };
+    );
   }
 }
 

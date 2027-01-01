@@ -1,7 +1,5 @@
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -27,12 +25,8 @@ void main() {
     expect(hook, contains("'CORE_SHA256': coreSha256"));
     final hub = File('services/helper/src/service/hub.rs').readAsStringSync();
     expect(hub, contains('EXPECTED_CORE_SHA256'));
-    final digest = sha256.convert(utf8.encode('core')).toString();
-    final pinned = utf8.encode('helper $digest');
-    expect(latin1.decode(pinned), contains(digest));
-    expect(
-      latin1.decode(pinned),
-      isNot(contains(sha256.convert(utf8.encode('rebuilt')).toString())),
-    );
+    expect(hub, contains('ping_params.core_sha256 != EXPECTED_CORE_SHA256'));
+    expect(hub, contains('fn ping_rejects_a_core_sha256_that_does_not_match()'));
+    expect(check, contains('services/helper/Cargo.toml --features windows-service'));
   });
 }
