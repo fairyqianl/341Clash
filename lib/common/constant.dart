@@ -80,7 +80,6 @@ const mitmModuleUserAgents = {
 const localhost = '127.0.0.1';
 const bootRecordKey = 'boot_record';
 const sharedStateKey = 'sharedState';
-const hostCredentialKey = 'host_credential';
 // Keep the in-app updater on the personal repository, never upstream FlClash.
 const repository = 'fairyqianl/341Clash';
 const maxMobileWidth = 600;

@@ -214,11 +214,20 @@ void main() {
 
       expect(label('P1'), findsOneWidget);
       expect(label('P2'), findsNothing);
+      final traffic = find.text('42 GB / 100 GB');
+      final expiry = find.text('30 days left');
       expectOnOneRow(
         tester,
-        find.text('42 GB / 100 GB'),
-        find.text('30 days left'),
+        !density.isDesktop
+            ? traffic
+            : density.isCompact
+            ? label('P1')
+            : find.textContaining('5 minutes ago'),
+        expiry,
       );
+      if (density.isDesktop) {
+        expect(tester.getTopLeft(traffic).dy, greaterThan(tester.getCenter(expiry).dy));
+      }
       expect(find.text('Groups'), findsNothing);
       expect(find.byTooltip('Update'), findsOneWidget);
       expect(find.byTooltip('Switch profile'), findsOneWidget);
@@ -226,11 +235,15 @@ void main() {
     });
 
     testWidgets('a ${density.name} card without a quota shows the counts, '
-        'and the days left beside the name', (tester) async {
+        'and the days left beside the profile details', (tester) async {
       setUpProfiles([_profile(1, info: quota(total: 0))]);
       await pumpAt(tester);
 
-      expectOnOneRow(tester, label('P1'), find.text('30 days left'));
+      expectOnOneRow(
+        tester,
+        density.isCompact ? label('P1') : find.textContaining('5 minutes ago'),
+        find.text('30 days left'),
+      );
       expect(find.text('Groups'), findsOneWidget);
       expect(find.textContaining(' GB'), findsNothing);
       expect(find.byTooltip('Update'), findsNothing);
@@ -423,7 +436,9 @@ void main() {
 
     await pumpDesktopCard(tester);
     expect(find.text('—'), findsNWidgets(3));
-    expect(spokenStats(), ['—', 'Groups', '—', 'Proxies', '—', 'Rules']);
+    expect(spokenStats(), [
+      '5 minutes ago', 'Local', '—', 'Groups', '—', 'Proxies', '—', 'Rules',
+    ]);
     expectAlignedStats(tester, [
       for (var i = 0; i < 3; i++) find.text('—').at(i),
     ]);
@@ -439,7 +454,9 @@ void main() {
       find.text(dashboardCount(2048)),
       find.text('9'),
     ]);
-    expect(spokenStats(), ['4', 'Groups', '2,048', 'Proxies', '9', 'Rules']);
+    expect(spokenStats(), [
+      '5 minutes ago', 'Local', '4', 'Groups', '2,048', 'Proxies', '9', 'Rules',
+    ]);
     expect(find.text(dashboardCount(2048)), findsOneWidget);
     expect(find.text('9'), findsOneWidget);
     expect(tester.takeException(), isNull);

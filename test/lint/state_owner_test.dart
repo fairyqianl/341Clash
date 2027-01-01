@@ -83,14 +83,14 @@ void main() {
 
   test('Android reads no setting itself and hands over what the app does', () {
     final read = File(
-      'android/app/src/main/kotlin/com/follow/clash/Ext.kt',
+      'android/app/src/main/kotlin/com/sqlpxc/clash341/Ext.kt',
     ).readAsStringSync();
     final keys = RegExp(r'getString\("flutter\.(\w+)"').allMatches(read);
     expect({for (final key in keys) key[1]}, {'sharedState'});
     final hosted = [
       for (final (path, list) in const [
         (
-          'android/app/src/main/kotlin/com/follow/clash/HostLink.kt',
+          'android/app/src/main/kotlin/com/sqlpxc/clash341/HostLink.kt',
           r'HOSTED = listOf\(([^)]*)\)',
         ),
         ('lib/common/preferences.dart', r'_hostedKeys = \[([^\]]*)\]'),

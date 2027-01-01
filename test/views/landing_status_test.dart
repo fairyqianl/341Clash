@@ -127,9 +127,7 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      IconButton button() => tester.widget<IconButton>(
-        find.ancestor(of: plane(), matching: find.byType(IconButton)),
-      );
+      ({String? tooltip, VoidCallback? onPressed}) button() => jewelAction(tester, plane());
       Color? color() => tester.widget<GlyphIcon>(plane()).color;
 
       await show(const {}, null);
@@ -189,9 +187,7 @@ void main() {
         expect(plane(), findsNothing, reason: '$profileType');
 
         await show(profileType, links: const {'H': _home});
-        final button = tester.widget<IconButton>(
-          find.ancestor(of: plane(), matching: find.byType(IconButton)),
-        );
+        final button = jewelAction(tester, plane());
         expect(button.onPressed, isNull, reason: '$profileType');
       }
 

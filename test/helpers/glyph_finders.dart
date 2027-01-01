@@ -1,4 +1,6 @@
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
+import 'package:flutter/widgets.dart' show VoidCallback, Widget;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart';
 
@@ -10,6 +12,26 @@ extension GlyphFinders on CommonFinders {
 
   Finder widgetWithGlyph(Type widgetType, Glyph glyph) =>
       ancestor(of: byGlyph(glyph), matching: byType(widgetType));
+}
+
+({String? tooltip, VoidCallback? onPressed}) jewelAction(
+  WidgetTester tester,
+  Finder icon,
+) {
+  final button = tester.widget<Widget>(
+    find.ancestor(
+      of: icon,
+      matching: find.byWidgetPredicate(
+        (w) => w is NikkiJewelGroupItem || w is NikkiJewelButton,
+      ),
+    ),
+  );
+  return switch (button) {
+    NikkiJewelGroupItem(:final tooltip, :final onPressed) ||
+    NikkiJewelButton(:final tooltip, :final onPressed) =>
+      (tooltip: tooltip, onPressed: onPressed),
+    _ => throw StateError('Missing jewel action'),
+  };
 }
 
 void expectVariedGlyphSections(

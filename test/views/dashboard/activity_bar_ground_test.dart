@@ -7,6 +7,7 @@ import 'package:fl_clash/host/run.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
+import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/views/dashboard/widgets/activity_bar.dart';
 import 'package:fl_clash/views/dashboard/widgets/live_status.dart';
 import 'package:fl_clash/views/dashboard/widgets/live_status_deck.dart';
@@ -184,10 +185,16 @@ void main() {
         for (final button in buttons) edgeOf(tester, button),
         edit + const Offset(4, 0),
       ]);
-      expect(drawn, [
-        for (final _ in buttons) scheme.chromeSurface,
-        SurfaceLevel.card.colorOf(scheme),
-      ]);
+      expect(drawn.take(buttons.length), everyElement(scheme.chromeSurface));
+      final jewel = find.byType(NikkiJewelButton);
+      final decorations = tester.widgetList<DecoratedBox>(
+        find.descendant(of: jewel, matching: find.byType(DecoratedBox)),
+      );
+      expect(
+        decorations.map((box) => box.decoration).whereType<BoxDecoration>()
+            .map((box) => box.gradient),
+        contains(NikkiPalette.of(context).jewelButtonGradient),
+      );
       expect(drawn.last, isNot(drawn.first));
       for (final button in buttons) {
         expect(lookOf(tester, button), scheme.chromeSurface);

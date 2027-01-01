@@ -109,9 +109,12 @@ class ProfilesCard extends ConsumerWidget {
       onTap: mobile || profile == null
           ? () => _openProfile(context, profile)
           : null,
-      child: mobile && usage != null
-          ? _mobileQuota(context, profile, usage, switchable, sync, end)
-          : _details(context, profile, usage, switchable, sync, end, endText),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: mobile ? 125 : 0),
+        child: mobile && usage != null
+            ? _mobileQuota(context, profile, usage, switchable, sync, end)
+            : _details(context, profile, usage, switchable, sync, end, endText),
+      ),
     );
   }
 
@@ -125,18 +128,41 @@ class ProfilesCard extends ConsumerWidget {
   ) {
     final appLocalizations = context.appLocalizations;
     final label = DashboardText.label(context);
+    final traffic = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerEnd,
+      child: Text(
+        '${dashboardTraffic(usage.used)} / ${dashboardTraffic(usage.total)}',
+        maxLines: 1,
+        style: label,
+      ),
+    );
+    final percent = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(
+        '${usage.share.percentText} ${appLocalizations.usedShort}',
+        maxLines: 1,
+        style: AppTextStyle.caption1.of(context, emphasized: true).toTabular
+            .copyWith(color: NikkiPalette.of(context).inkPrimary),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Row(
           spacing: 8,
           children: [
             const NikkiMicroIcon(NikkiAssets.iconProfiles, size: 19),
-            Text(
-              appLocalizations.profile,
-              maxLines: 1,
-              style: DashboardText.mobileCardTitle(context),
+            Flexible(
+              child: Text(
+                appLocalizations.profile,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DashboardText.mobileCardTitle(context),
+              ),
             ),
             Expanded(
               child: Align(
@@ -174,30 +200,28 @@ class ProfilesCard extends ConsumerWidget {
           warn: usage.share >= _nearlyUsedShare,
         ),
         const SizedBox(height: 4),
-        Row(
-          spacing: 8,
-          children: [
-            Text(
-              '${usage.share.percentText} ${appLocalizations.usedShort}',
-              maxLines: 1,
-              style: AppTextStyle.caption1
-                  .of(context, emphasized: true)
-                  .toTabular
-                  .copyWith(
-                    color: NikkiPalette.of(context).inkPrimary,
-                  ),
-            ),
-            Expanded(
-              child: Text(
-                '${dashboardTraffic(usage.used)} / ${dashboardTraffic(usage.total)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: label,
-              ),
-            ),
-            ?end,
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 240 && end != null) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DashboardCappedRow(start: percent, end: end),
+                  traffic,
+                ],
+              );
+            }
+            final summary = Row(
+              spacing: 8,
+              children: [
+                Flexible(child: percent),
+                Expanded(flex: 2, child: traffic),
+              ],
+            );
+            return end == null
+                ? summary
+                : DashboardCappedRow(start: summary, end: end, share: 0.35);
+          },
         ),
       ],
     );
@@ -311,7 +335,7 @@ class ProfilesCard extends ConsumerWidget {
               );
             },
           ),
-        if (mobile) const SizedBox(height: 14) else const Spacer(),
+        if (mobile) SizedBox(height: profile == null ? 14 : 6) else const Spacer(),
         if (profile == null)
           _AddProfileButton(compact: compact)
         else if (usage != null)

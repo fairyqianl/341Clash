@@ -191,7 +191,7 @@ Widget _barButton(IconButtonData data, {Widget? icon}) => ElasticPress(
 Widget _nikkiBarButton(IconButtonData data, {Widget? icon}) {
   final childIcon = data.isLoading
       ? const ActivityIndicator(size: 18)
-      : (icon ?? NikkiAppBarGlyph(data.glyph));
+      : (icon ?? data.dotted ?? NikkiAppBarGlyph(data.glyph));
   if (data.menuItems case final buildMenu?) {
     return PopupAnchor(
       targetBuilder: (open) => NikkiJewelButton(
@@ -214,7 +214,7 @@ Widget _nikkiBarButton(IconButtonData data, {Widget? icon}) {
 Widget _nikkiGroupItem(IconButtonData data, {Widget? icon}) {
   final childIcon = data.isLoading
       ? const ActivityIndicator(size: 18)
-      : (icon ?? NikkiAppBarGlyph(data.glyph));
+      : (icon ?? data.dotted ?? NikkiAppBarGlyph(data.glyph));
   if (data.menuItems case final buildMenu?) {
     return PopupAnchor(
       targetBuilder: (open) => NikkiJewelGroupItem(

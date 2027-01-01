@@ -136,7 +136,9 @@ mixin RoutedProbe<K, E> on AnyNotifier<Map<String, E>, Map<String, E>> {
 
   void watch(K target) => _watched.watch(kind, idOf(target));
 
-  void unwatch(K target) => _watched.unwatch(kind, idOf(target));
+  void unwatch(K target) {
+    if (ref.mounted) _watched.unwatch(kind, idOf(target));
+  }
 
   void refresh(Iterable<K> targets) =>
       _watched.refresh(kind, targets.map(idOf));

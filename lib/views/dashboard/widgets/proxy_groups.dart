@@ -591,15 +591,12 @@ class ProxyGroupsSummaryCard extends ConsumerWidget {
         children: [
           _GroupsHeader(groups: groups, count: true),
           const SizedBox(height: 10),
-          if (known == null)
-            figure
-          else if (groups.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 10),
-              child: _GroupsEmpty(),
-            )
-          else
-            _MobileBroochStrip(groups: groups),
+          SizedBox(
+            height: metrics.style.leading * DashboardDensityScope.scaleOf(context),
+            child: groups.isEmpty
+                ? figure
+                : _MobileBroochStrip(groups: groups),
+          ),
         ],
       ),
     );
@@ -622,7 +619,7 @@ class _MobileBroochStrip extends StatelessWidget {
         const gap = 8.0;
         final slots = ((constraints.maxWidth + gap) ~/ (badgeSize + gap)).clamp(1, 8);
         final hasMore = groups.length > slots;
-        final shownCount = hasMore ? (slots - 1).clamp(1, groups.length) : groups.length;
+        final shownCount = hasMore ? slots - 1 : groups.length;
         final shown = groups.take(shownCount).toList();
         final rest = groups.length - shown.length;
         return Row(
