@@ -14,9 +14,9 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.follow.clash.common.QuickAction
-import com.follow.clash.common.quickIntent
-import com.follow.clash.common.shortcutId
+import com.sqlpxc.clash341.common.QuickAction
+import com.sqlpxc.clash341.common.quickIntent
+import com.sqlpxc.clash341.common.shortcutId
 import com.follow.clash.system.generated.DeviceApi
 import com.follow.clash.system.generated.DeviceInfo
 import com.follow.clash.system.generated.LastExit

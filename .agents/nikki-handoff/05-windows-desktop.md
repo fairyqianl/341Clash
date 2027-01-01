@@ -4,6 +4,12 @@
 
 ---
 
+## v0.9.8 预览试编的 Windows 差异
+
+以下只适用于 `codex/nikki-concord-098`。主程序和常驻 Host 都叫 `NikkiClash.exe`，后者位于 `host/`。安装器按安装目录内完整路径匹配进程。命令行程序为 `bin/flc.exe`，安装时不自动改写系统 PATH，用户仍可从应用内启用。与原版同时使用时可用各自完整路径调用。
+
+服务、管道及协议归属检查分别见 `services/helper/names.txt`、`services/host/src/desktop/system/windows.rs` 和 `desktop/links/windows.rs`。便携锁名与数据清除保留清单统一为 `NikkiClash.lock`。WebDAV 子目录沿用 `NikkiClash`。常规停止只撤回仍匹配的系统代理。进程崩溃后的旧代理端口仍缺少跨进程归属证明，要单独验收。
+
 ## 1. Windows 共存隔离矩阵（可与上游 FlClash / 341Clash 并存）
 
 Dart 的程序、核心、服务、管道前缀和锁文件名集中在 [`lib/common/nikki_identity.dart`](../../lib/common/nikki_identity.dart)。CMake 保留 Flutter 读取的 `BINARY_NAME`，据此派生核心、Helper 名称。Inno 模板使用 `APP_NAME`、`CORE_NAME` 和 `HELPER_NAME`，生成前核对应用名和可执行文件名，避免卸载目录指向错误位置。改标识时一起运行 [双端隔离测试](../../test/nikki/platform_contract_test.dart) 和 [打包测试](../../test/tool/package_test.dart)。

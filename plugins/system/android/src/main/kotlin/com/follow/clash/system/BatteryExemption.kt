@@ -13,7 +13,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.net.toUri
-import com.follow.clash.common.registerReceiverCompat
+import com.sqlpxc.clash341.common.registerReceiverCompat
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow

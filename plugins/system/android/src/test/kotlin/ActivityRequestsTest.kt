@@ -3,7 +3,7 @@ package com.follow.clash.system
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import com.follow.clash.common.RequestCodes
+import com.sqlpxc.clash341.common.RequestCodes
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async

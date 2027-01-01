@@ -15,6 +15,12 @@ export function keepBrand(files, base, ours, theirs) {
 }
 
 export function mapAndroidSource(path, text, paths) {
+  if (path.startsWith('plugins/system/android/')) {
+    return {
+      dest: path,
+      mapped: text.replace(/^import com\.follow\.clash\.common\./gm, 'import com.sqlpxc.clash341.common.'),
+    };
+  }
   const dest = path.replace('/com/follow/clash/', '/com/sqlpxc/clash341/');
   if (dest !== path && paths.has(dest)) throw Error('Android mapping would overwrite ' + dest);
   const mapped = text

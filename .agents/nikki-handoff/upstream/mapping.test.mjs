@@ -36,3 +36,16 @@ test('the shared system plugin stays in its own namespace', () => {
   const text = 'import com.follow.clash.system.PermissionAnswer\nLcom/follow/clash/system/SystemPlugin;';
   assert.equal(mapAndroidSource('android/A.kt', text, new Set()).mapped, text);
 });
+
+test('the system plugin imports the fork common module without moving its generated bindings', () => {
+  const path = 'plugins/system/android/src/main/kotlin/com/follow/clash/system/Device.kt';
+  const source = [
+    'package com.follow.clash.system',
+    'import com.follow.clash.common.quickIntent',
+    'import com.follow.clash.system.generated.DeviceApi',
+  ].join('\n');
+  const mapped = source.replace('com.follow.clash.common.', 'com.sqlpxc.clash341.common.');
+  const paths = new Set([path]);
+  assert.deepEqual(mapAndroidSource(path, source, paths), { dest: path, mapped });
+  assert.deepEqual(mapAndroidSource(path, mapped, paths), { dest: path, mapped });
+});

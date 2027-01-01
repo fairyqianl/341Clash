@@ -88,7 +88,7 @@ function brandBlobs(rev) {
 }
 
 function mapAndroid(rev, branch) {
-  const paths = read('ls-tree', '-r', rev, '--', 'android').split('\n')
+  const paths = read('ls-tree', '-r', rev, '--', 'android', 'plugins/system/android/src').split('\n')
     .map(line => /^(\d+) blob ([0-9a-f]+)\t(.+\.(?:kt|kts|pro|rs))$/.exec(line))
     .filter(Boolean);
   const names = new Set(paths.map(match => match[3]));

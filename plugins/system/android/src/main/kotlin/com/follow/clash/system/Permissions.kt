@@ -8,7 +8,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
-import com.follow.clash.common.RequestCodes
+import com.sqlpxc.clash341.common.RequestCodes
 import com.follow.clash.system.generated.PermissionsApi
 import com.follow.clash.system.generated.WifiNamePermission
 import io.flutter.plugin.common.BinaryMessenger

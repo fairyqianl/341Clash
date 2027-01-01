@@ -5,8 +5,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.ActivityCompat
-import com.follow.clash.common.GlobalState
-import com.follow.clash.common.RequestCodes
+import com.sqlpxc.clash341.common.GlobalState
+import com.sqlpxc.clash341.common.RequestCodes
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.PluginRegistry
 import kotlinx.coroutines.CompletableDeferred

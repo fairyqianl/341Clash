@@ -86,3 +86,11 @@ test('rejects missing mounts, restored links and silent native or DNS regression
     assert.throws(() => validate(path => path === file ? read(path).replace(from, to) : read(path)), problem);
   }
 });
+
+test('system plugin imports resolve to the host common package', () => {
+  const directory = 'plugins/system/android/src';
+  const paths = execFileSync('git', ['ls-files', '--', directory], { cwd: root, encoding: 'utf8' });
+  for (const path of paths.split(/\r?\n/).filter(path => path.endsWith('.kt'))) {
+    assert.doesNotMatch(read(path), /^import com\.follow\.clash\.common\./m, path);
+  }
+});

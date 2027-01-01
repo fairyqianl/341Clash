@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import com.follow.clash.common.registerReceiverCompat
+import com.sqlpxc.clash341.common.registerReceiverCompat
 import com.follow.clash.system.generated.AndroidError
 import com.follow.clash.system.generated.InstalledAppsApi
 import com.follow.clash.system.generated.InstalledAppsListener

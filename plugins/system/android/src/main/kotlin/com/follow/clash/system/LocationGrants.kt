@@ -3,7 +3,7 @@ package com.follow.clash.system
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
-import com.follow.clash.common.GlobalState
+import com.sqlpxc.clash341.common.GlobalState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
