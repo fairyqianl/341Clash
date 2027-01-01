@@ -101,7 +101,8 @@ Any Flutter command runs in the tree instead when given, for example `make ohos 
 `dart tool/ohos.dart --help` says how to build under your own bundle name.
 
 To package a HAP, run `dart tool/package.dart ohos`: it is unsigned, has the version in it and needs no signing
-configuration. Releases carry one, built with the SDK and the port that `.github/workflows/build.yaml` pins;
+configuration. Upstream HAP builds use the SDK and port pinned in the
+[reference workflow](../.github/workflows/upstream-build-reference.yaml.disabled).
 `FLUTTER_OHOS_VERSION` there is the tag that `FLUTTER_OHOS_COMMIT` comes after, as the port reads its version from it.
 For a signed one on a phone, use `make ohos-install` below. Both also need `java`, which hvigor takes from `PATH`, and
 DevEco's `ohpm`, `hvigorw` and `node` where the port's `flutter doctor` finds them. Like `ios`, the packager checks the

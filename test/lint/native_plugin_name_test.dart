@@ -29,6 +29,18 @@ List<String> _offenders(String path, File file) {
 
 void main() {
   group('the installer', () {
+    test('keeps all legacy DLLs in the upgrade cleanup section', () {
+      final entries = File(_installer).readAsLinesSync()
+          .skipWhile((line) => line != '[InstallDelete]')
+          .skip(1)
+          .takeWhile((line) => !line.startsWith('['));
+      expect(entries, containsAll([
+        _upgradeCleanup,
+        _upgradeCleanup.replaceFirst(_formerName, 'native'),
+        _upgradeCleanup.replaceFirst(_formerName, 'concord_tsnet'),
+      ]));
+    });
+
     late Directory dir;
 
     setUp(() => dir = Directory.systemTemp.createTempSync('native_name'));

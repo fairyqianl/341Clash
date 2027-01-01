@@ -44,8 +44,13 @@ Invoke-NikkiInstaller "$prefix-setup.exe" @($destination)
 if ((Get-ItemProperty -LiteralPath $key).DisplayVersion -ne $env:VERSION_NO_V -or !(Test-Path -LiteralPath $uninstaller)) {
     throw 'Installer did not register the four-part version and uninstaller'
 }
+$obsoleteLibraries = @(
+    Select-String -LiteralPath 'windows/packaging/exe/inno_setup.iss' -Pattern '^Type: files; Name: "\{app\}\\\\([a-zA-Z0-9_]+\.dll)"$' |
+        ForEach-Object { $_.Matches[0].Groups[1].Value }
+)
+if ($obsoleteLibraries.Count -lt 3) { throw 'Missing legacy DLL cleanup rules' }
 foreach ($dir in @($target, $root)) {
-    foreach ($obsolete in 'rust_api.dll', 'native.dll', 'concord_tsnet.dll') {
+    foreach ($obsolete in $obsoleteLibraries) {
         if (Test-Path -LiteralPath (Join-Path $dir $obsolete)) { throw "Obsolete library in package or upgrade: $obsolete" }
     }
 }
