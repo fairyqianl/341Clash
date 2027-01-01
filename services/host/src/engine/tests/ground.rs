@@ -3,7 +3,6 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-use concord_inbound::{ListenerId, NamedListener};
 use concord_proto::ApiError;
 use rusqlite::Connection;
 use serde_json::value::RawValue;
@@ -307,11 +306,19 @@ async fn each_vpn_names_the_address_the_core_is_to_listen_on() {
     }
 }
 
-#[tokio::test]
-async fn a_vpn_does_not_stay_up_where_the_core_cannot_listen_for_it() {
+#[cfg(not(windows))]
+#[test]
+fn system_proxy_matches_the_core_listener() {
+    use concord_inbound::{ListenerId, NamedListener};
+
     let address = "127.0.0.1:1".parse().unwrap();
     let id = NamedListener::system_proxy(address, 7890).id;
     assert_eq!(id, ListenerId::Default(SYSTEM_PROXY));
+}
+
+#[tokio::test]
+async fn a_vpn_does_not_stay_up_where_the_core_cannot_listen_for_it() {
+    assert_eq!(SYSTEM_PROXY, "system-proxy");
     let mut phone = phone().await;
     phone.runs().await;
     let fault = json!({

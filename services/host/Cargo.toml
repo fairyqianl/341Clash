@@ -163,9 +163,11 @@ windows-sys = { version = "0.61", features = [
 serde_json = "1"
 winresource = { version = "0.1", default-features = false }
 
+[target.'cfg(not(windows))'.dev-dependencies]
+concord-inbound = { path = "../../concord/crates/inbound" }
+
 [dev-dependencies]
 age = { version = "0.13", default-features = false, features = ["armor", "legacy"] }
-concord-inbound = { path = "../../concord/crates/inbound" }
 hyper = { version = "1", features = ["server"] }
 mcp = { path = "../mcp", features = ["errand", "schema"] }
 query = { path = "../query", features = ["schema"] }
