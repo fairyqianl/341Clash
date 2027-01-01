@@ -17,10 +17,27 @@ function table(source, name) {
   return { steps, spread };
 }
 
+function rustMigrations(path, source) {
+  const code = source.replace(/\/\/[^\n]*/g, '');
+  const latest = [...code.matchAll(/\bconst\s+LATEST\s*:\s*i64\s*=\s*STEPS\.len\(\)\s+as\s+i64\s*;/g)];
+  const tables = [...code.matchAll(/\bconst\s+STEPS\s*:\s*\[fn\(&mut Json\);\s*(\d+)\]\s*=\s*\[([^\[\]]+)\]\s*;/g)];
+  if (latest.length !== 1 || tables.length !== 1 || (code.match(/\bconst\s+STEPS\b/g) ?? []).length !== 1) return null;
+  const version = Number(tables[0][1]);
+  const names = tables[0][2].split(',').map(s => s.trim());
+  if (names.at(-1) === '') names.pop();
+  if (!version || version !== names.length || names.some(name => !/^[a-z_]\w*$/.test(name))) return null;
+  const steps = Object.fromEntries(names.map((name, index) => [index + 1, name]));
+  const nikki = names.flatMap((name, index) => name.startsWith('nikki_') ? [index + 1] : []);
+  return { path, version, steps, nikki };
+}
+
 export function migrationInfo(read) {
   const matches = ['lib/common/migration.dart', 'lib/database/migration.dart']
     .map(path => ({ path, source: read(path) }))
     .filter(({ source }) => /\bupgradeVersion\s*=/.test(source));
+  const rustPath = 'services/host/src/settings/upgrades.rs';
+  const rust = read(rustPath);
+  if (rust) return matches.length ? null : rustMigrations(rustPath, rust);
   if (matches.length !== 1) return null;
   const { path, source } = matches[0];
   const versions = [...source.matchAll(/\bupgradeVersion\s*=\s*(\d+)\s*;/g)];

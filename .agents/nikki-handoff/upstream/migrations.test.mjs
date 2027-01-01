@@ -59,3 +59,25 @@ test('missing rows, duplicate IDs, opaque tables or unknown spreads stop a previ
   assert.equal(parse(source(7, '...nikkiUpgrades,'), ours.replace('7:', '6:')), null);
   assert.equal(migrationReview(previous, null, previous).overlap, null);
 });
+
+const rustPath = 'services/host/src/settings/upgrades.rs';
+const rust = (steps, length = 2) =>
+  'pub(crate) const LATEST: i64 = STEPS.len() as i64;\n' +
+  'const STEPS: [fn(&mut Json); ' + length + '] = [' + steps + '];';
+const fromRust = text => migrationInfo(file => file === rustPath ? text : '');
+
+test('compares Dart to Rust and tracks numbered overrides in the host', () => {
+  const host = fromRust(rust('a, b, c, d, e, f, g,', 7));
+  assert.deepEqual(migrationReview(previous, local, host).overlap, [6, 7]);
+  const variant = fromRust(rust('a, b, c, d, e, nikki_color, nikki_channel,', 7));
+  assert.deepEqual(migrationReview(host, variant, host).reused.map(s => s.id), [6, 7]);
+  assert.equal(host.path, rustPath);
+});
+
+test('stops on mixed sources, a missing step, expressions or an unknown version', () => {
+  const good = rust('a, b,');
+  for (const s of [good + good, rust('a,'), rust('a,,b'), rust('a, b()'), good.replace('STEPS.len()', '3')]) {
+    assert.equal(fromRust(s), null);
+  }
+  assert.equal(migrationInfo(file => file === path ? incoming : file === rustPath ? good : ''), null);
+});
