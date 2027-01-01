@@ -624,23 +624,26 @@ class ProfileItem extends ConsumerWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        spacing: 8,
-                        children: [
-                          Expanded(
-                            child: ChipTitle(
-                              title: profile.realLabel,
-                              expire: subscriptionInfo?.expireDate,
-                              style: AppTextStyle.headline
-                                  .of(context)
-                                  .copyWith(color: palette.inkPrimary),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: _profileSpinnerSize),
+                        child: Row(
+                          spacing: 8,
+                          children: [
+                            Expanded(
+                              child: ChipTitle(
+                                title: profile.realLabel,
+                                expire: subscriptionInfo?.expireDate,
+                                style: AppTextStyle.headline
+                                    .of(context)
+                                    .copyWith(color: palette.inkPrimary),
+                              ),
                             ),
-                          ),
-                          if (profile.type == ProfileType.custom)
-                            _GroupsCountChip(profileId: profile.id)
-                          else
-                            _buildTrailing(context, isUpdating: isUpdating),
-                        ],
+                            if (profile.type == ProfileType.custom)
+                              _GroupsCountChip(profileId: profile.id)
+                            else
+                              _buildTrailing(context, isUpdating: isUpdating),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: _profileTitleGap),
                       Text(

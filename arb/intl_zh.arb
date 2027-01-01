@@ -1834,7 +1834,6 @@
   "landingSite": "网站",
   "landingViewPath": "查看路径",
   "landingNoneFor": "{name}，没有落地",
-  "noProfileDirect": "未使用配置，全部直连",
   "usedShort": "已用",
   "profileUpdatedAt": "更新于 {time}"
 }

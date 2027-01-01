@@ -202,7 +202,9 @@ void main() {
     ]) {
       await pump(tester, widget, width: 600);
 
-      expect(find.byType(ConnectedButton), findsNWidgets(3));
+      for (final choice in Mode.values) {
+        expect(buttonOf(choice), findsOneWidget);
+      }
       await tester.tap(buttonOf(mode));
       await tester.pumpAndSettle();
 

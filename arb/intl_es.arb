@@ -1834,7 +1834,6 @@
   "landingSite": "Sitio web",
   "landingViewPath": "Ver la ruta",
   "landingNoneFor": "{name}, sin proxy de salida",
-  "noProfileDirect": "Sin perfil, todo el tráfico va directo",
   "usedShort": "usado",
   "profileUpdatedAt": "Actualizado {time}"
 }

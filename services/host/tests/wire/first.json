@@ -426,7 +426,7 @@
       "liquidGlass": "none",
       "textScale": {
         "enable": false,
-        "scale": 1
+        "scale": 1.0
       },
       "systemFontFamily": null
     },
@@ -462,8 +462,8 @@
       "is_uploaded": false
     },
     "windowGeometry": {
-      "width": 0,
-      "height": 0,
+      "width": 0.0,
+      "height": 0.0,
       "top": null,
       "left": null,
       "scale": null,

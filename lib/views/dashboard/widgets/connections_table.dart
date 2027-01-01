@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'card.dart';
 import 'dashboard_feed.dart';
 import 'empty.dart';
+import 'status_metrics.dart';
 import 'throttled_count.dart';
 
 export 'dashboard_feed.dart';
@@ -204,7 +205,7 @@ class _ConnectionsTableCardState extends ConsumerState<ConnectionsTableCard>
     final appLocalizations = context.appLocalizations;
     final headerHeight = _tabHeightOf(density) * scale;
     final tabInset = _tabInsetOf(density);
-    final cellStart = dashboardCardPadding(density).left - recordCellInset;
+    final cellStart = statusMetricsOf(density).padding.start - recordCellInset;
     Widget segment(DashboardFeed feed, Widget count) => ConnectedButton(
       selected: _feed == feed,
       first: feed == DashboardFeed.values.first,

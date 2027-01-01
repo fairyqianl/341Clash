@@ -1834,7 +1834,6 @@
   "landingSite": "サイト",
   "landingViewPath": "経路を表示",
   "landingNoneFor": "{name}、出口プロキシなし",
-  "noProfileDirect": "プロファイル未使用、すべて直接接続",
   "usedShort": "使用済み",
   "profileUpdatedAt": "{time}に更新"
 }

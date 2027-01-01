@@ -2072,7 +2072,6 @@
   "landingSite": "Website",
   "landingViewPath": "View path",
   "landingNoneFor": "{name}, no exit proxy",
-  "noProfileDirect": "No profile, all traffic goes direct",
   "usedShort": "used",
   "profileUpdatedAt": "Updated {time}"
 }

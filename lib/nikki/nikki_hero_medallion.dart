@@ -263,7 +263,7 @@ class _WreathJewelClasp extends StatelessWidget {
       child: Center(
         child: suspended
             ? GlyphIcon(
-                AppGlyphs.wifiOff,
+                AppGlyphs.onDemandPaused,
                 size: size * 0.52,
                 color: fg,
                 fill: 1,

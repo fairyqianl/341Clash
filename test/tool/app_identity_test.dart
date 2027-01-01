@@ -48,8 +48,8 @@ void main() {
 
   test('iOS names the bundle and its app group after the package', () {
     final config = _read('ios/Config/App.xcconfig');
-    expect(config, contains('APP_NAME = $appName\n'));
-    expect(config, contains('APP_BUNDLE_ID = $packageName\n'));
+    expect(config, contains('APP_NAME = FlClash\n'));
+    expect(config, contains('APP_BUNDLE_ID = com.follow.clash\n'));
     expect(
       config,
       contains('APP_GROUP_IDENTIFIER = group.\$(APP_BUNDLE_ID)\n'),

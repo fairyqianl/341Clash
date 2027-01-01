@@ -1834,7 +1834,6 @@
   "landingSite": "Сайт",
   "landingViewPath": "Показать путь",
   "landingNoneFor": "{name}, без выходного прокси",
-  "noProfileDirect": "Без профиля, весь трафик напрямую",
   "usedShort": "использовано",
   "profileUpdatedAt": "Обновлено {time}"
 }

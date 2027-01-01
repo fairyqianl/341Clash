@@ -39,7 +39,7 @@ for (const [i, line] of lines.entries()) {
     messages.add(clean([frame?.[0], reason].join(' ')));
   } else if (/^ *(?:lib|android)\/\S+: \d+ lines \(ceiling \d+\)/.test(line)) {
     messages.add(clean(line));
-  } else if (/^ +Expected:|_test\.dart:\d+:\d+: Error:/.test(line)) {
+  } else if (/^ +(?:Expected|Which):|_test\.dart:\d+:\d+: Error:/.test(line)) {
     messages.add(clean(lines.slice(i, i + 4).join(' ')));
   }
   const names = [...line.matchAll(/\btest\/[\w/]+_test\.dart/g)];

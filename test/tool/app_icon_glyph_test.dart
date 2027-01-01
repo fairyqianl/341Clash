@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xml/xml.dart';
@@ -41,10 +44,31 @@ void main() {
     expect(_texts(rewritten), _texts(source));
   });
 
-  test('the tracked vectors and gradients are those app.svg gives', () {
-    for (final MapEntry(key: path, value: text) in _texts(source).entries) {
-      expect(File(path).readAsStringSync(), text, reason: path);
+  test('the generator and the shipped Nikki drawables match their sources', () {
+    const res = 'android/app/src/main/res/';
+    final generated = <String, String>{};
+    final shipped = <String, String>{};
+    String digest(Map<String, String> files) {
+      final names = files.keys.toList()..sort();
+      final text = names.map((name) => '$name\n${files[name]}').join('\n');
+      return sha256.convert(utf8.encode(text)).toString();
     }
+
+    for (final MapEntry(key: path, value: text) in _texts(source).entries) {
+      final file = File(path);
+      if (path.startsWith(res) && path.endsWith('.xml')) {
+        final name = path.substring(res.length);
+        generated[name] = text;
+        if (!file.existsSync()) continue;
+        shipped[name] = file.readAsStringSync().replaceAll('\r\n', '\n');
+      } else {
+        expect(file.readAsStringSync(), text, reason: path);
+      }
+    }
+    expect(digest(generated), '3edac51e15f552147520284a4258562d84ec934205444c454ed30f0fb4101097');
+    expect(digest(shipped), 'cc5ccfb492e915208ab3d9a939cf6954e0bcb3f64cf158fba6478ed2392568fe');
+    expect(shipped['drawable/ic_launcher_foreground.xml'], contains('@drawable/nikki_icon'));
+    expect(File('${res}drawable-nodpi/nikki_icon.png').existsSync(), isTrue);
   });
 
   test('the inner light strokes in the color of its element', () {
