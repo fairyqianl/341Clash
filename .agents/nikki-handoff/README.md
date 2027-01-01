@@ -29,6 +29,7 @@
 | 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，检查更新无需 Token，确认后交给浏览器下载） |
 | 上游主线基线 | 正式开发线对齐 FlClash `v0.9.7`。隔离分支试编 [FlClash v0.9.8-pre.1+2](https://github.com/concord-net/FlClash/releases/tag/v0.9.8-pre.1%2B2)。上游提交和 Concord 以 [构建锁](upstream/pin.json) 为准，预演使用 [候选锁](upstream/candidate.json)。 |
 | 隔离试编 | `codex/nikki-concord-098`。仅在此分支使用新 Host 架构。升级起点为 `v0.9.7.2`。见 [03 §5](03-build-versioning-and-release.md)。未获确认不得合入或发布。 |
+| 验证状态 | [双端试编 #60](https://github.com/fairyqianl/341Clash/actions/runs/53206501229) 与 [完整回归 #61](https://github.com/fairyqianl/341Clash/actions/runs/53209179965) 均通过。候选版本 `v0.9.8.1` 尚未发布，真机验收待做。 |
 | 签名打包 | [统一工作流 #48](https://github.com/fairyqianl/341Clash/actions/runs/51985422666) 通过双端打包，发布 [v0.9.7.2 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.7.2)。三份资产已复算 SHA-256，见 [03 §5](03-build-versioning-and-release.md)。 |
 | 定制入口 | [品牌与隔离标识](../../lib/common/nikki_identity.dart)、[设置迁移](../../services/host/src/settings/upgrades.rs)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络配置](../../services/host/src/recipe/vpn.rs)。纯展示组件保留在 `lib/ui/nikki/`。 |
 | 原版备用分支 | `main` 和 `codex/341clash-v0.9.5` 保持冻结。原版 Android 标识为 `com.sqlpxc.clash341`。 |

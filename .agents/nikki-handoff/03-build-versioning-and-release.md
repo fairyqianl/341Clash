@@ -120,4 +120,9 @@ node .agents/nikki-handoff/preview-upstream.mjs --preview
 
 上游标签为 [v0.9.8-pre.1+2](https://github.com/concord-net/FlClash/releases/tag/v0.9.8-pre.1%2B2)。隔离分支按 `0.9.8` 计算候选包名，不能据此认定上游已发布稳定版。试编分支的最后一步仅检查三份产物和统一清单。完成后由维护者决定是否推进开发线。
 
+- [兼容性 #12](https://github.com/fairyqianl/341Clash/actions/runs/53204142873) 通过 35 项核心和接口测试及 7 项 Windows Helper 测试。
+- [试编 #60](https://github.com/fairyqianl/341Clash/actions/runs/53206501229) 通过 961 项定向测试。Android 签名与 v0.9.7.2 一致，最终 ARM64 版本码为 `2027910001`。Windows 托管运行器从 v0.9.7.2 覆盖安装，核对安装版和便携版的 357 个文件及静默卸载。双端三份成品名称和摘要均通过校验，发布步骤跳过。
+- [完整回归 #61](https://github.com/fairyqianl/341Clash/actions/runs/53209179965) 通过 Host、设置升级、VPN 和配置检查。Flutter 首轮 6,661 项通过、1 项跳过。相对 #60 仅改变文档、清理检查和测试，应用代码相同。安装器清理清单的读取方式已在本地 PowerShell 复核，三项旧 DLL 与 #60 完全一致，下次 Windows 构建会执行新脚本。
+- 真机仍需验证实际数据升级、Android 后台释放与持续联网、Windows 托盘和代理隔离、主题及外部浏览器下载。上游稳定版到来时先比较预览标签之后的改动，避免重复引入 Host 迁移。
+
 以往试编、发布工作流和安装包摘要见 [历史记录](CHANGELOG.md)。

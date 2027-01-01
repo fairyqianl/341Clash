@@ -2,6 +2,10 @@
 
 以下为当时版本的记录。旧架构、命令及路径只适用于对应标签。当前入口见 [README](README.md)，试编和发布方法见 [03](03-build-versioning-and-release.md)。
 
+## v0.9.8 预览试编（未发布）
+
+以 `v0.9.7.2` 后的开发线 `f348b1a` 为起点，合入 FlClash `v0.9.8-pre.1+2`（`7fe521a`），固定 Concord `c6d556a` 与 Prism UI `e5ade91`。兼容性 #12 对应 `30c15a6`，双端 #60 对应 `c069392`，完整回归 #61 对应 `ccf6209`。详见 [试编证据](03-build-versioning-and-release.md)。
+
 ## 正式版本与隔离试编记录
 
 ### 已验证范围
