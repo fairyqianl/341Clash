@@ -298,11 +298,11 @@ void main() {
     );
     expect(
       names(ReleaseOs.ios, ['ipa'], arch: ReleaseArch.arm64),
-      'FlClash-0.9.4-pre.2-ios-arm64.ipa',
+      'NikkiClash-0.9.4-pre.2-ios-arm64.ipa',
     );
     expect(
       names(ReleaseOs.ohos, ['hap'], arch: ReleaseArch.arm64),
-      'FlClash-0.9.4-pre.2-ohos-arm64.hap',
+      'NikkiClash-0.9.4-pre.2-ohos-arm64.hap',
     );
     expect(() => names(ReleaseOs.macos, ['deb']), throwsA(isA<PackageError>()));
   });

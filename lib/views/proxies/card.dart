@@ -156,10 +156,8 @@ class ProxyCard extends ConsumerWidget {
     ];
   }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget _buildDetails(BuildContext context) {
     final isLoose = type == ProxyCardType.loose;
-    final proxyNameText = _buildProxyNameText(context);
     final typeStyle = AppTextStyle.footnote
         .of(context)
         .copyWith(
@@ -168,7 +166,7 @@ class ProxyCard extends ConsumerWidget {
         );
     final typeText = _buildTypeText(context, typeStyle);
     final isGroup = GroupTypeExtension.getGroupType(proxy.type) != null;
-    final details = Consumer(
+    return Consumer(
       builder: (context, ref, _) {
         final status = ref.watch(
           ownPathStatusProvider(proxy.name, isGroup: isGroup),
@@ -207,6 +205,12 @@ class ProxyCard extends ConsumerWidget {
         );
       },
     );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final proxyNameText = _buildProxyNameText(context);
+    final details = _buildDetails(context);
     return Consumer(
       builder: (context, ref, _) {
         final inUse = ref.watch(
@@ -254,27 +258,27 @@ class ProxyCard extends ConsumerWidget {
                   : palette.cardFill,
               onPressed: () => _handleSelect(ref),
               isSelected: inUse,
-            padding: EdgeInsets.zero,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 4,
-                    children: [
-                      Expanded(child: proxyNameText),
-                      if (pinned)
-                        SelectionBadge(glyph: Glyphs.pin, tonal: !inUse)
-                      else if (inUse)
-                        const SelectionBadge(),
-                    ],
+              padding: EdgeInsets.zero,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 4,
+                      children: [
+                        Expanded(child: proxyNameText),
+                        if (pinned)
+                          SelectionBadge(glyph: Glyphs.pin, tonal: !inUse)
+                        else if (inUse)
+                          const SelectionBadge(),
+                      ],
+                    ),
                   ),
-                ),
-                details,
-              ],
-            ),
+                  details,
+                ],
+              ),
             ),
           ),
         );

@@ -55,6 +55,13 @@ assert.match(core('crates/tun/src/device/windows.rs'), /options\.resolver\(famil
 assert.match(core('crates/tun/src/options.rs'), /self\.addresses\(family\)\.first\(\)\.and_then\(next_host\)/);
 assert.match(core('crates/engine/src/engine/tun.rs'), /options_of\(\s*&desired\.config,\s*desired\.inet4,\s*desired\.ipv6,\s*&self\.env\.host\.resources,\s*\)/);
 assert.ok(!read(tun).includes('mod nikki_probe'));
+const testing = 'concord/crates/tun/src/testing.rs';
+assert.ok(read(testing).includes('use crate::route::{IfaceInfo, Os};'));
+appendFileSync(join(app, testing), `
+pub mod nikki {
+    pub use crate::route::{IfaceInfo, Os, Step, plan_desktop};
+}
+`);
 const compose = 'concord/crates/compose/src/tests.rs';
 assert.ok(read(compose).includes('fn a_recipe_makes_its_document_in_order()'));
 appendFileSync(join(app, compose), `

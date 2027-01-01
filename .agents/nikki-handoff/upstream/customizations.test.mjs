@@ -27,6 +27,12 @@ function validate(load) {
   requireText(host + 'engine/app_update/release.rs', '"fairyqianl/341Clash"', 'NikkiClash-{}-SHA256SUMS');
   requireText('lib/providers/actions/update.dart', 'system.isAndroid || system.isWindows', 'await _openInBrowser(uri)');
   requireText('services/door/src/resident/windows.rs', 'com.sqlpxc\\NikkiClash');
+  assert.match(load('services/cli/src/host.rs'), /if cfg!\(windows\) \{\s*"NikkiClash"/);
+  requireText(host + 'engine/tray/mod.rs', 'const NAME: &str = "NikkiClash";');
+  requireText(host + 'backup/web_dav.rs', 'const DIRECTORY: &str = "NikkiClash";');
+  requireText(host + 'backup/names.rs', 'const START: &str = "NikkiClash_backup_";');
+  const setup = requireText('windows/packaging/exe/inno_setup.iss', '$files -contains $_.Path');
+  assert.doesNotMatch(setup, /AddCliToPath|RegWriteExpandStringValue\(HKLM, ENVIRONMENT/);
   requireText('services/helper/names.txt', 'HELPER_PROTOCOL_WINDOWS=10', 'HELPER_CORE_PIPE=\\\\.\\pipe\\NikkiClashCore_');
   for (const path of ['services/helper/src/service/protocol.rs', host + 'desktop/helper.rs']) {
     assert.ok(load(path).includes('env!("HELPER_PROTOCOL_WINDOWS")'), 'Windows Helper protocol mismatch');

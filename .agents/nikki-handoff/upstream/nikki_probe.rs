@@ -1,5 +1,5 @@
 use super::*;
-use concord_tun::route::{IfaceInfo, Os, Step, plan_desktop};
+use concord_tun::testing::nikki::{IfaceInfo, Os, Step, plan_desktop};
 
 const V4: &str = "@IPV4_ADDRESS@";
 const V6: &str = "@IPV6_ADDRESS@";

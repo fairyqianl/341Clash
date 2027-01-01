@@ -15,7 +15,7 @@ use crate::tests::host::App;
 use crate::tests::{failing, sample, seed};
 use crate::{Home, Host, Own, SettingsStore};
 
-const LOCK: &str = "FlClash.lock";
+const LOCK: &str = "NikkiClash.lock";
 const SETTINGS: &str = "shared_preferences.json";
 
 type Files = BTreeMap<PathBuf, Vec<u8>>;

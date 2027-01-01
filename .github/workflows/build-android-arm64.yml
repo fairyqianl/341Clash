@@ -135,7 +135,7 @@ jobs:
           set -euo pipefail
           (cd concord && cargo build --locked -p concord-desktop)
           cargo test --locked --manifest-path services/host/Cargo.toml --lib 2>&1 | tee "$RUNNER_TEMP/host.log" || {
-            grep -E "^(error|test .*FAILED|.*panicked at|  (left|right):)" "$RUNNER_TEMP/host.log" | head -30 | sed "s/^/::error::/" || true
+            grep -E '^(error|test .*FAILED|.*panicked at| +--> .*\.rs:| *(left|right):)' "$RUNNER_TEMP/host.log" | cut -c1-300 | head -90 | paste -d' ' - - - - - - - - - | sed 's/^/::error::/' || true
             exit 1
           }
           dart tool/check_sent_config.dart

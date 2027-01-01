@@ -90,7 +90,7 @@ pub(crate) const KEPT: [&str; 12] = [
     "geoip.db",
     "geoip.metadb",
     "geosite.dat",
-    "flclash.lock",
+    "nikkiclash.lock",
     "host.json",
     "shared_preferences.json",
     "usage.sqlite",

@@ -78,7 +78,7 @@ void main() {
   test('the files an erase leaves', () async {
     final paths = [
       for (final name in const [ASN, MMDB, GEOSITE]) name,
-      'FlClash.lock',
+      'NikkiClash.lock',
       join(await appPath.dataDirPath, 'shared_preferences.json'),
       for (final suffix in const ['', '-shm', '-wal']) 'usage.sqlite$suffix',
     ];

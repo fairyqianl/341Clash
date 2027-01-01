@@ -93,7 +93,12 @@ impl Host {
             return Err(Failure::absent(place));
         };
         let programs = place.programs.clone();
-        let app = programs.join(format!("FlClash{EXE_SUFFIX}"));
+        let name = if cfg!(windows) {
+            "NikkiClash"
+        } else {
+            "FlClash"
+        };
+        let app = programs.join(format!("{name}{EXE_SUFFIX}"));
         let (version, device) = (launch.version, Some(launch.device));
         let given = Given::new(launch.home, version, app, programs, device);
         // Where data is still to be copied there is no `Launch` yet.

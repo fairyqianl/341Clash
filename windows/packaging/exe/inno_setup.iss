@@ -192,26 +192,9 @@ begin
   Result := Pos(';' + Lowercase(Dir) + ';', ';' + Lowercase(Path) + ';');
 end;
 
-// Services search the system's PATH, so a directory any user may write to
-// does not go there.
-procedure AddCliToPath;
-var
-  Path: String;
-begin
-  if (Pos(Lowercase(AddBackslash(ExpandConstant('{commonpf}'))), Lowercase(CliDir)) <> 1) or (Pos(';', CliDir) > 0) then
-    Exit;
-  // One that cannot be read is not to be replaced.
-  if RegQueryStringValue(HKLM, ENVIRONMENT, 'Path', Path) and (FindInPath(CliDir, Path) = 0) and
-    RegWriteExpandStringValue(HKLM, ENVIRONMENT, 'Path', Path + ';' + CliDir) then
-  begin
-    AddedToPath := CliDir;
-  end;
-end;
-
 // Runs once the files are in place, on a new uninstall key.
 procedure RegisterPreviousData(PreviousDataKey: Integer);
 begin
-  AddCliToPath;
   SetPreviousData(PreviousDataKey, ADDED_TO_PATH, AddedToPath);
 end;
 

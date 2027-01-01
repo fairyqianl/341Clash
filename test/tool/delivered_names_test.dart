@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fl_clash/common/nikki_identity.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -75,13 +76,17 @@ void main() {
           'set(core_manifest_file \\"\\\${core_set_dir}/$manifest\\")',
         ],
         'windows/packaging/exe/inno_setup.iss': [
-          '-Name FlClash,$coreFileName,$service,$cli -ErrorAction',
+          '-Name ${NikkiIdentity.name},$coreFileName,$service,$cli -ErrorAction',
           "ExpandConstant('{app}\\\\$exe')",
           "ExpandConstant('{app}\\${hook['windowsHostName']!.replaceAll('/', r'\')}')",
           "ExpandConstant('{app}\\$cliDir')",
         ],
       }.entries) {
-        final script = File(path).readAsStringSync();
+        final script = File(path)
+            .readAsStringSync()
+            .replaceAll('{{APP_NAME}}', NikkiIdentity.name)
+            .replaceAll('{{CORE_NAME}}', coreFileName)
+            .replaceAll('{{HELPER_NAME}}', service);
         for (final fragment in fragments) {
           expect(script, contains(fragment), reason: path);
         }

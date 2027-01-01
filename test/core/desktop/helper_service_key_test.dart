@@ -120,7 +120,7 @@ void main() {
       ];
 
       expect(copied, [coreFileName]);
-      expect(staged, copied);
+      expect(staged, unorderedEquals([...copied, hook['hostName'], hook['cliName']]));
       expect(
         stage,
         allOf(

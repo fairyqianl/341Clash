@@ -205,15 +205,16 @@ async fn computer(replacer: &Arc<Replacer>) -> Bench {
     let replacer = replacer.clone();
     let starts = |served| Box::new(Computer { served, replacer }) as Box<dyn Starts>;
     let app = app_of("macos", &rows(), false, || {}, starts).await;
-    Bench::of(app, "macos")
+    Bench::of(app, "macos").await
 }
 
 async fn phone() -> Bench {
-    Bench::of(app_on("android", &rows(), false, || {}).await, "android")
+    Bench::of(app_on("android", &rows(), false, || {}).await, "android").await
 }
 
 impl Bench {
-    fn of(app: App, os: &str) -> Self {
+    async fn of(app: App, os: &str) -> Self {
+        app.edit("/appSettingProps/updateChannel", json!("stable")).await;
         let site = Site::new(os);
         let at = format!("http://127.0.0.1:{}", site.port);
         let source = Source {
