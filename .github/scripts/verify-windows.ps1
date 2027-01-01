@@ -44,6 +44,11 @@ Invoke-NikkiInstaller "$prefix-setup.exe" @($destination)
 if ((Get-ItemProperty -LiteralPath $key).DisplayVersion -ne $env:VERSION_NO_V -or !(Test-Path -LiteralPath $uninstaller)) {
     throw 'Installer did not register the four-part version and uninstaller'
 }
+foreach ($dir in @($target, $root)) {
+    foreach ($obsolete in 'rust_api.dll', 'native.dll', 'concord_tsnet.dll') {
+        if (Test-Path -LiteralPath (Join-Path $dir $obsolete)) { throw "Obsolete library in package or upgrade: $obsolete" }
+    }
+}
 $bundle = (Resolve-Path 'build/windows/x64/runner/Release').Path
 $files = Get-ChildItem -LiteralPath $bundle -Recurse -File
 foreach ($file in $files) {
@@ -54,7 +59,8 @@ foreach ($file in $files) {
     }
 }
 Invoke-NikkiInstaller $uninstaller @()
-if ((Test-Path -LiteralPath $key) -or (Test-Path -LiteralPath (Join-Path $target 'NikkiClash.exe'))) {
-    throw 'Uninstall did not remove NikkiClash'
+if (Test-Path -LiteralPath $key) { throw 'Uninstall left its registration' }
+foreach ($name in 'NikkiClash.exe', 'host/NikkiClash.exe', 'bin/flc.exe', 'NikkiClashCore.exe', 'NikkiClashHelperService.exe') {
+    if (Test-Path -LiteralPath (Join-Path $target $name)) { throw "Uninstall left $name" }
 }
 Write-Output "::notice::Validated $($files.Count) Windows files in both packages, version $env:VERSION_NO_V and silent uninstall"
