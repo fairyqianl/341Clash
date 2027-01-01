@@ -389,7 +389,11 @@ jobs:
           set -euo pipefail
           args=(windows --targets exe,zip --arch amd64 --env stable --tag "$RELEASE_TAG")
           dart tool/package.dart "${args[@]}" --dry-run
-          dart tool/package.dart "${args[@]}"
+          log="$RUNNER_TEMP/windows-package.log"
+          dart tool/package.dart "${args[@]}" 2>&1 | tee "$log" || {
+            grep -Eio 'error(\[E[0-9]+\]| [A-Z]+[0-9]+)?: [^[:cntrl:]]{1,180}|CMake Error at [^[:cntrl:]]{1,160}|^PackageError: .{1,160}' "$log" | head -10 | sed 's/^/::error::/' || true
+            exit 1
+          }
 
       - name: Verify bundled core, Helper and TUN addresses
         shell: bash
@@ -397,9 +401,9 @@ jobs:
         run: |
           set -euo pipefail
           for file in NikkiClash.exe host/NikkiClash.exe bin/flc.exe NikkiClashCore.exe NikkiClashHelperService.exe; do
-            test -s "$file"
+            test -s "$file" || { echo "::error::Missing Windows executable $file"; exit 1; }
           done
-          test ! -e concord_tsnet.dll
+          test ! -e concord_tsnet.dll || { echo "::error::Legacy tsnet DLL in Windows bundle"; exit 1; }
           grep -aFq "$(sha256sum NikkiClashCore.exe | cut -c1-64)" NikkiClashHelperService.exe
           grep -aFq '192.168.174.101/30' NikkiClashCore.exe
           grep -aFq 'fd7a:3c91:e4b2::101/126' NikkiClashCore.exe
@@ -409,7 +413,13 @@ jobs:
         timeout-minutes: 10
         env:
           RUNNER_KIND: ${{ runner.environment }}
-        run: ./.github/scripts/verify-windows.ps1
+        run: |
+          try {
+            ./.github/scripts/verify-windows.ps1
+          } catch {
+            Write-Output "::error::Windows package check failed at line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)"
+            throw
+          }
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
