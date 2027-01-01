@@ -501,7 +501,7 @@ void main() {
             find
                 .descendant(
                   of: button,
-                  matching: find.byType(TweenAnimationBuilder<double>),
+                  matching: find.byType(GestureDetector),
                 )
                 .first,
           ),
@@ -531,7 +531,7 @@ void main() {
                   .first,
             )
             .painter;
-        expect(painter.ring, isNull);
+        expect(painter.focusRing, isNull);
       });
     }
 

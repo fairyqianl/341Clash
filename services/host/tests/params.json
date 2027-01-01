@@ -29,7 +29,7 @@
    "patch": {
     "tun": {
      "enable": false,
-     "device": "FlClash",
+     "device": "NikkiClash",
      "autoRoute": true
     },
     "allowLan": false,
@@ -636,7 +636,7 @@
    "patch": {
     "tun": {
      "enable": false,
-     "device": "FlClash",
+     "device": "NikkiClash",
      "autoRoute": true
     },
     "allowLan": false,
@@ -728,7 +728,7 @@
    "patch": {
     "tun": {
      "enable": false,
-     "device": "FlClash",
+     "device": "NikkiClash",
      "autoRoute": true
     },
     "allowLan": false,
@@ -817,7 +817,7 @@
    "patch": {
     "tun": {
      "enable": false,
-     "device": "FlClash",
+     "device": "NikkiClash",
      "autoRoute": true
     },
     "allowLan": false,
@@ -907,7 +907,7 @@
    "patch": {
     "tun": {
      "enable": false,
-     "device": "FlClash",
+     "device": "NikkiClash",
      "autoRoute": true
     },
     "allowLan": false,

@@ -144,7 +144,7 @@ void main() {
       expect(find.text('Paused'), findsOneWidget);
       expect(
         find.text(
-          'It connects automatically when FlClash is no longer paused.',
+          'It connects automatically when NikkiClash is no longer paused.',
         ),
         findsOneWidget,
       );

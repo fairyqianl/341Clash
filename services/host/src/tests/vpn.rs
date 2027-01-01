@@ -285,7 +285,7 @@ fn the_tunnel_is_what_the_app_and_the_service_made_of_the_settings() {
         let refusing = ["ios", "ohos"].into_iter().filter(|_| !is_refused);
         for os in ["android"].into_iter().chain(refusing) {
             let mut expected = case["tunnel"].clone();
-            match case.get("ohos").filter(|_| os == "ohos") {
+            match case.get(os) {
                 Some(own) if own.get("refused").is_some() => expected = own.clone(),
                 Some(own) => {
                     let own = own.as_object().unwrap().clone();

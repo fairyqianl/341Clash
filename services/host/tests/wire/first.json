@@ -242,7 +242,7 @@
       "tcp-concurrent": true,
       "tun": {
         "enable": false,
-        "device": "FlClash",
+        "device": "NikkiClash",
         "route-address": [],
         "mtu": 9000,
         "congestion-controller": "cubic",

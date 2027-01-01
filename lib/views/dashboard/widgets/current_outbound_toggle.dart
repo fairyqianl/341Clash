@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const outboundMorphDuration = Duration(milliseconds: 450);
 
-class OutboundStartToggle extends ConsumerWidget {
+class OutboundStartToggle extends ConsumerStatefulWidget {
   const OutboundStartToggle({
     super.key,
     required this.size,
@@ -23,11 +23,22 @@ class OutboundStartToggle extends ConsumerWidget {
   final bool suspended;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OutboundStartToggle> createState() => _OutboundStartToggleState();
+}
+
+class _OutboundStartToggleState extends ConsumerState<OutboundStartToggle> {
+  final _buttonKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
     final labels = context.appLocalizations;
-    final requested = ref.watch(runStateProvider.select((s) => s.pendingRun)) ?? running;
+    final running = widget.running;
+    final suspended = widget.suspended;
+    final requested =
+        ref.watch(runStateProvider.select((s) => s.pendingRun)) ?? running;
     Widget button(VoidCallback onTap) => NikkiHeroMedallion(
-      size: size,
+      key: _buttonKey,
+      size: widget.size,
       enabled: true,
       running: running,
       suspended: suspended,
