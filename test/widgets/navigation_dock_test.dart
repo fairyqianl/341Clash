@@ -67,7 +67,7 @@ class _PrismDockHost extends ConsumerWidget {
             child: NavigationDock(
               destinations: [
                 for (final item in items)
-                  NavigationDockDestination(
+                  NavigationDestination(
                     glyph: item.glyph,
                     label: item.label.label,
                   ),

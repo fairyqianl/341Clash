@@ -1833,5 +1833,8 @@
   "landingWholePath": "Trajet complet",
   "landingSite": "Site web",
   "landingViewPath": "Voir le trajet",
-  "landingNoneFor": "{name}, sans proxy de sortie"
+  "landingNoneFor": "{name}, sans proxy de sortie",
+  "noProfileDirect": "Sans profil, tout le trafic passe en direct",
+  "usedShort": "utilisé",
+  "profileUpdatedAt": "Mis à jour {time}"
 }

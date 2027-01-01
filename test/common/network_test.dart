@@ -79,10 +79,10 @@ void main() {
     );
 
     test("leaves out the app's own TUN, which Windows lists first", () async {
-      final tun = _FakeInterface('FlClash', [_v4('28.0.0.0')]);
+      final tun = FakeInterface('FlClash', [fakeV4('28.0.0.0')]);
       listing([
         tun,
-        _FakeInterface('Ethernet', [_v4('192.168.1.20')]),
+        FakeInterface('Ethernet', [fakeV4('192.168.1.20')]),
       ]);
       expect(await getLocalIpAddress(tun: 'FlClash'), '192.168.1.20');
 
@@ -101,9 +101,9 @@ void main() {
     test(
       "prefers the hotspot's side to the cellular one on an iPhone",
       () async {
-        final cellular = _FakeInterface('pdp_ip0', [_v4('10.3.0.7')]);
-        final hotspot = _FakeInterface('bridge100', [_v4('172.20.10.1')]);
-        final wifi = _FakeInterface('en0', [_v4('192.168.1.20')]);
+        final cellular = FakeInterface('pdp_ip0', [fakeV4('10.3.0.7')]);
+        final hotspot = FakeInterface('bridge100', [fakeV4('172.20.10.1')]);
+        final wifi = FakeInterface('en0', [fakeV4('192.168.1.20')]);
         Future<String?> on(
           TargetPlatform platform,
           List<NetworkInterface> interfaces,

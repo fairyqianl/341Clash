@@ -13,6 +13,7 @@ fn android_inherited_addresses_and_dns() {
             mtu: None,
             address: vec![V4.into()],
             dns: vec![DNS4.into()],
+            refuse_ipv6: false,
             congestion_controller: None,
         };
         let mut dns = vec![format!("{DNS4}:53")];

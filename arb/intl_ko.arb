@@ -1833,5 +1833,8 @@
   "landingWholePath": "전체 경로",
   "landingSite": "웹사이트",
   "landingViewPath": "경로 보기",
-  "landingNoneFor": "{name}, 출구 프록시 없음"
+  "landingNoneFor": "{name}, 출구 프록시 없음",
+  "noProfileDirect": "프로필 없음, 모든 트래픽 직접 연결",
+  "usedShort": "사용",
+  "profileUpdatedAt": "{time} 업데이트"
 }

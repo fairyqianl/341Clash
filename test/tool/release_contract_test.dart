@@ -169,19 +169,29 @@ void main() {
       'FlClash-0.9.5-ios-arm64.ipa',
       'FlClash-0.9.5-ohos-arm64.hap',
     ]) {
-      test('lists $name and stops when it is missing', () async {
+      test('the upstream template alone lists $name', () async {
         await _writeRelease(temp.path);
         expect(
-          readManifest(temp.path).map((entry) => entry.name),
+          releaseNotesAssetNames(_read(releaseNotesTemplate), _version),
           contains(name),
         );
-        File(p.join(temp.path, name)).deleteSync();
-
-        expect(releaseContractFailures(Directory.current.path, temp.path), [
-          '$releaseNotesTemplate looks for $name, which is missing',
-        ]);
+        expect(
+          readManifest(temp.path).map((entry) => entry.name),
+          isNot(contains(name)),
+        );
+        expect(releaseContractFailures(temp.path), isEmpty);
       });
     }
+
+    test('requires the Android package in the manifest and on disk', () async {
+      await _writeRelease(temp.path);
+      const name = 'NikkiClash-0.9.5.4-android-arm64.apk';
+      expect(readManifest(temp.path).map((entry) => entry.name), contains(name));
+      File(p.join(temp.path, name)).deleteSync();
+      expect(releaseContractFailures(temp.path), [
+        'in-app updater looks for $name, which is missing',
+      ]);
+    });
 
     test('catches a checksum file that misstates an installer', () async {
       await _writeRelease(temp.path);

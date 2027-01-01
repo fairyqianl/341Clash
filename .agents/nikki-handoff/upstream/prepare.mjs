@@ -51,8 +51,9 @@ for (const key of ['IPV4_ADDRESS', 'IPV6_ADDRESS', 'DNS', 'DNS6']) {
   if (key.endsWith('_ADDRESS')) assert.ok(patch.includes('"' + value + '"'), key);
   probe = probe.replaceAll('@' + key + '@', value);
 }
-assert.match(core('crates/tun/src/device/windows.rs'), /first\.next_host\(\)\.filter\(\|_\| options\.auto_route\)/);
-assert.match(core('crates/engine/src/engine/tun.rs'), /options_of\(\s*&desired\.config,\s*desired\.inet4,\s*desired\.ipv6,\s*&self\.shared\.host\.resources,\s*\)/);
+assert.match(core('crates/tun/src/device/windows.rs'), /options\.resolver\(family\)\.filter\(\|_\| options\.auto_route\)/);
+assert.match(core('crates/tun/src/options.rs'), /self\.addresses\(family\)\.first\(\)\.and_then\(next_host\)/);
+assert.match(core('crates/engine/src/engine/tun.rs'), /options_of\(\s*&desired\.config,\s*desired\.inet4,\s*desired\.ipv6,\s*&self\.env\.host\.resources,\s*\)/);
 assert.ok(!read(tun).includes('mod nikki_probe'));
 const compose = 'concord/crates/compose/src/tests.rs';
 assert.ok(read(compose).includes('fn a_recipe_makes_its_document_in_order()'));
@@ -69,7 +70,7 @@ fn nikki_provider_cache_paths() {
         ("rule-providers", "rules", "rule.yaml"),
     ] {
         let key = format!("remote@https://example.com/{file}");
-        let hash = hex::encode(&Md5::digest(key.as_bytes()));
+        let hash = hex::encode(Md5::digest(key.as_bytes()));
         assert_eq!(root[section]["remote"]["path"], format!("providers/7/{kind}/{hash}"));
     }
 }

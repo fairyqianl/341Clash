@@ -1,4 +1,5 @@
 import 'package:fl_clash/bootstrap.dart';
+import 'package:fl_clash/common/constant.dart' show appName;
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter_test/flutter_test.dart';

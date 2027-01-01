@@ -7,10 +7,14 @@ abstract final class NikkiIcons {
     DashboardWidget.networkSpeed => NikkiAssets.iconSpeed,
     DashboardWidget.outboundMode => NikkiAssets.iconOutbound,
     DashboardWidget.vpnButton => NikkiAssets.iconVpn,
+    DashboardWidget.tailscale ||
+    DashboardWidget.httpsDecryption ||
     DashboardWidget.networkTakeover => NikkiAssets.iconTakeover,
     DashboardWidget.serviceStatus => NikkiAssets.iconService,
     DashboardWidget.profiles => NikkiAssets.iconProfiles,
     DashboardWidget.proxyGroups => NikkiAssets.iconProxyGroups,
+    DashboardWidget.httpCapture ||
+    DashboardWidget.trafficStatistics ||
     DashboardWidget.connectionStats ||
     DashboardWidget.usageToday => NikkiAssets.iconConnections,
     DashboardWidget.intranetIp => NikkiAssets.iconIntranetIp,
@@ -22,10 +26,14 @@ abstract final class NikkiIcons {
     DashboardWidget.networkSpeed => NikkiAssets.badgeSpeed,
     DashboardWidget.outboundMode => NikkiAssets.badgeOutboundMode,
     DashboardWidget.vpnButton => NikkiAssets.badgeVpn,
+    DashboardWidget.tailscale ||
+    DashboardWidget.httpsDecryption ||
     DashboardWidget.networkTakeover => NikkiAssets.badgeVpn,
     DashboardWidget.serviceStatus => NikkiAssets.badgeService,
     DashboardWidget.profiles => NikkiAssets.badgeProfiles,
     DashboardWidget.proxyGroups => NikkiAssets.badgeProxyGroups,
+    DashboardWidget.httpCapture ||
+    DashboardWidget.trafficStatistics ||
     DashboardWidget.connectionStats ||
     DashboardWidget.usageToday => NikkiAssets.badgeStats,
     DashboardWidget.intranetIp => NikkiAssets.badgeLanIp,

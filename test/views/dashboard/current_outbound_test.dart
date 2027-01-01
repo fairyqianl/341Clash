@@ -9,7 +9,6 @@ import 'package:fl_clash/ui/nikki/nikki.dart';
 import 'package:fl_clash/providers/ip_quality.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/features/ip_quality/labels.dart';
 import 'package:fl_clash/host/probes.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
