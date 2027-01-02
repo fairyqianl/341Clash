@@ -1,10 +1,10 @@
 # 03 · 版本号体系、双端云端编译与统一 Pre-release 发布流程
 
-> 正式开发线 `codex/nikki-clash` 已对齐 FlClash `v0.9.7`。隔离试编分支 `codex/nikki-concord-097` 已快进合入。原版 `main` 和 `codex/341clash-v0.9.5` 保持冻结。
+> 正式开发线 `codex/nikki-clash` 已同步 FlClash `v0.9.8-pre.1+2`。隔离试编分支 `codex/nikki-concord-098` 已快进合入。原版 `main` 和 `codex/341clash-v0.9.5` 保持冻结。
 
 ## 1. 对齐主线的四段版本号规则（`vX.Y.Z.N`）
 
-- **前三位 `X.Y.Z`**：严格锁死对齐 `pubspec.yaml` 的上游 FlClash 主线版本（当前正式开发线 `0.9.7`），**不要私自修改前三位**。
+- **前三位 `X.Y.Z`**：严格锁死对齐 `pubspec.yaml` 的上游 FlClash 主线版本（当前正式开发线 `0.9.8`），**不要私自修改前三位**。
 - **第 4 位 `.N`**：NikkiClash 修订序号，CI 自动递推（`v0.9.5.1` → `v0.9.5.2` → `v0.9.5.3` ...）。
 - **合并上游新版（如 `0.9.7`）时**：`pubspec.yaml` 更新为 `0.9.7+...` 后，CI 自动识别新基线并从 `v0.9.7.1` 起步。
 
@@ -105,7 +105,7 @@ node .agents/nikki-handoff/preview-upstream.mjs --preview
    - **Nikki UI 与素材**：`lib/nikki/*`、`lib/ui/nikki/*`、`lib/ui/scaffold/*`、`lib/manager/{app_manager,window_manager}.dart`、`lib/providers/state/theme.dart`、`lib/views/{about,tools,dashboard/*,proxies/*,profiles/profiles,connection/requests*}.dart`、`pubspec.yaml`。
    - **CI**：`.github/workflows/build-android-arm64.yml`（确认固定 `CA_BUNDLE`、Flutter/Go/NDK 版本与上游新要求一致）。
 3. 本地检查通过后，按第 5 节在获准的试编分支验证回归、签名、覆盖安装和双端成品。核对关于页、隔离标识、后台长连接、主题和备份恢复。若涉及共享基础改动，再核对完整回归。记录同一提交的双端产物与摘要。
-4. 将未解冲突、兼容性检查、试编和设备验收结果交给维护者。由维护者决定是否正式合入并授权发布。开发线推送代码可能立即触发 Pre-release，预演通过或试编成功都不代替这个决定。
+4. 维护者要求常规同步在兼容性检查、完整回归和双端试编通过后直接快进合入开发线并发布 Pre-release，无需先下载试编包或再次确认。发布前核对远端基线与经过验证的应用代码。若检查失败、仍有冲突或本轮另有限制，按实际情况处理。发布后校验三份下载与统一摘要，记录真机待验项目。
 
 ## 5. Concord 隔离试编
 
@@ -118,7 +118,7 @@ node .agents/nikki-handoff/preview-upstream.mjs --preview
 
 ### v0.9.8 预览版试编
 
-上游标签为 [v0.9.8-pre.1+2](https://github.com/concord-net/FlClash/releases/tag/v0.9.8-pre.1%2B2)。隔离分支按 `0.9.8` 计算候选包名，不能据此认定上游已发布稳定版。试编分支的最后一步仅检查三份产物和统一清单。完成后由维护者决定是否推进开发线。
+上游标签为 [v0.9.8-pre.1+2](https://github.com/concord-net/FlClash/releases/tag/v0.9.8-pre.1%2B2)。隔离分支按 `0.9.8` 计算候选包名，不能据此认定上游已发布稳定版。试编分支的最后一步仅检查三份产物和统一清单。本次已按维护者确认快进合入开发线。
 
 - [兼容性 #12](https://github.com/fairyqianl/341Clash/actions/runs/53204142873) 通过 35 项核心和接口测试及 7 项 Windows Helper 测试。
 - [试编 #60](https://github.com/fairyqianl/341Clash/actions/runs/53206501229) 通过 961 项定向测试。Android 签名与 v0.9.7.2 一致，最终 ARM64 版本码为 `2027910001`。Windows 托管运行器从 v0.9.7.2 覆盖安装，核对安装版和便携版的 357 个文件及静默卸载。双端三份成品名称和摘要均通过校验，发布步骤跳过。

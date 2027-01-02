@@ -4,7 +4,7 @@
 
 ## v0.9.8 预览试编的入口变更
 
-本节只适用于 `codex/nikki-concord-098`。旧架构说明见 [v0.9.7.2 手册](https://github.com/fairyqianl/341Clash/blob/v0.9.7.2/.agents/nikki-handoff/02-android-memory-and-network.md)。
+本节适用于已同步 v0.9.8 预览版的开发线。旧架构说明见 [v0.9.7.2 手册](https://github.com/fairyqianl/341Clash/blob/v0.9.7.2/.agents/nikki-handoff/02-android-memory-and-network.md)。
 
 - VPN 配置由 `services/host/src/recipe/vpn.rs` 生成，Android 的 `VpnService.kt` 按隧道参数安装。双栈网卡分别为 `192.168.174.101/30`、`fd7a:3c91:e4b2::101/126`，相邻的 `.102`、`::102` 用于 DNS。绕过私网时保留 DNS 主机路由，不能把 Android 的路由策略带到桌面。
 - Flutter 通过 `lib/common/nikki_android.dart` 与 `MainActivity` 通信。保留 1.5 秒清理和累计 11.5 秒释放界面的时序，释放前先保存设置，再核对 Host 运行状态。后台清理不应调用重置会话的 Core 接口。

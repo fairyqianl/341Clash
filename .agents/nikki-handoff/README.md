@@ -1,6 +1,6 @@
 # NikkiClash 长期维护与助手无损交接入口（Start Here）
 
-本目录是 **NikkiClash（Android + Windows 双端个人定制版，正式开发线已对齐 `FlClash v0.9.7`，使用 Concord）** 的唯一权威上下文与长期维护手册。根目录 [`AGENTS.md`](../../AGENTS.md) 已将本页设为 `codex/nikki-clash` 分支的首选入口。
+本目录是 **NikkiClash（Android + Windows 双端个人定制版，正式开发线已同步 `FlClash v0.9.8-pre.1+2`，使用 Concord）** 的唯一权威上下文与长期维护手册。根目录 [`AGENTS.md`](../../AGENTS.md) 已将本页设为 `codex/nikki-clash` 分支的首选入口。
 
 **任何新接手的 AI 助手（Claude Code、Codex、Antigravity、Cursor、OpenCode 等），先读本页再按任务阅读对应专题文档，即可在零历史对话依赖下无损继续开发、排查与发版。**
 
@@ -27,8 +27,8 @@
 | 项目 | 当前状态 |
 | --- | --- |
 | 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，检查更新无需 Token，确认后交给浏览器下载） |
-| 上游主线基线 | 正式开发线对齐 FlClash `v0.9.7`。隔离分支试编 [FlClash v0.9.8-pre.1+2](https://github.com/concord-net/FlClash/releases/tag/v0.9.8-pre.1%2B2)。上游提交和 Concord 以 [构建锁](upstream/pin.json) 为准，预演使用 [候选锁](upstream/candidate.json)。 |
-| 隔离试编 | `codex/nikki-concord-098`。仅在此分支使用新 Host 架构。升级起点为 `v0.9.7.2`。见 [03 §5](03-build-versioning-and-release.md)。未获确认不得合入或发布。 |
+| 上游主线基线 | 正式开发线使用 [FlClash v0.9.8-pre.1+2](https://github.com/concord-net/FlClash/releases/tag/v0.9.8-pre.1%2B2)。上游提交和 Concord 以 [构建锁](upstream/pin.json) 为准，预演使用 [候选锁](upstream/candidate.json)。 |
+| 隔离试编 | `codex/nikki-concord-098`。新 Host 架构已快进合入开发线。升级起点为 `v0.9.7.2`。见 [03 §5](03-build-versioning-and-release.md)。后续常规同步按第 03 章执行。 |
 | 验证状态 | [双端试编 #60](https://github.com/fairyqianl/341Clash/actions/runs/53206501229) 与 [完整回归 #61](https://github.com/fairyqianl/341Clash/actions/runs/53209179965) 均通过。候选版本 `v0.9.8.1` 尚未发布，真机验收待做。 |
 | 签名打包 | [统一工作流 #48](https://github.com/fairyqianl/341Clash/actions/runs/51985422666) 通过双端打包，发布 [v0.9.7.2 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.7.2)。三份资产已复算 SHA-256，见 [03 §5](03-build-versioning-and-release.md)。 |
 | 定制入口 | [品牌与隔离标识](../../lib/common/nikki_identity.dart)、[设置迁移](../../services/host/src/settings/upgrades.rs)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络配置](../../services/host/src/recipe/vpn.rs)。纯展示组件保留在 `lib/ui/nikki/`。 |
@@ -48,7 +48,7 @@
   - **全部编译、Rust Helper 单测、签名与 Pre-release 发布均由 GitHub Actions 云端执行**（`ubuntu-latest` 编 Android ARM64、`windows-2022` 编 Windows AMD64 `setup.exe` + `portable.zip`、末尾合并统一 `SHA256SUMS` 发版）。
 - **本机 Git**：
   - Windows PowerShell 下若 `git` 不在默认 `PATH`，可在 `$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/git/cmd/git.exe` 查找。
-  - 本地分支默认未设 upstream tracking，发布和试编要分开。先核对当前分支，试编使用 `git push origin codex/nikki-concord-097`，开发线使用 `git push origin codex/nikki-clash`。
+  - 本地分支默认未设 upstream tracking，发布和试编要分开。先核对当前分支，试编使用 `git push origin codex/nikki-concord-098`，开发线使用 `git push origin codex/nikki-clash`。
   - 认证走 HTTPS + Git Credential Manager，**严禁读取、打印或导出任何凭据或仓库 Secrets**。
 - **无本地编译器时的防错铁律**：
   1. 任何新增或引用的 Dart / Kotlin / Rust / Go / Inno Setup 符号、参数名、可空性与返回值类型，**必须先读真实源码确认，绝不凭记忆猜测**。
@@ -71,7 +71,7 @@
    - 除非明确要求，不改设置菜单翻译（`lib/l10n/`、`arb/`）与 `core/` 代理核心逻辑。
    - 遵守 `AGENTS.md` 脱敏要求：**严禁向仓库文件写入本机用户名、本机绝对路径、主机名或个人邮箱**。
 4. **版本与发布红线**：
-   - 前三位严格对齐 `pubspec.yaml` 主线版本号（正式线 `0.9.7`），NikkiClash 修订只递增第 4 位（`vX.Y.Z.N`）。
+   - 前三位严格对齐 `pubspec.yaml` 主线版本号（正式线 `0.9.8`），NikkiClash 修订只递增第 4 位（`vX.Y.Z.N`）。
    - NikkiClash **永远发布为 Pre-release（绝不设为 Latest）**，且必须附带合并后的 `NikkiClash-<version>-SHA256SUMS`。
 
 ---

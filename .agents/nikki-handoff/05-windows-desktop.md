@@ -6,7 +6,7 @@
 
 ## v0.9.8 预览试编的 Windows 差异
 
-以下只适用于 `codex/nikki-concord-098`。主程序和常驻 Host 都叫 `NikkiClash.exe`，后者位于 `host/`。安装器按安装目录内完整路径匹配进程。命令行程序为 `bin/flc.exe`，安装时不自动改写系统 PATH，用户仍可从应用内启用。与原版同时使用时可用各自完整路径调用。
+以下适用于已同步 v0.9.8 预览版的开发线。主程序和常驻 Host 都叫 `NikkiClash.exe`，后者位于 `host/`。安装器按安装目录内完整路径匹配进程。命令行程序为 `bin/flc.exe`，安装时不自动改写系统 PATH，用户仍可从应用内启用。与原版同时使用时可用各自完整路径调用。
 
 服务、管道及协议归属检查分别见 `services/helper/names.txt`、`services/host/src/desktop/system/windows.rs` 和 `desktop/links/windows.rs`。便携锁名与数据清除保留清单统一为 `NikkiClash.lock`。WebDAV 子目录沿用 `NikkiClash`。常规停止只撤回仍匹配的系统代理。进程崩溃后的旧代理端口仍缺少跨进程归属证明，要单独验收。
 
