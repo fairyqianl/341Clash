@@ -2,9 +2,20 @@
 
 以下为当时版本的记录。旧架构、命令及路径只适用于对应标签。当前入口见 [README](README.md)，试编和发布方法见 [03](03-build-versioning-and-release.md)。
 
-## v0.9.8 预览试编（未发布）
+## v0.9.8.1 预发布与预览版试编
 
 以 `v0.9.7.2` 后的开发线 `f348b1a` 为起点，合入 FlClash `v0.9.8-pre.1+2`（`7fe521a`），固定 Concord `c6d556a` 与 Prism UI `e5ade91`。兼容性 #12 对应 `30c15a6`，双端 #60 对应 `c069392`，完整回归 #61 对应 `ccf6209`。详见 [试编证据](03-build-versioning-and-release.md)。
+
+[v0.9.8.1 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.8.1) 对应开发线提交 `c6f145b`。开发线从试编分支 `ffbf10f` 快进，再更新交接说明。应用代码与试编 #60 一致。[统一工作流 #62](https://github.com/fairyqianl/341Clash/actions/runs/53281134601) 四个任务及[兼容性 #13](https://github.com/fairyqianl/341Clash/actions/runs/53281134639) 通过。未标为 Latest。
+
+已从公开地址重新读取文件。三份包的 SHA-256 均匹配统一清单和 GitHub 资产摘要，清单本身也与 GitHub 摘要一致。
+
+| 资产 | SHA-256 |
+| --- | --- |
+| Android ARM64 APK | `062726747dae016ed23ef74bd1eabd4927081b9d7fe9d9836719dd48c71e229a` |
+| Windows AMD64 安装版 | `47c705fe946bb6a608770479dbdb8fc9304ba181b5c01407989790e6b75d0a5f` |
+| Windows AMD64 便携版 | `23f3dd97f5000738b70023d60cd619ac4946d0be7ae0340287ddcc53bc36ef91` |
+| SHA256SUMS | `8b41b10a72fd5bd98f4602d93837d853be5f392af7141c810d72d63b35c3ac0c` |
 
 ## 正式版本与隔离试编记录
 

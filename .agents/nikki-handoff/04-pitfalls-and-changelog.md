@@ -67,7 +67,11 @@
 
 ## 2. 完整里程碑演进表（开发线与隔离试编线）
 
-已发布版本的提交、构建记录、迁移风险和产物摘要集中在 [CHANGELOG.md](CHANGELOG.md)。本轮试编见 [03 §5](03-build-versioning-and-release.md)。
+已发布版本的提交、构建记录、迁移风险和产物摘要集中在 [CHANGELOG.md](CHANGELOG.md)。本轮同步及发布见 [03 §5](03-build-versioning-and-release.md)。
+
+| 版本 | 双端里程碑 |
+| --- | --- |
+| [v0.9.8.1](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.8.1) | 同步 FlClash v0.9.8-pre.1+2，适配新版 Host，修复窄屏订阅卡片和路径提示。发布 #62 及公开资产摘要核对通过。 |
 
 ---
 

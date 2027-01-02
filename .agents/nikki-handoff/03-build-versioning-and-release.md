@@ -116,13 +116,14 @@ node .agents/nikki-handoff/preview-upstream.mjs --preview
 - [构建选择](../../.github/scripts/build-plan.mjs) 使用工作流 `&trial` 指定的单一精确分支。沿用既有授权，改名时同步调整 `meta.if` 的完整引用并运行 `node --test .github/scripts/*.test.mjs`，不要使用分支通配符。两个单端标记不能同时出现。发布还受开发分支和 `should_publish` 双重约束。
 - `tool/test.dart` 的复测统计见 [测试摘要](../../.github/scripts/flutter-failures.mjs)。首轮与复测通过数不能相加。Windows Helper 端口测试会写入和清除注册表，只在临时托管环境运行。
 
-### v0.9.8 预览版试编
+### v0.9.8 预览版试编与 v0.9.8.1 发布
 
 上游标签为 [v0.9.8-pre.1+2](https://github.com/concord-net/FlClash/releases/tag/v0.9.8-pre.1%2B2)。隔离分支按 `0.9.8` 计算候选包名，不能据此认定上游已发布稳定版。试编分支的最后一步仅检查三份产物和统一清单。本次已按维护者确认快进合入开发线。
 
 - [兼容性 #12](https://github.com/fairyqianl/341Clash/actions/runs/53204142873) 通过 35 项核心和接口测试及 7 项 Windows Helper 测试。
 - [试编 #60](https://github.com/fairyqianl/341Clash/actions/runs/53206501229) 通过 961 项定向测试。Android 签名与 v0.9.7.2 一致，最终 ARM64 版本码为 `2027910001`。Windows 托管运行器从 v0.9.7.2 覆盖安装，核对安装版和便携版的 357 个文件及静默卸载。双端三份成品名称和摘要均通过校验，发布步骤跳过。
-- [完整回归 #61](https://github.com/fairyqianl/341Clash/actions/runs/53209179965) 通过 Host、设置升级、VPN 和配置检查。Flutter 首轮 6,661 项通过、1 项跳过。相对 #60 仅改变文档、清理检查和测试，应用代码相同。安装器清理清单的读取方式已在本地 PowerShell 复核，三项旧 DLL 与 #60 完全一致，下次 Windows 构建会执行新脚本。
+- [完整回归 #61](https://github.com/fairyqianl/341Clash/actions/runs/53209179965) 通过 Host、设置升级、VPN 和配置检查。Flutter 首轮 6,661 项通过、1 项跳过。相对 #60 仅改变文档、清理检查和测试，应用代码相同。安装器清理清单的读取方式已在本地 PowerShell 复核，三项旧 DLL 与 #60 完全一致，发布构建已执行新脚本。
+- [发布 #62](https://github.com/fairyqianl/341Clash/actions/runs/53281134601) 与 [兼容性 #13](https://github.com/fairyqianl/341Clash/actions/runs/53281134639) 通过。Android 版本码 `2027910001`，证书与 v0.9.7.2 一致。Windows 安装版和便携版均核对 357 个文件并验证静默卸载。[v0.9.8.1](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.8.1) 标签和发布提交一致，三份成品与统一清单已从公开地址复算，详见[校验记录](CHANGELOG.md)。后续隔离试编若以上一发布版为基准，须同时更新版本、版本码和两份摘要。
 - 真机仍需验证实际数据升级、Android 后台释放与持续联网、Windows 托盘和代理隔离、主题及外部浏览器下载。上游稳定版到来时先比较预览标签之后的改动，避免重复引入 Host 迁移。
 
 以往试编、发布工作流和安装包摘要见 [历史记录](CHANGELOG.md)。

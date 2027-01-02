@@ -29,12 +29,12 @@
 | 远程仓库 | `origin` = `https://github.com/fairyqianl/341Clash.git`（**Public** 仓库，检查更新无需 Token，确认后交给浏览器下载） |
 | 上游主线基线 | 正式开发线使用 [FlClash v0.9.8-pre.1+2](https://github.com/concord-net/FlClash/releases/tag/v0.9.8-pre.1%2B2)。上游提交和 Concord 以 [构建锁](upstream/pin.json) 为准，预演使用 [候选锁](upstream/candidate.json)。 |
 | 隔离试编 | `codex/nikki-concord-098`。新 Host 架构已快进合入开发线。升级起点为 `v0.9.7.2`。见 [03 §5](03-build-versioning-and-release.md)。后续常规同步按第 03 章执行。 |
-| 验证状态 | [双端试编 #60](https://github.com/fairyqianl/341Clash/actions/runs/53206501229) 与 [完整回归 #61](https://github.com/fairyqianl/341Clash/actions/runs/53209179965) 均通过。候选版本 `v0.9.8.1` 尚未发布，真机验收待做。 |
-| 签名打包 | [统一工作流 #48](https://github.com/fairyqianl/341Clash/actions/runs/51985422666) 通过双端打包，发布 [v0.9.7.2 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.7.2)。三份资产已复算 SHA-256，见 [03 §5](03-build-versioning-and-release.md)。 |
+| 验证状态 | [双端试编 #60](https://github.com/fairyqianl/341Clash/actions/runs/53206501229) 与 [完整回归 #61](https://github.com/fairyqianl/341Clash/actions/runs/53209179965) 均通过。开发线发布成功，真机验收待做。 |
+| 签名打包 | [统一工作流 #62](https://github.com/fairyqianl/341Clash/actions/runs/53281134601) 通过并发布 [v0.9.8.1 Pre-release](https://github.com/fairyqianl/341Clash/releases/tag/v0.9.8.1)。三份资产已复算 SHA-256，见 [03 §5](03-build-versioning-and-release.md)。 |
 | 定制入口 | [品牌与隔离标识](../../lib/common/nikki_identity.dart)、[设置迁移](../../services/host/src/settings/upgrades.rs)、[首页与后台释放](../../lib/nikki/home_shell.dart)、[Android 网络配置](../../services/host/src/recipe/vpn.rs)。纯展示组件保留在 `lib/ui/nikki/`。 |
 | 原版备用分支 | `main` 和 `codex/341clash-v0.9.5` 保持冻结。原版 Android 标识为 `com.sqlpxc.clash341`。 |
 | 当前活跃分支 | **`codex/nikki-clash`** —— Android + Windows 双端持续更新线（小范围自用） |
-| 已发布版本 | [v0.9.7.2](CHANGELOG.md) 保留花庭国旗与状态样式，Android 和 Windows 更新均使用默认浏览器下载。历史包摘要、试编记录和版本演进见[归档](CHANGELOG.md)。 |
+| 已发布版本 | [v0.9.8.1](CHANGELOG.md) 同步 FlClash 预览版与新版 Host，保留花庭国旗与状态样式，Android 和 Windows 更新均使用默认浏览器下载。历史包摘要、试编记录和版本演进见[归档](CHANGELOG.md)。 |
 | Android 标识 | `applicationId = "com.sqlpxc.nikkiclash"`；Kotlin `namespace` 与 MethodChannel 保持 `com.sqlpxc.clash341` |
 | Windows 标识 | `NikkiClash.exe` / `NikkiClashCore.exe` / `NikkiClashHelperService` / `\\.\pipe\NikkiClashCore_*` / `com.sqlpxc\NikkiClash` / Inno `app_id = 9E4A2D18-7B3F-4C6E-A195-3D8F6B2E40C7` |
 | 统一 CI 文件 | [`.github/workflows/build-android-arm64.yml`](../../.github/workflows/build-android-arm64.yml)。回归用 `[test only]` 或 `platforms=tests`，详见 [03 §3](03-build-versioning-and-release.md)。 |
